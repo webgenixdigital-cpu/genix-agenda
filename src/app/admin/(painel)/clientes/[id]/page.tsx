@@ -304,6 +304,10 @@ export default async function ClientePage({ params }: Props) {
     items: items
       .filter((i) => i.customer_package_id === p.id)
       .map(({ id, service_name, sessions_total, used, remaining }) => ({ id, service_name, sessions_total, used, remaining })),
+    // sessões usadas = serviços do pacote em atendimentos concluídos (o card mostra "X/Y sessões usadas")
+    done: list
+      .filter((b) => b.status === "completed")
+      .reduce((n, b) => n + linked(b).filter((i) => i.customer_package_id === p.id).length, 0),
     sessions: list
       .filter((b) => linked(b).some((i) => i.customer_package_id === p.id))
       .sort((a, b) => (a.booking_date + a.start_time).localeCompare(b.booking_date + b.start_time))

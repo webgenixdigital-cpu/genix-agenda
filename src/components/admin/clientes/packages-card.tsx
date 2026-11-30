@@ -37,6 +37,8 @@ export type CustomerPackage = {
   sessions_total: number;
   used: number;
   remaining: number;
+  /** sessões já realizadas (atendimentos concluídos); o card mostra "X/Y sessões usadas" */
+  done: number;
   price: number;
   sold_at: string;
   expires_at: string | null;
@@ -249,12 +251,15 @@ export function PackagesCard({
                       )}
                     </div>
                   </div>
-                  <div className="text-right">
+                  <div className="text-right" data-testid={`sessoes-usadas-${p.id}`}>
                     <p className="font-heading text-2xl">
-                      {p.remaining}
+                      {Math.min(p.done, p.sessions_total)}
                       <span className="text-base text-muted-foreground">/{p.sessions_total}</span>
                     </p>
-                    <p className="text-xs text-muted-foreground">{p.remaining === 1 ? "sessão restante" : "sessões restantes"}</p>
+                    <p className="text-xs text-muted-foreground">sessões usadas</p>
+                    {p.sessions_total - p.done > 0 && p.effective_status !== "cancelled" && (
+                      <p className="text-[11px] text-muted-foreground">falta {p.sessions_total - p.done}</p>
+                    )}
                   </div>
                 </div>
 

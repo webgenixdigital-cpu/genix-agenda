@@ -50,7 +50,7 @@ const AJUDA_TEXTOS = {
     passos: [
       "Confira o histórico de atendimentos e o que mudou em cada um.",
       "Toque em “Editar” para corrigir nome, WhatsApp ou aniversário.",
-      "Em Pacotes, veja o saldo ou venda um pacote novo.",
+      "Em Pacotes, veja quantas sessões o cliente já usou (e quantas faltam) ou venda um pacote novo.",
     ],
   },
   lembretes: {

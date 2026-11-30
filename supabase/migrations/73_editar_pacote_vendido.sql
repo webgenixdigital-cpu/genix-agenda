@@ -49,6 +49,8 @@ create policy "ve historico do pacote" on customer_package_events
   for select to authenticated
   using (exists (select 1 from customer_packages cp
                   where cp.id = customer_package_id and can_see_customer(cp.customer_id, cp.business_id)));
+revoke all on customer_package_events from anon;
+revoke insert, update, delete on customer_package_events from authenticated;
 -- escrita só pelas funções abaixo (sem política de insert/update/delete)
 
 -- nome de quem editou (guardado no evento: o histórico mostra mesmo se o acesso sair)
@@ -290,5 +292,5 @@ commit;
 -- drop function if exists edit_customer_package(uuid, numeric, jsonb);
 -- drop function if exists package_paid_total(uuid);
 -- drop function if exists package_actor_name(uuid);
--- drop table if exists customer_package_events;
+-- drop table if exists customer_package_events;   -- (os revokes saem junto com a tabela)
 -- commit;

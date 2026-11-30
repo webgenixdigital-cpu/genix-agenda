@@ -12,6 +12,8 @@ export type SaleTemplate = {
   contents: string;
   /** serviços do modelo, na ordem (regras de datas fixas) */
   services: { id: string; name: string; sessions: number }[];
+  /** 72: padrão do "Renovar automaticamente" na venda */
+  auto_renew: boolean;
 };
 
 export type SaleProfessional = { id: string; name: string; serviceIds: string[] };
@@ -22,11 +24,11 @@ type TemplateItem = { service_id: string; sessions: number; position: number; se
 export async function loadSaleOptions(
   supabase: Client,
   businessId: string
-): Promise<{ templates: SaleTemplate[]; professionals: SaleProfessional[] }> {
-  const [{ data: templates }, { data: pros }] = await Promise.all([
+): Promise<{ templates: SaleTemplate[]; professionals: SaleProfessional[]; renewEnabled: boolean }> {
+  const [{ data: templates }, { data: pros }, { data: biz }] = await Promise.all([
     supabase
       .from("package_templates")
-      .select("id, name, sessions, price, validity_days, package_template_items(service_id, sessions, position, services(name))")
+      .select("id, name, sessions, price, validity_days, auto_renew, package_template_items(service_id, sessions, position, services(name))")
       .eq("business_id", businessId)
       .eq("active", true)
       .order("sort_order"),
@@ -36,6 +38,8 @@ export async function loadSaleOptions(
       .eq("business_id", businessId)
       .eq("active", true)
       .order("sort_order"),
+    // 72: chave "Pacotes com renovação automática" do espaço
+    supabase.from("businesses").select("package_auto_renew").eq("id", businessId).maybeSingle(),
   ]);
 
   return {
@@ -44,6 +48,7 @@ export async function loadSaleOptions(
       return {
         ...t,
         price: Number(t.price),
+        auto_renew: !!(t as { auto_renew?: boolean }).auto_renew,
         services: items.map((i) => ({ id: i.service_id, name: i.services?.name ?? "serviço", sessions: i.sessions })),
         contents: items.map((i) => `${i.sessions}× ${i.services?.name ?? "serviço"}`).join(" + "),
       };
@@ -51,5 +56,6 @@ export async function loadSaleOptions(
     professionals: ((pros ?? []) as unknown as { id: string; name: string; professional_services: { service_id: string }[] | null }[]).map(
       (p) => ({ id: p.id, name: p.name, serviceIds: (p.professional_services ?? []).map((l) => l.service_id) })
     ),
+    renewEnabled: !!(biz as { package_auto_renew?: boolean } | null)?.package_auto_renew,
   };
 }

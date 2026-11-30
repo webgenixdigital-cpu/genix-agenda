@@ -4,13 +4,14 @@ import { Ajuda } from "@/components/ajuda";
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { useNicheFlags } from "@/components/admin/niche-flags";
-import { AlertTriangle, CalendarDays, Check, Loader2, Lock, Package, PawPrint, Pencil, Plus, Trash2, Wallet } from "lucide-react";
+import { AlertTriangle, CalendarDays, Check, Loader2, Lock, Package, PawPrint, Pencil, Plus, RefreshCw, Trash2, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import {
   cancelPackage,
   previewPackageVisits,
   sellPackage,
   sellPackageVisits,
+  stopPackageRenewal,
   type VisitCheck,
 } from "@/app/admin/(painel)/clientes/actions";
 import { addDays, markedCount, suggestVisits, type PlanFrequency, type PlanRule, type PlanVisit } from "@/lib/package-plan";
@@ -19,6 +20,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { METHOD_LABEL, type CashMethod } from "@/lib/cash";
 import { brl } from "@/lib/format";
 import { FREQUENCY_LABEL, SKIP_REASON } from "@/lib/series";
@@ -52,6 +54,22 @@ export type CustomerPackage = {
   future_count: number;
   /** 65: banho e tosa — pet dono do pacote */
   pet_name?: string | null;
+  /** 72: renovação automática — ciclo (1 = venda), liga/desliga, pacote anterior e se já renovou */
+  cycle: number;
+  autoRenew: boolean;
+  renewedFrom: string | null;
+  renewed: boolean;
+  /** datas do ciclo que a renovação não conseguiu marcar */
+  renewalSkipped: { date: string; time: string; services: string | null; issue: string | null }[];
+  /** era para renovar e não deu: MODELO_INATIVO | PLANO | MODELO_INVALIDO */
+  renewalFailed: string | null;
+};
+
+/** 72: por que a renovação não aconteceu */
+const RENEWAL_FAILED: Record<string, string> = {
+  MODELO_INATIVO: "o modelo do pacote foi desativado ou excluído",
+  MODELO_INVALIDO: "o modelo do pacote está sem serviços",
+  PLANO: "a renovação é dos planos Profissional e Equipe",
 };
 
 /** 65: pets do tutor para a venda (banho e tosa) */
@@ -84,6 +102,7 @@ export function PackagesCard({
   locked,
   today,
   pets,
+  renewEnabled = false,
 }: {
   customerId: string;
   packages: CustomerPackage[];
@@ -95,8 +114,11 @@ export function PackagesCard({
   today: string;
   /** 65: banho e tosa — pets ativos do tutor (venda pede o pet) */
   pets?: SalePet[];
+  /** 72: chave "Pacotes com renovação automática" ligada */
+  renewEnabled?: boolean;
 }) {
   const [sellOpen, setSellOpen] = useState(false);
+  const [toStop, setToStop] = useState<CustomerPackage | null>(null);
   const [toCancel, setToCancel] = useState<CustomerPackage | null>(null);
   const [cancelFuture, setCancelFuture] = useState(true);
   // 49: um diálogo só, fora da lista, com a cópia do pacote escolhido
@@ -117,6 +139,19 @@ export function PackagesCard({
             : "Pacote cancelado"
         );
         setToCancel(null);
+      } else toast.error(r.error);
+    });
+  }
+
+  function confirmStop() {
+    if (!toStop) return;
+    const id = toStop.id;
+    start(async () => {
+      const r = await stopPackageRenewal(customerId, id);
+      if (!r) return; // demonstração: o servidor redirecionou
+      if (r.ok) {
+        toast.success("Renovação parada. O ciclo atual continua.");
+        setToStop(null);
       } else toast.error(r.error);
     });
   }
@@ -166,6 +201,19 @@ export function PackagesCard({
                         )}
                         <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", st.cls)}>{st.label}</span>
                         {p.fixed && <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium">Datas fixas</span>}
+                        {(p.cycle > 1 || (p.autoRenew && renewEnabled)) && (
+                          <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium" data-testid={`ciclo-pacote-${p.id}`}>
+                            Ciclo {p.cycle}
+                          </span>
+                        )}
+                        {renewEnabled && p.autoRenew && !p.renewed && p.effective_status !== "cancelled" && (
+                          <span
+                            className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
+                            data-testid={`selo-renova-${p.id}`}
+                          >
+                            <RefreshCw className="h-3 w-3" aria-hidden /> Renova sozinho
+                          </span>
+                        )}
                         {p.paymentPending && p.effective_status !== "cancelled" && <PaymentPendingBadge testId={`selo-pagamento-pendente-${p.id}`} remaining={p.amountPaid > 0 ? Math.max(p.price - p.amountPaid, 0) : null} />}
                       </div>
                       <p className="text-sm text-muted-foreground">
@@ -173,6 +221,13 @@ export function PackagesCard({
                         {" · "}
                         {p.expires_at ? `vale até ${br(p.expires_at)}` : "sem validade"}
                       </p>
+                      {(p.renewedFrom || p.renewed) && (
+                        <p className="text-xs text-muted-foreground" data-testid={`renovacoes-pacote-${p.id}`}>
+                          {p.renewedFrom ? `Renovado automaticamente do ciclo ${p.cycle - 1}` : null}
+                          {p.renewedFrom && p.renewed ? " · " : null}
+                          {p.renewed ? `já renovou para o ciclo ${p.cycle + 1}` : null}
+                        </p>
+                      )}
                     </div>
                   </div>
                   <div className="text-right">
@@ -214,6 +269,28 @@ export function PackagesCard({
                   </Link>
                 )}
 
+                {/* 72: datas que a renovação não conseguiu marcar */}
+                {p.renewalSkipped.length > 0 && p.effective_status === "active" && p.remaining > 0 && (
+                  <div className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid={`avisos-renovacao-${p.id}`}>
+                    <p className="font-semibold">
+                      Na renovação, {p.renewalSkipped.length === 1 ? "1 data não foi marcada" : `${p.renewalSkipped.length} datas não foram marcadas`}:
+                    </p>
+                    <ul className="mt-1 space-y-0.5 text-xs">
+                      {p.renewalSkipped.map((s) => (
+                        <li key={`${s.date}-${s.time}`}>
+                          {br(s.date)} às {s.time}
+                          {s.services ? ` · ${s.services}` : ""} — {SKIP_REASON[s.issue ?? ""] ?? "recusado pelo sistema"}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {p.renewalFailed && !p.renewed && renewEnabled && (
+                  <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid={`renovacao-falhou-${p.id}`}>
+                    A renovação automática não foi feita: {RENEWAL_FAILED[p.renewalFailed] ?? "erro inesperado"}.
+                  </p>
+                )}
+
                 {p.items.length > 1 && (
                   <ul className="mt-3 grid gap-2 sm:grid-cols-2" data-testid={`saldo-servicos-${p.id}`}>
                     {p.items.map((i) => (
@@ -241,7 +318,18 @@ export function PackagesCard({
                 )}
 
                 {canSell && p.effective_status !== "cancelled" && (
-                  <div className="mt-3 flex justify-end border-t pt-3">
+                  <div className="mt-3 flex flex-wrap justify-end gap-2 border-t pt-3">
+                    {renewEnabled && p.autoRenew && !p.renewed && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-11 text-muted-foreground"
+                        onClick={() => setToStop(p)}
+                        data-testid={`btn-parar-renovacao-${p.id}`}
+                      >
+                        Parar renovação
+                      </Button>
+                    )}
                     <Button
                       variant="ghost"
                       size="sm"
@@ -264,7 +352,39 @@ export function PackagesCard({
 
       <RegisterPaymentDialog open={payOpen} onOpenChange={setPayOpen} target={payTarget} today={today} />
 
-      <SellPackageDialog open={sellOpen} onOpenChange={setSellOpen} customerId={customerId} templates={templates} professionals={professionals} pets={pets} />
+      <SellPackageDialog
+        open={sellOpen}
+        onOpenChange={setSellOpen}
+        customerId={customerId}
+        templates={templates}
+        professionals={professionals}
+        pets={pets}
+        renewEnabled={renewEnabled}
+      />
+
+      {/* 72: Parar renovação — o ciclo atual segue */}
+      <Dialog open={!!toStop} onOpenChange={(o) => !o && setToStop(null)}>
+        <DialogContent className="max-h-[92svh] w-[calc(100%-1.5rem)] max-w-md overflow-y-auto rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="font-heading text-2xl">Parar a renovação?</DialogTitle>
+            <DialogDescription>
+              {toStop?.name} · ciclo {toStop?.cycle}
+            </DialogDescription>
+          </DialogHeader>
+          <p className="text-sm">
+            O ciclo atual continua: as sessões marcadas ficam na agenda e o saldo segue valendo. Só o próximo pacote
+            deixa de nascer sozinho quando este terminar.
+          </p>
+          <div className="flex flex-col gap-2 sm:flex-row-reverse">
+            <Button className="h-11" disabled={pending} onClick={confirmStop} data-testid="btn-confirmar-parar-renovacao">
+              {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Parar renovação"}
+            </Button>
+            <Button variant="outline" className="h-11" onClick={() => setToStop(null)} data-testid="btn-voltar-parar-renovacao">
+              Voltar
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Cancelar pacote: avisa que não há estorno automático */}
       <Dialog open={!!toCancel} onOpenChange={(o) => !o && setToCancel(null)}>
@@ -343,6 +463,7 @@ export function SellPackageDialog({
   onSold,
   pets,
   defaultPetId,
+  renewEnabled = false,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -355,6 +476,8 @@ export function SellPackageDialog({
   pets?: SalePet[];
   /** pet já escolhido no agendamento */
   defaultPetId?: string | null;
+  /** 72: chave "Pacotes com renovação automática" ligada (sem ela o campo não aparece) */
+  renewEnabled?: boolean;
 }) {
   const [pending, start] = useTransition();
   const { petMode } = useNicheFlags();
@@ -365,6 +488,7 @@ export function SellPackageDialog({
   }, [open, defaultPetId, pets]);
   const [templateId, setTemplateId] = useState("");
   const [method, setMethod] = useState<CashMethod | "pendente" | "">("");
+  const [autoRenew, setAutoRenew] = useState(false);
   const [mode, setMode] = useState<"free" | "fixed">("free");
   const [rules, setRules] = useState<RuleDraft[]>([]);
   // 48_pacote_servicos_por_data: datas geradas pelas regras, com os serviços de cada uma
@@ -381,6 +505,7 @@ export function SellPackageDialog({
   function reset() {
     setTemplateId("");
     setMethod("");
+    setAutoRenew(false);
     setMode("free");
     setRules([]);
     setVisits(null);
@@ -427,6 +552,7 @@ export function SellPackageDialog({
 
   function chooseTemplate(id: string) {
     setTemplateId(id);
+    setAutoRenew(!!templates.find((x) => x.id === id)?.auto_renew);
     setRules([]);
     clearPlan();
     setMode("free");
@@ -538,15 +664,16 @@ export function SellPackageDialog({
     if (msg || !t) return;
     if (mode === "fixed" && (!visits || !checks)) return setError("Confira as datas antes de vender.");
     const m = t.price > 0 ? (method as CashMethod | "pendente") : null;
+    const renew = renewEnabled && autoRenew;
     start(async () => {
       if (mode === "fixed" && visits) {
-        const r = await sellPackageVisits(customerId, t.id, m, toVisits(visits), toRules(), petMode ? petId : null);
+        const r = await sellPackageVisits(customerId, t.id, m, toVisits(visits), toRules(), petMode ? petId : null, renew);
         if (!r) return; // demonstração: o servidor redirecionou
         if (!r.ok) return setError(r.error);
         const made = `${r.created} ${r.created === 1 ? "visita agendada" : "visitas agendadas"}`;
         toast.success(r.skipped > 0 ? `Pacote vendido · ${made} · ${r.skipped} sem data` : `Pacote vendido · ${made}`);
       } else {
-        const r = await sellPackage(customerId, t.id, m, petMode ? petId : null);
+        const r = await sellPackage(customerId, t.id, m, petMode ? petId : null, renew);
         if (!r) return; // demonstração: o servidor redirecionou
         if (!r.ok) return setError(r.error);
         toast.success(m === "pendente" ? "Pacote vendido · Pagamento pendente" : t.price > 0 ? "Pacote vendido e lançado no caixa" : "Pacote registrado");
@@ -1018,6 +1145,29 @@ export function SellPackageDialog({
                   )}
                 </div>
               )}
+            </div>
+          )}
+
+          {t && renewEnabled && (
+            <div className="flex items-start justify-between gap-3 rounded-xl border p-3" data-testid="vender-pacote-renovar">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1">
+                  <Label htmlFor="sale-renew">Renovar automaticamente</Label>
+                  <Ajuda id="renovacao-automatica" />
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {mode === "fixed"
+                    ? "Ao concluir a última sessão, nasce o próximo pacote com as datas seguintes já marcadas e o pagamento pendente."
+                    : "Ao concluir a última sessão, nasce o próximo pacote com o pagamento pendente (as sessões ficam para agendar)."}
+                </p>
+              </div>
+              <Switch
+                id="sale-renew"
+                className="tap-target mt-1"
+                checked={autoRenew}
+                onCheckedChange={setAutoRenew}
+                data-testid="switch-vender-pacote-renovar"
+              />
             </div>
           )}
 

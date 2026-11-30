@@ -235,7 +235,7 @@ export default async function ClientePage({ params }: Props) {
       .eq("customer_id", c.id)
       .order("position"),
     // modelos à venda e profissionais (regras de datas fixas)
-    canSell ? loadSaleOptions(supabase, business.id) : Promise.resolve({ templates: [], professionals: [] }),
+    canSell ? loadSaleOptions(supabase, business.id) : Promise.resolve({ templates: [], professionals: [], renewEnabled: false }),
     getPlanContext(business.id),
     // 39_pacote_datas_fixas: modo de agendamento de cada pacote
     supabase.from("customer_packages").select("*") // 68: "*" lê amount_paid quando a coluna existe (antes da migration, segue sem ela)
@@ -248,6 +248,18 @@ export default async function ClientePage({ params }: Props) {
   const paidById = new Map(((pkgModes ?? []) as { id: string; amount_paid: number | null }[]).map((m) => [m.id, Number(m.amount_paid ?? 0)]));
   // 65: pet dono de cada pacote (banho e tosa)
   const petNameById = new Map(((pets ?? []) as Pet[]).map((p) => [p.id, p.name]));
+  // 72: renovação automática (ciclo, pacote anterior, avisos)
+  type PkgRenew = {
+    id: string;
+    cycle_n?: number | null;
+    auto_renew?: boolean | null;
+    renewed_from?: string | null;
+    renewal_note?: { created?: number; skipped?: { date: string; time: string; services: string | null; issue: string | null }[] } | null;
+    renewal_failed?: string | null;
+  };
+  const renewRows = (pkgModes ?? []) as PkgRenew[];
+  const renewById = new Map(renewRows.map((m) => [m.id, m]));
+  const renewedIds = new Set(renewRows.map((m) => m.renewed_from).filter((x): x is string => !!x));
   const petByPkg = new Map(((pkgModes ?? []) as { id: string; pet_id: string | null }[]).map((m) => [m.id, m.pet_id ? petNameById.get(m.pet_id) ?? null : null]));
 
   type PkgItem = {
@@ -283,6 +295,12 @@ export default async function ClientePage({ params }: Props) {
     paymentPending: paymentById.get(p.id) === "pending",
     amountPaid: paidById.get(p.id) ?? 0,
     pet_name: petByPkg.get(p.id) ?? null,
+    cycle: Number(renewById.get(p.id)?.cycle_n ?? 1),
+    autoRenew: !!renewById.get(p.id)?.auto_renew,
+    renewedFrom: renewById.get(p.id)?.renewed_from ?? null,
+    renewed: renewedIds.has(p.id),
+    renewalSkipped: renewById.get(p.id)?.renewal_note?.skipped ?? [],
+    renewalFailed: renewById.get(p.id)?.renewal_failed ?? null,
     items: items
       .filter((i) => i.customer_package_id === p.id)
       .map(({ id, service_name, sessions_total, used, remaining }) => ({ id, service_name, sessions_total, used, remaining })),
@@ -417,6 +435,7 @@ export default async function ClientePage({ params }: Props) {
           canSell={canSell}
           professionals={sale.professionals}
           locked={!allows(plan, "profissional")}
+          renewEnabled={sale.renewEnabled || !!(business as { package_auto_renew?: boolean }).package_auto_renew}
           today={todayInZone(business.timezone)}
           pets={isPet ? ((pets ?? []) as Pet[]).filter((p) => p.active).map((p) => ({ id: p.id, name: p.name })) : undefined}
         />

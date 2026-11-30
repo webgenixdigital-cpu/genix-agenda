@@ -42,6 +42,12 @@ export function ReopenDialog({
             <li>o lançamento automático deste atendimento sai do caixa (lançamentos manuais não mudam);</li>
             <li>deixa de contar na comissão, em “Meus ganhos” e nas visitas do cliente;</li>
             {packageSession && <li>a sessão do pacote continua reservada para este horário (volta ao saldo só se cancelar);</li>}
+            {packageSession && (
+              <li>
+                se esta sessão fechou o ciclo de um pacote que renova sozinho, a renovação é desfeita (quando o novo ciclo ainda
+                não tem sessão concluída nem pagamento);
+              </li>
+            )}
             <li>uma avaliação já enviada continua; o link de avaliação fica pausado até concluir de novo.</li>
           </ul>
           <p>Depois é só concluir de novo, com o valor e a forma de pagamento certos. Fica registrado no histórico.</p>
@@ -56,7 +62,13 @@ export function ReopenDialog({
           if (!r) return; // demonstração: o servidor redirecionou
           onOpenChange(false);
           if (!r.ok) return void toast.error(r.error);
-          toast.success("Atendimento reaberto");
+          if (r.renewal === "desfeita") toast.success("Atendimento reaberto · a renovação automática do pacote foi desfeita");
+          else if (r.renewal === "mantida")
+            toast.warning(
+              "Atendimento reaberto. A renovação do pacote foi mantida: o novo ciclo já tem sessão concluída ou pagamento.",
+              { duration: 10000 }
+            );
+          else toast.success("Atendimento reaberto");
           router.refresh();
         })
       }

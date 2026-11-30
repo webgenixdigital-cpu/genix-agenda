@@ -16,6 +16,8 @@ export type PackageTemplateInput = {
   validity_days: number | null;
   /** 37_plano_fechado: 1 a 6 serviços, cada um com a quantidade de sessões */
   items: PackageTemplateItem[];
+  /** 72: “Renovar automaticamente” (undefined = não mexe; só com a chave do espaço ligada) */
+  auto_renew?: boolean;
 };
 
 const ONLY_OWNER = "Somente a matriz pode gerenciar os pacotes.";
@@ -57,7 +59,7 @@ export async function savePackageTemplate(input: PackageTemplateInput): Promise<
     return { ok: false, error: TEMPLATE_ERRORS.VALIDADE_INVALIDA };
 
   const supabase = createClient();
-  const { error } = await supabase.rpc("save_package_template", {
+  const { data: savedId, error } = await supabase.rpc("save_package_template", {
     p_business: business.id,
     p_id: input.id ?? null,
     p_name: name.slice(0, 80),
@@ -68,6 +70,23 @@ export async function savePackageTemplate(input: PackageTemplateInput): Promise<
   if (error) {
     const key = Object.keys(TEMPLATE_ERRORS).find((k) => error.message.includes(k));
     return { ok: false, error: (key && TEMPLATE_ERRORS[key]) || "Não foi possível salvar o pacote." };
+  }
+
+  // 72: padrão da renovação automática (o banco confere a chave do espaço e o plano)
+  if (typeof input.auto_renew === "boolean" && savedId) {
+    const { error: renewError } = await supabase.rpc("set_template_auto_renew", {
+      p_template: savedId as string,
+      p_on: input.auto_renew,
+    });
+    if (renewError) {
+      revalidatePath("/admin/servicos");
+      return {
+        ok: false,
+        error: renewError.message.includes("RENOVACAO_DESLIGADA")
+          ? "Pacote salvo, mas a renovação automática está desligada em Configurações."
+          : "Pacote salvo, mas não foi possível gravar a renovação automática.",
+      };
+    }
   }
 
   revalidatePath("/admin/servicos");

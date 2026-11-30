@@ -209,6 +209,13 @@ const PACKAGE_ERRORS: Record<string, string> = {
   // 48_pacote_servicos_por_data
   VISITAS_INVALIDAS: "Monte de 1 a 100 datas com serviço marcado.",
   SALDO_EXCEDIDO: "Um serviço foi marcado em mais datas do que o pacote tem de sessões.",
+  // 72: Renovar agora
+  PACOTE_CANCELADO: "Esse pacote foi cancelado.",
+  RENOVACAO_DESLIGADA: "A renovação automática está desligada em Configurações.",
+  RENOVACAO_PARADA: "A renovação deste pacote foi parada.",
+  JA_RENOVADO: "Esse pacote já foi renovado.",
+  CICLO_EM_ANDAMENTO: "O ciclo ainda tem sessões marcadas. A renovação acontece ao concluir a última.",
+  MODELO_INATIVO: "O modelo deste pacote foi desativado ou excluído. Ative-o em Serviços → Pacotes.",
 };
 const packageError = (message: string, fallback: string) =>
   PACKAGE_ERRORS[Object.keys(PACKAGE_ERRORS).find((k) => message.includes(k)) ?? ""] ?? fallback;
@@ -364,6 +371,18 @@ export async function stopPackageRenewal(customerId: string, packageId: string):
   const { error } = await supabase.rpc("set_package_auto_renew", { p_package: packageId, p_on: false });
   if (error) return { ok: false, error: packageError(error.message, "Não foi possível parar a renovação.") };
   revalidatePath(`/admin/clientes/${customerId}`);
+  return { ok: true };
+}
+
+/** 72: "Renovar agora" — ciclo que terminou sem todas as sessões concluídas (ou renovação que falhou). */
+export async function renewPackageNow(customerId: string, packageId: string): Promise<Result> {
+  await getEditorContext();
+  const supabase = createClient();
+  const { error } = await supabase.rpc("package_renew_now", { p_package: packageId });
+  if (error) return { ok: false, error: packageError(error.message, "Não foi possível renovar o pacote.") };
+  revalidatePath(`/admin/clientes/${customerId}`);
+  revalidatePath("/admin/agenda");
+  revalidatePath("/admin");
   return { ok: true };
 }
 

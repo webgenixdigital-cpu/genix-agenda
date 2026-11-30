@@ -10,6 +10,7 @@ import {
   cancelPackage,
   previewPackageVisits,
   sellPackage,
+  renewPackageNow,
   sellPackageVisits,
   stopPackageRenewal,
   type VisitCheck,
@@ -70,7 +71,16 @@ const RENEWAL_FAILED: Record<string, string> = {
   MODELO_INATIVO: "o modelo do pacote foi desativado ou excluído",
   MODELO_INVALIDO: "o modelo do pacote está sem serviços",
   PLANO: "a renovação é dos planos Profissional e Equipe",
+  ERRO: "houve um erro inesperado ao renovar (o atendimento foi concluído normalmente)",
 };
+
+/** 72: o ciclo não vai fechar sozinho — vencido, ou datas fixas sem nada marcado e com saldo sobrando */
+function cycleEndedIncomplete(p: CustomerPackage) {
+  if (!p.autoRenew || p.renewed || p.effective_status === "cancelled") return false;
+  if (p.effective_status === "expired") return true;
+  const scheduled = p.sessions.some((s) => s.status === "pending" || s.status === "confirmed");
+  return p.fixed && !scheduled && p.remaining > 0 && p.sessions.length > 0;
+}
 
 /** 65: pets do tutor para a venda (banho e tosa) */
 export type SalePet = { id: string; name: string };
@@ -140,6 +150,15 @@ export function PackagesCard({
         );
         setToCancel(null);
       } else toast.error(r.error);
+    });
+  }
+
+  function renewNow(p: CustomerPackage) {
+    start(async () => {
+      const r = await renewPackageNow(customerId, p.id);
+      if (!r) return; // demonstração: o servidor redirecionou
+      if (r.ok) toast.success(`Pacote renovado · ciclo ${p.cycle + 1} com pagamento pendente`);
+      else toast.error(r.error);
     });
   }
 
@@ -285,10 +304,34 @@ export function PackagesCard({
                     </ul>
                   </div>
                 )}
-                {p.renewalFailed && !p.renewed && renewEnabled && (
-                  <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid={`renovacao-falhou-${p.id}`}>
-                    A renovação automática não foi feita: {RENEWAL_FAILED[p.renewalFailed] ?? "erro inesperado"}.
-                  </p>
+                {renewEnabled && !p.renewed && p.effective_status !== "cancelled" && (p.renewalFailed || cycleEndedIncomplete(p)) && (
+                  <div
+                    className="mt-3 space-y-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900"
+                    data-testid={`renovacao-pendente-${p.id}`}
+                  >
+                    <p>
+                      {p.renewalFailed
+                        ? `A renovação automática não foi feita: ${RENEWAL_FAILED[p.renewalFailed] ?? "erro inesperado"}.`
+                        : "Ciclo terminou sem todas as sessões concluídas."}
+                      {!p.renewalFailed && (
+                        <span className="block text-xs">
+                          {p.effective_status === "expired" ? "O pacote venceu" : "Não há sessão marcada"} e a renovação só acontece
+                          sozinha ao concluir a última sessão.
+                        </span>
+                      )}
+                    </p>
+                    {canSell && !locked && p.autoRenew && (
+                      <Button
+                        size="sm"
+                        className="h-11"
+                        disabled={pending}
+                        onClick={() => renewNow(p)}
+                        data-testid={`btn-renovar-agora-${p.id}`}
+                      >
+                        <RefreshCw className="mr-1.5 h-4 w-4" /> Renovar agora
+                      </Button>
+                    )}
+                  </div>
                 )}
 
                 {p.items.length > 1 && (

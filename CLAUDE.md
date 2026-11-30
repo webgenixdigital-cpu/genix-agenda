@@ -231,7 +231,11 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   apaga o pacote novo, as visitas e a série se nada foi concluído/pago nem marcado à mão; senão mantém
   (`reopenBooking` devolve `renewal: desfeita|mantida`). Concluir: `complete_booking(id, método, partes, p_package_payments)`
   recebe o pacote pendente da sessão (matriz/recepção; `booking_package_due` alimenta o bloco “Pacote renovado — R$ X
-  a receber”). Ajuda `renovacao-automatica`.
+  a receber”). Renovação **nunca derruba a conclusão**: o gatilho engole o erro (subbloco) e anota
+  `renewal_failed = 'ERRO'` + `renewal_note.error`. Ciclo que terminou incompleto (vencido, ou sem sessão marcada) ou
+  renovação que falhou: “Renovar agora” na ficha → `package_renew_now` (matriz/recepção; `package_renew_core(p, true)`,
+  datas a partir da última da série ou de hoje; erros `CICLO_EM_ANDAMENTO`, `JA_RENOVADO`, `RENOVACAO_PARADA`...).
+  Ajuda `renovacao-automatica`.
 - **Pagamento pendente (49):** “Escolher depois” no Concluir (`complete_booking(id, 'pendente')`) e na venda de pacote
   (`sell_package_core(..., 'pendente', ...)`): concluído/vendido e usável, sem caixa, `payment_status = 'pending'`
   (`bookings` e `customer_packages`; null = como sempre; `'paid'` = pago depois). Só muda pelas funções (gatilhos

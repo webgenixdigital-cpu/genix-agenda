@@ -506,6 +506,8 @@ const AJUDA_TEXTOS = {
       "Data com bloqueio ou horário ocupado não é marcada: aparece como aviso na ficha e a sessão fica para agendar.",
       "“Parar renovação” na ficha: o ciclo atual continua, só o próximo não nasce. Cancelar o pacote também para.",
       "Reabrir a última sessão desfaz a renovação se o ciclo novo ainda não tem sessão concluída nem pagamento; se tiver, ela é mantida.",
+      "Ciclo que terminou sem todas as sessões concluídas (falta, cancelada ou pacote vencido) não renova sozinho: a ficha avisa e mostra “Renovar agora”.",
+      "Se a renovação der erro, o atendimento é concluído normalmente e a ficha mostra o aviso com “Renovar agora”.",
       "Recurso dos planos Profissional e Equipe, como os pacotes.",
     ],
   },

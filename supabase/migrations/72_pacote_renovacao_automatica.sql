@@ -22,6 +22,10 @@
 -- Reabrir uma sessão do ciclo completo desfaz a renovação se nada do ciclo
 -- novo foi concluído nem pago (apaga o pacote novo e as visitas criadas);
 -- senão mantém (a tela avisa).
+-- A renovação NUNCA derruba a conclusão: erro inesperado é engolido pelo
+-- gatilho e fica anotado no pacote (renewal_failed = 'ERRO').
+-- Ciclo que terminou sem todas as sessões concluídas (vencido, falta,
+-- cancelada): "Renovar agora" (package_renew_now, matriz/recepção).
 -- Concluir: complete_booking ganha p_package_payments (pagar o pacote
 -- pendente da sessão no mesmo fluxo de formas).
 --
@@ -45,7 +49,7 @@ alter table customer_packages add column if not exists renewed_from       uuid r
 alter table customer_packages add column if not exists renewal_stopped_at timestamptz;
 -- no pacote NOVO: {"created": n, "skipped": [{date, time, services, issue}]}
 alter table customer_packages add column if not exists renewal_note       jsonb;
--- no pacote ANTIGO, quando era para renovar e não deu: MODELO_INATIVO | PLANO | MODELO_INVALIDO
+-- no pacote ANTIGO, quando era para renovar e não deu: MODELO_INATIVO | PLANO | MODELO_INVALIDO | ERRO
 alter table customer_packages add column if not exists renewal_failed     text;
 
 alter table customer_packages drop constraint if exists customer_packages_cycle_n_valid;
@@ -169,10 +173,13 @@ $$;
 
 
 -- =====================================================================
--- PARTE 4 — Renovar (interna: só o gatilho chama)
+-- PARTE 4 — Renovar (interna: o gatilho e package_renew_now chamam)
 -- Devolve o id do pacote novo, ou null quando não renova.
+-- p_force (Renovar agora): não exige o ciclo completo; as datas novas partem
+-- da última data da série ou de hoje, o que for maior, e repetem todas as
+-- visitas da série (inclusive as canceladas).
 -- =====================================================================
-create or replace function package_renew(p_old uuid)
+create or replace function package_renew_core(p_old uuid, p_force boolean)
 returns uuid
 language plpgsql volatile security definer set search_path = public
 as $$
@@ -229,7 +236,7 @@ begin
     join customer_package_items x on x.id = i.customer_package_item_id
     join bookings b on b.id = i.booking_id
    where x.customer_package_id = cp.id and b.status = 'completed';
-  if v_done < cp.sessions_total then return null; end if;
+  if v_done < cp.sessions_total and not p_force then return null; end if;
 
   if not plan_allows(cp.business_id, 'profissional') then
     update customer_packages set renewal_failed = 'PLANO' where id = cp.id;
@@ -302,8 +309,9 @@ begin
     select array_agg(b.id order by b.booking_date, b.start_time), max(b.booking_date), count(*)
       into v_olds, v_last, v_cnt
       from bookings b
-     where b.series_id = s.id and b.customer_package_id = cp.id and b.status <> 'cancelled';
+     where b.series_id = s.id and b.customer_package_id = cp.id and (p_force or b.status <> 'cancelled');
     continue when coalesce(v_cnt, 0) = 0;
+    if p_force then v_last := greatest(v_last, v_today); end if;
 
     insert into booking_series (business_id, professional_id, service_id, customer_package_id,
                                 frequency, start_date, start_time, occurrences, created_by, service_ids)
@@ -429,7 +437,70 @@ begin
 end;
 $$;
 
+revoke all on function package_renew_core(uuid, boolean) from public, anon, authenticated;
+
+-- gatilho: só com o ciclo completo
+create or replace function package_renew(p_old uuid)
+returns uuid
+language sql volatile security definer set search_path = public
+as $$ select package_renew_core(p_old, false); $$;
+
 revoke all on function package_renew(uuid) from public, anon, authenticated;
+
+
+-- =====================================================================
+-- PARTE 4b — "Renovar agora": ciclo que terminou sem todas as sessões
+-- concluídas (vencido, ou sem sessão marcada e com saldo sobrando), ou
+-- renovação que falhou. Matriz e recepção.
+-- Erros: NAO_ENCONTRADO | SEM_PERMISSAO | PACOTE_CANCELADO | PLANO_PROFISSIONAL
+--        RENOVACAO_DESLIGADA | RENOVACAO_PARADA | JA_RENOVADO | CICLO_EM_ANDAMENTO
+--        MODELO_INATIVO | MODELO_INVALIDO
+-- =====================================================================
+create or replace function package_renew_now(p_package uuid)
+returns uuid
+language plpgsql volatile security definer set search_path = public
+as $$
+declare
+  cp      customer_packages;
+  v_today date;
+  v_new   uuid;
+  v_fail  text;
+begin
+  select * into cp from customer_packages where id = p_package for update;
+  if not found then raise exception 'NAO_ENCONTRADO'; end if;
+  if coalesce(member_role_of(cp.business_id) in ('owner', 'reception'), false) = false then raise exception 'SEM_PERMISSAO'; end if;
+  if cp.status = 'cancelled' then raise exception 'PACOTE_CANCELADO'; end if;
+  if not plan_allows(cp.business_id, 'profissional') then raise exception 'PLANO_PROFISSIONAL'; end if;
+  if not coalesce((select package_auto_renew from businesses where id = cp.business_id), false) then
+    raise exception 'RENOVACAO_DESLIGADA';
+  end if;
+  if not cp.auto_renew then raise exception 'RENOVACAO_PARADA'; end if;
+  if exists (select 1 from customer_packages x where x.renewed_from = cp.id) then raise exception 'JA_RENOVADO'; end if;
+
+  -- o ciclo não vai completar sozinho: vencido, ou nenhuma sessão marcada (pendente/confirmada)
+  select (now() at time zone coalesce(timezone, 'America/Sao_Paulo'))::date into v_today
+    from businesses where id = cp.business_id;
+  if cp.renewal_failed is null
+     and not (cp.expires_at is not null and cp.expires_at < v_today)
+     and exists (select 1
+                   from booking_items i
+                   join customer_package_items x on x.id = i.customer_package_item_id
+                   join bookings b on b.id = i.booking_id
+                  where x.customer_package_id = cp.id and b.status in ('pending', 'confirmed')) then
+    raise exception 'CICLO_EM_ANDAMENTO';
+  end if;
+
+  v_new := package_renew_core(cp.id, true);
+  if v_new is null then
+    select renewal_failed into v_fail from customer_packages where id = cp.id;
+    raise exception '%', coalesce(v_fail, 'MODELO_INATIVO');
+  end if;
+  return v_new;
+end;
+$$;
+
+revoke all on function package_renew_now(uuid) from public, anon;
+grant execute on function package_renew_now(uuid) to authenticated;
 
 
 -- =====================================================================
@@ -498,11 +569,22 @@ begin
     union
     select new.customer_package_id where new.customer_package_id is not null
   loop
-    if new.status = 'completed' then
-      perform package_renew(v_pkg);
-    else
-      perform package_renew_undo(v_pkg);
-    end if;
+    -- a renovação nunca derruba a conclusão/reabertura: erro fica anotado no pacote
+    begin
+      if new.status = 'completed' then
+        perform package_renew(v_pkg);
+      else
+        perform package_renew_undo(v_pkg);
+      end if;
+    exception
+      when others then
+        update customer_packages
+           set renewal_failed = case when new.status = 'completed' then 'ERRO' else renewal_failed end,
+               renewal_note = coalesce(renewal_note, '{}'::jsonb)
+                              || jsonb_build_object('error', left(sqlerrm, 300), 'error_at', now(),
+                                                    'error_in', case when new.status = 'completed' then 'renovar' else 'desfazer' end)
+         where id = v_pkg;
+    end;
   end loop;
   return null;
 end;
@@ -688,7 +770,9 @@ commit;
 -- drop trigger if exists trg_booking_package_renewal on bookings;
 -- drop function if exists booking_package_renewal();
 -- drop function if exists package_renew_undo(uuid);
+-- drop function if exists package_renew_now(uuid);
 -- drop function if exists package_renew(uuid);
+-- drop function if exists package_renew_core(uuid, boolean);
 -- drop function if exists booking_package_due(uuid);
 -- drop function if exists set_package_auto_renew(uuid, boolean);
 -- drop function if exists set_template_auto_renew(uuid, boolean);

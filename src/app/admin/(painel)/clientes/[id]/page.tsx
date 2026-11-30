@@ -251,6 +251,7 @@ export default async function ClientePage({ params }: Props) {
   // 72: renovação automática (ciclo, pacote anterior, avisos)
   type PkgRenew = {
     id: string;
+    pet_id?: string | null;
     cycle_n?: number | null;
     auto_renew?: boolean | null;
     renewed_from?: string | null;
@@ -259,6 +260,20 @@ export default async function ClientePage({ params }: Props) {
   };
   const renewRows = (pkgModes ?? []) as PkgRenew[];
   const renewById = new Map(renewRows.map((m) => [m.id, m]));
+  // 73: última edição de cada pacote (antes da migration, a tabela não existe e vem vazio)
+  const lastEditByPkg = new Map<string, { at: string; by: string | null }>();
+  if (renewRows.length > 0) {
+    const { data: evs } = await supabase
+      .from("customer_package_events")
+      .select("customer_package_id, created_at, actor_name")
+      .in("customer_package_id", renewRows.map((m) => m.id))
+      .order("created_at", { ascending: false });
+    for (const e of (evs ?? []) as { customer_package_id: string; created_at: string; actor_name: string | null }[]) {
+      if (!lastEditByPkg.has(e.customer_package_id)) {
+        lastEditByPkg.set(e.customer_package_id, { at: e.created_at, by: e.actor_name });
+      }
+    }
+  }
   const renewedIds = new Set(renewRows.map((m) => m.renewed_from).filter((x): x is string => !!x));
   const petByPkg = new Map(((pkgModes ?? []) as { id: string; pet_id: string | null }[]).map((m) => [m.id, m.pet_id ? petNameById.get(m.pet_id) ?? null : null]));
 
@@ -301,6 +316,8 @@ export default async function ClientePage({ params }: Props) {
     renewed: renewedIds.has(p.id),
     renewalSkipped: renewById.get(p.id)?.renewal_note?.skipped ?? [],
     renewalFailed: renewById.get(p.id)?.renewal_failed ?? null,
+    petId: renewById.get(p.id)?.pet_id ?? null,
+    lastEdit: lastEditByPkg.get(p.id) ?? null,
     items: items
       .filter((i) => i.customer_package_id === p.id)
       .map(({ id, service_name, sessions_total, used, remaining }) => ({ id, service_name, sessions_total, used, remaining })),

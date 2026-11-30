@@ -490,6 +490,25 @@ const AJUDA_TEXTOS = {
       "Datas depois da validade não entram.",
     ],
   },
+  "editar-pacote": {
+    titulo: "Editar pacote vendido",
+    serve: "Corrige um pacote que o cliente já comprou, sem cancelar e vender de novo.",
+    passos: [
+      "Na ficha do cliente, toque em “Editar” no pacote.",
+      "Use − e + para mudar as sessões de cada serviço.",
+      "Mude o preço, se precisar. Abaixo aparece quanto já foi pago e quanto fica a receber.",
+      "No banho e tosa, troque o pet do pacote. Se o espaço usa renovação automática, ligue ou desligue aqui.",
+      "Toque em “Salvar alterações”.",
+    ],
+    atencao: [
+      "Um serviço não pode ficar com menos sessões do que já foram usadas ou marcadas na agenda.",
+      "O preço nunca fica abaixo do que já foi pago. Se subir, a diferença fica como Pagamento pendente; nada muda no caixa.",
+      "Trocar o pet muda as sessões ainda não realizadas; as já feitas continuam com o pet de antes.",
+      "Se a mudança deixar todas as sessões concluídas e o pacote renova sozinho, o próximo ciclo nasce na hora.",
+      "Fica registrado quem editou e quando.",
+      planNote("pacotes"),
+    ],
+  },
   "renovacao-automatica": {
     titulo: "Renovação automática do pacote",
     serve:

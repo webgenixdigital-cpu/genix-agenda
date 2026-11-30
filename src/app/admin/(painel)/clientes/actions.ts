@@ -216,6 +216,11 @@ const PACKAGE_ERRORS: Record<string, string> = {
   JA_RENOVADO: "Esse pacote já foi renovado.",
   CICLO_EM_ANDAMENTO: "O ciclo ainda tem sessões marcadas. A renovação acontece ao concluir a última.",
   MODELO_INATIVO: "O modelo deste pacote foi desativado ou excluído. Ative-o em Serviços → Pacotes.",
+  // 73: editar pacote vendido
+  SESSOES_ABAIXO_DO_USADO: "Um serviço ficaria com menos sessões do que já foram usadas ou marcadas.",
+  SESSOES_INVALIDAS: "Cada serviço precisa de pelo menos 1 sessão, e o pacote pode ter até 100 sessões no total.",
+  PRECO_INVALIDO: "Preço inválido.",
+  PRECO_ABAIXO_DO_PAGO: "O preço não pode ficar abaixo do que já foi pago.",
 };
 const packageError = (message: string, fallback: string) =>
   PACKAGE_ERRORS[Object.keys(PACKAGE_ERRORS).find((k) => message.includes(k)) ?? ""] ?? fallback;
@@ -383,6 +388,57 @@ export async function renewPackageNow(customerId: string, packageId: string): Pr
   revalidatePath(`/admin/clientes/${customerId}`);
   revalidatePath("/admin/agenda");
   revalidatePath("/admin");
+  return { ok: true };
+}
+
+// ---- 73: editar pacote vendido ----
+export async function editPackage(
+  customerId: string,
+  packageId: string,
+  input: { price: number | null; items: { item_id: string; sessions: number }[] }
+): Promise<{ ok: true; remaining: number; renewed: boolean } | { ok: false; error: string }> {
+  await getEditorContext();
+  if (input.price !== null && !(Number.isFinite(input.price) && input.price >= 0)) {
+    return { ok: false, error: PACKAGE_ERRORS.PRECO_INVALIDO };
+  }
+  if (input.items.some((i) => !Number.isInteger(i.sessions) || i.sessions < 1 || i.sessions > 100)) {
+    return { ok: false, error: PACKAGE_ERRORS.SESSOES_INVALIDAS };
+  }
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("edit_customer_package", {
+    p_package: packageId,
+    p_price: input.price === null ? null : Math.round(input.price * 100) / 100,
+    p_items: input.items,
+  });
+  if (error) return { ok: false, error: packageError(error.message, "Não foi possível salvar o pacote.") };
+  const r = (data ?? {}) as { remaining?: number; renewed?: string | null };
+
+  revalidatePath(`/admin/clientes/${customerId}`);
+  revalidatePath("/admin/agenda");
+  if (r.renewed) revalidatePath("/admin");
+  return { ok: true, remaining: Number(r.remaining ?? 0), renewed: !!r.renewed };
+}
+
+export async function changePackagePet(customerId: string, packageId: string, petId: string): Promise<Result> {
+  await getEditorContext();
+  const { error } = await createClient().rpc("change_package_pet", { p_package: packageId, p_pet: petId });
+  if (error) {
+    return {
+      ok: false,
+      error: error.message.includes("tutor") ? "Esse pet não é deste tutor." : packageError(error.message, "Não foi possível trocar o pet."),
+    };
+  }
+  revalidatePath(`/admin/clientes/${customerId}`);
+  revalidatePath("/admin/agenda");
+  return { ok: true };
+}
+
+/** 72/73: liga ou para a renovação automática do pacote */
+export async function setPackageRenew(customerId: string, packageId: string, on: boolean): Promise<Result> {
+  await getEditorContext();
+  const { error } = await createClient().rpc("set_package_auto_renew", { p_package: packageId, p_on: on });
+  if (error) return { ok: false, error: packageError(error.message, "Não foi possível mudar a renovação.") };
+  revalidatePath(`/admin/clientes/${customerId}`);
   return { ok: true };
 }
 

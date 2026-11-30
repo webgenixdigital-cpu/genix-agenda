@@ -236,6 +236,15 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   renovação que falhou: “Renovar agora” na ficha → `package_renew_now` (matriz/recepção; `package_renew_core(p, true)`,
   datas a partir da última da série ou de hoje; erros `CICLO_EM_ANDAMENTO`, `JA_RENOVADO`, `RENOVACAO_PARADA`...).
   Ajuda `renovacao-automatica`.
+- **Editar pacote vendido (73):** botão “Editar” no card da ficha (`EditPackageDialog`, matriz/recepção,
+  Profissional+, não cancelado). `edit_customer_package(p, preço|null, [{item_id, sessions}])`: sessões por serviço
+  entre o reservado (`package_item_used`) e 100, total ≤ 100 (`SESSOES_ABAIXO_DO_USADO`/`SESSOES_INVALIDAS`);
+  preço nunca abaixo do **já pago** = `package_paid_total` (entradas `income` com `customer_package_id` ou o
+  `cash_entry_id` da venda; pago na hora com `amount_paid` 0 conta igual) → `PRECO_ABAIXO_DO_PAGO`; pago < preço =
+  `pending` com a diferença, senão `paid`/null; `amount_paid` acertado junto; caixa não muda; rateio de
+  `value_total` na proporção da venda. Edição que fecha o ciclo com `auto_renew` renova na hora (protegida como a
+  72). `change_package_pet` troca o pet do pacote e das sessões pending/confirmed. Renovação pelo
+  `set_package_auto_renew`. Histórico `customer_package_events` (“Editado em dd/mm por Fulano”). Ajuda `editar-pacote`.
 - **Pagamento pendente (49):** “Escolher depois” no Concluir (`complete_booking(id, 'pendente')`) e na venda de pacote
   (`sell_package_core(..., 'pendente', ...)`): concluído/vendido e usável, sem caixa, `payment_status = 'pending'`
   (`bookings` e `customer_packages`; null = como sempre; `'paid'` = pago depois). Só muda pelas funções (gatilhos

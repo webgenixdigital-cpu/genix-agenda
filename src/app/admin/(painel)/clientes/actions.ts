@@ -209,6 +209,13 @@ const PACKAGE_ERRORS: Record<string, string> = {
   // 48_pacote_servicos_por_data
   VISITAS_INVALIDAS: "Monte de 1 a 100 datas com serviço marcado.",
   SALDO_EXCEDIDO: "Um serviço foi marcado em mais datas do que o pacote tem de sessões.",
+  // 72: Renovar agora
+  PACOTE_CANCELADO: "Esse pacote foi cancelado.",
+  RENOVACAO_DESLIGADA: "A renovação automática está desligada em Configurações.",
+  RENOVACAO_PARADA: "A renovação deste pacote foi parada.",
+  JA_RENOVADO: "Esse pacote já foi renovado.",
+  CICLO_EM_ANDAMENTO: "O ciclo ainda tem sessões marcadas. A renovação acontece ao concluir a última.",
+  MODELO_INATIVO: "O modelo deste pacote foi desativado ou excluído. Ative-o em Serviços → Pacotes.",
 };
 const packageError = (message: string, fallback: string) =>
   PACKAGE_ERRORS[Object.keys(PACKAGE_ERRORS).find((k) => message.includes(k)) ?? ""] ?? fallback;
@@ -234,11 +241,23 @@ async function attachSalePet(supabase: Supa, business: { subcategory: string | n
   return error ? "Pacote vendido, mas não foi possível ligar ao pet. Fale com o suporte." : null;
 }
 
+/** 72: liga a renovação automática do pacote recém-vendido (o banco confere a chave e o plano) */
+async function attachSaleRenew(supabase: Supa, packageId: string | null, autoRenew?: boolean) {
+  if (!autoRenew) return null;
+  if (!packageId) return "Pacote vendido, mas não foi possível ligar a renovação automática.";
+  const { error } = await supabase.rpc("set_package_auto_renew", { p_package: packageId, p_on: true });
+  if (!error) return null;
+  return error.message.includes("RENOVACAO_DESLIGADA")
+    ? "Pacote vendido, mas a renovação automática está desligada em Configurações."
+    : "Pacote vendido, mas não foi possível ligar a renovação automática.";
+}
+
 export async function sellPackage(
   customerId: string,
   templateId: string,
   method: "pix" | "dinheiro" | "credito" | "debito" | "pendente" | null,
-  petId?: string | null
+  petId?: string | null,
+  autoRenew?: boolean
 ): Promise<Result> {
   const { business } = await getEditorContext();
   const supabase = createClient();
@@ -246,7 +265,9 @@ export async function sellPackage(
   if (petErr) return { ok: false, error: petErr };
   const { data, error } = await supabase.rpc("sell_package", { p_customer: customerId, p_template: templateId, p_method: method });
   if (error) return { ok: false, error: packageError(error.message, "Não foi possível vender o pacote.") };
-  const attachErr = await attachSalePet(supabase, business, (data as string | null) ?? null, petId);
+  const attachErr =
+    (await attachSalePet(supabase, business, (data as string | null) ?? null, petId)) ??
+    (await attachSaleRenew(supabase, (data as string | null) ?? null, autoRenew));
   if (attachErr) {
     revalidatePath(`/admin/clientes/${customerId}`);
     return { ok: false, error: attachErr };
@@ -309,7 +330,8 @@ export async function sellPackageVisits(
   method: "pix" | "dinheiro" | "credito" | "debito" | "pendente" | null,
   visits: PlanVisit[],
   rules: PlanRule[],
-  petId?: string | null
+  petId?: string | null,
+  autoRenew?: boolean
 ): Promise<{ ok: true; created: number; skipped: number } | { ok: false; error: string }> {
   const { business } = await getEditorContext();
   const { payload } = visitsPayload(visits);
@@ -326,7 +348,9 @@ export async function sellPackageVisits(
   });
   if (error) return { ok: false, error: packageError(error.message, "Não foi possível vender o pacote.") };
   const r = (data ?? {}) as { package_id?: string; created?: number; skipped?: number };
-  const attachErr = await attachSalePet(supabase, business, r.package_id ?? null, petId);
+  const attachErr =
+    (await attachSalePet(supabase, business, r.package_id ?? null, petId)) ??
+    (await attachSaleRenew(supabase, r.package_id ?? null, autoRenew));
   if (attachErr) {
     revalidatePath(`/admin/clientes/${customerId}`);
     revalidatePath("/admin/agenda");
@@ -338,6 +362,28 @@ export async function sellPackageVisits(
   revalidatePath("/admin/agenda");
   revalidatePath("/admin");
   return { ok: true, created: Number(r.created ?? 0), skipped: Number(r.skipped ?? 0) };
+}
+
+/** 72: "Parar renovação" — o ciclo atual continua; o próximo não nasce. */
+export async function stopPackageRenewal(customerId: string, packageId: string): Promise<Result> {
+  await getEditorContext();
+  const supabase = createClient();
+  const { error } = await supabase.rpc("set_package_auto_renew", { p_package: packageId, p_on: false });
+  if (error) return { ok: false, error: packageError(error.message, "Não foi possível parar a renovação.") };
+  revalidatePath(`/admin/clientes/${customerId}`);
+  return { ok: true };
+}
+
+/** 72: "Renovar agora" — ciclo que terminou sem todas as sessões concluídas (ou renovação que falhou). */
+export async function renewPackageNow(customerId: string, packageId: string): Promise<Result> {
+  await getEditorContext();
+  const supabase = createClient();
+  const { error } = await supabase.rpc("package_renew_now", { p_package: packageId });
+  if (error) return { ok: false, error: packageError(error.message, "Não foi possível renovar o pacote.") };
+  revalidatePath(`/admin/clientes/${customerId}`);
+  revalidatePath("/admin/agenda");
+  revalidatePath("/admin");
+  return { ok: true };
 }
 
 /** cancelFuture: cancela junto os agendamentos futuros do pacote (37_plano_fechado). */
@@ -373,7 +419,7 @@ export async function startPackageSale(input: {
   /** código do país (45); ausente = Brasil */
   phoneCountry?: string;
 }): Promise<
-  | { ok: true; customerId: string; templates: SaleTemplate[]; professionals: SaleProfessional[] }
+  | { ok: true; customerId: string; templates: SaleTemplate[]; professionals: SaleProfessional[]; renewEnabled: boolean }
   | { ok: false; error: string }
 > {
   const { business, role } = await getEditorContext();

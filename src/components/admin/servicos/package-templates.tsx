@@ -2,7 +2,7 @@
 
 import { Ajuda } from "@/components/ajuda";
 import { useState, useTransition } from "react";
-import { Loader2, Package, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Loader2, Package, Pencil, Plus, RefreshCw, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   deletePackageTemplate,
@@ -27,6 +27,8 @@ export type PackageTemplate = {
   price: number;
   validity_days: number | null;
   active: boolean;
+  /** 72: padrão “Renovar automaticamente” das vendas deste modelo */
+  auto_renew: boolean;
   /** 37_plano_fechado: serviços do pacote, na ordem */
   items: PackageTemplateItem[];
 };
@@ -42,7 +44,16 @@ export function packageItemsText(items: PackageTemplateItem[], serviceName: (id:
   return items.map((i) => `${i.sessions}× ${serviceName(i.service_id)}`).join(" + ");
 }
 
-export function PackageTemplates({ templates, services }: { templates: PackageTemplate[]; services: ServiceOption[] }) {
+export function PackageTemplates({
+  templates,
+  services,
+  renewEnabled = false,
+}: {
+  templates: PackageTemplate[];
+  services: ServiceOption[];
+  /** 72: chave “Pacotes com renovação automática” ligada em Configurações */
+  renewEnabled?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<PackageTemplate | null>(null);
   const [pending, start] = useTransition();
@@ -104,6 +115,11 @@ export function PackageTemplates({ templates, services }: { templates: PackageTe
                   {packageItemsText(t.items, serviceName)} · <strong className="text-foreground">{brl(t.price)}</strong>
                   {" · "}
                   {t.validity_days ? `validade ${t.validity_days} dias` : "sem validade"}
+                  {renewEnabled && t.auto_renew && (
+                    <span className="ml-1 inline-flex items-center gap-1 text-primary" data-testid={`selo-pacote-renova-${t.id}`}>
+                      · <RefreshCw className="h-3.5 w-3.5" /> renova sozinho
+                    </span>
+                  )}
                 </p>
               </div>
               <Switch
@@ -142,7 +158,13 @@ export function PackageTemplates({ templates, services }: { templates: PackageTe
         </ul>
       )}
 
-      <PackageTemplateDialog open={open} onOpenChange={setOpen} template={editing} services={services} />
+      <PackageTemplateDialog
+        open={open}
+        onOpenChange={setOpen}
+        template={editing}
+        services={services}
+        renewEnabled={renewEnabled}
+      />
     </section>
   );
 }
@@ -154,11 +176,13 @@ function PackageTemplateDialog({
   onOpenChange,
   template,
   services,
+  renewEnabled,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   template: PackageTemplate | null; // null = novo
   services: ServiceOption[];
+  renewEnabled: boolean;
 }) {
   const [pending, start] = useTransition();
   const [rows, setRows] = useState<Row[]>([{ service_id: "", sessions: "10" }]);
@@ -166,6 +190,7 @@ function PackageTemplateDialog({
   const [price, setPrice] = useState("0,00");
   const [priceTouched, setPriceTouched] = useState(false);
   const [validity, setValidity] = useState("");
+  const [autoRenew, setAutoRenew] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loadedId, setLoadedId] = useState<string | null | undefined>(undefined);
 
@@ -181,6 +206,7 @@ function PackageTemplateDialog({
     setPrice(maskMoney(String(Math.round((template?.price ?? 0) * 100))));
     setPriceTouched(!!template);
     setValidity(template?.validity_days ? String(template.validity_days) : "");
+    setAutoRenew(template?.auto_renew ?? false);
     setError(null);
   }
   if (!open && loadedId !== undefined) setLoadedId(undefined);
@@ -224,6 +250,8 @@ function PackageTemplateDialog({
         price: parseMoney(price),
         validity_days: validity ? Number(validity) : null,
         items: chosen.map((x) => ({ service_id: x.service_id, sessions: Number(x.sessions) || 0 })),
+        // 72: só manda com a chave do espaço ligada (sem ela o campo nem aparece)
+        auto_renew: renewEnabled ? autoRenew : undefined,
       });
       if (!r) return; // demonstração: o servidor redirecionou
       if (r.ok) {
@@ -374,6 +402,27 @@ function PackageTemplateDialog({
             </div>
             <p className="text-xs text-muted-foreground">Vazio = sem validade. Conta a partir do dia da venda.</p>
           </div>
+
+          {renewEnabled && (
+            <div className="flex items-start justify-between gap-3 rounded-xl border p-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1">
+                  <Label htmlFor="pk-renew">Renovar automaticamente</Label>
+                  <Ajuda id="renovacao-automatica" />
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Vem marcado na venda deste modelo. Ao concluir a última sessão, nasce o próximo pacote com as datas seguintes.
+                </p>
+              </div>
+              <Switch
+                id="pk-renew"
+                className="tap-target mt-1"
+                checked={autoRenew}
+                onCheckedChange={setAutoRenew}
+                data-testid="switch-pacote-renovar"
+              />
+            </div>
+          )}
 
           {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-destructive">{error}</p>}
 

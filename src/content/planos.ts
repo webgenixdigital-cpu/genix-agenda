@@ -56,6 +56,7 @@ export type FeatureKey =
   | "calculadora"
   | "retornos"
   | "pacotes"
+  | "renovacao"
   | "combos"
   | "metas"
   | "whatsapp"
@@ -93,6 +94,8 @@ export const FEATURES: Record<FeatureKey, Feature> = {
   pedidoAvaliacao: { label: "Pedido de avaliação depois do atendimento", min: "profissional" },
   retornos: { label: "Retornos (hora de voltar)", min: "profissional" },
   pacotes: { label: "Pacotes de sessões", min: "profissional" },
+  // 72: opcional, ligado em Configurações (pensado para pet shop)
+  renovacao: { label: "Pacotes com renovação automática", min: "profissional" },
   combos: { label: "Combos de serviços", min: "profissional" },
   metas: { label: "Metas de faturamento, atendimentos e clientes", min: "profissional" },
   calculadora: { label: "Calculadora de preço de venda e lucro estimado", min: "profissional" },

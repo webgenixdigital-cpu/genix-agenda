@@ -22,7 +22,7 @@ export default async function ServicosPage() {
       .order("sort_order"),
     supabase
       .from("package_templates")
-      .select("id, name, price, validity_days, active, package_template_items(service_id, sessions, position)")
+      .select("id, name, price, validity_days, active, auto_renew, package_template_items(service_id, sessions, position)")
       .eq("business_id", business.id)
       .order("active", { ascending: false })
       .order("sort_order"),
@@ -80,6 +80,7 @@ export default async function ServicosPage() {
               .map((i) => ({ service_id: i.service_id as string, sessions: i.sessions })),
           }))}
           services={services.filter((s) => s.active).map((s) => ({ id: s.id, name: s.name, price: s.price }))}
+          renewEnabled={!!(business as { package_auto_renew?: boolean }).package_auto_renew}
         />
       ) : (
         <LockedFeatureCard feature="pacotes" />

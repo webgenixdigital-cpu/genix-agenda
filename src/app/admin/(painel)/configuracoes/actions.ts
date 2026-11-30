@@ -263,6 +263,27 @@ export async function dismissConfirmIntro(): Promise<Result> {
 }
 
 // ---------------------------------------------------------------------
+// PARTE 5b — Pacotes com renovação automática (72): chave do espaço
+// ---------------------------------------------------------------------
+export async function updatePackageAutoRenew(on: boolean): Promise<Result> {
+  const { business, role } = await getEditorContext();
+  if (role !== "owner") return { ok: false, error: NOT_OWNER };
+
+  const { error } = await createClient().rpc("save_package_settings", { p_business: business.id, p_auto_renew: on });
+  if (error) {
+    return {
+      ok: false,
+      error: error.message.includes("PLANO_PROFISSIONAL")
+        ? "A renovação automática de pacotes é dos planos Profissional e Equipe."
+        : "Não foi possível salvar a renovação automática.",
+    };
+  }
+
+  revalidatePath("/admin", "layout");
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------
 // PARTE 6 — Limite de desconto do profissional (31_editar_agendamento.sql)
 // Matriz e recepção dão desconto sem limite; 0 = profissional não dá desconto.
 // ---------------------------------------------------------------------

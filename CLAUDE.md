@@ -217,6 +217,25 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   `package_visit_set_services` (matriz, recepção e o profissional da própria data). Se o item 0 for desmarcado, outro
   serviço marcado do mesmo pacote vira o principal (histórico `package_services`; a troca pelo Editar é a 57).
   `sell_package_fixed`/`preview_package_sale` (39/45) continuam no banco, sem uso na tela.
+- **Renovação automática de pacote (72, Profissional+, opcional; pensado para pet shop):** opt-in em 2 níveis —
+  `businesses.package_auto_renew` (Configurações, `save_package_settings`, desligado) e `auto_renew` no modelo
+  (`set_template_auto_renew`, padrão da venda) e no pacote vendido (`set_package_auto_renew`; false = “Parar renovação”,
+  o ciclo atual segue; `cancel_customer_package` também desliga). Sem a chave do espaço o campo nem aparece e nada renova.
+  Gatilho `trg_booking_package_renewal` (AFTER UPDATE OF status em `bookings`): virar `completed` com todos os itens do
+  pacote concluídos → `package_renew` (interna) cria o próximo: modelo e preço **vigentes**, mesmo cliente/pet,
+  `cycle_n + 1`, `renewed_from` (índice único = nunca duplica), `payment_status = 'pending'`, sem caixa. Datas fixas:
+  cada `booking_series` do ciclo anterior continua (frequência, horário, profissional, nº de visitas; serviços da visita
+  k anterior cortados pelo saldo do modelo); data com problema vai para `renewal_note.skipped` e fica “sem data”.
+  Visita criada para os próximos 2 dias ganha linha `skipped`/`RENOVACAO` de confirmação (o WhatsApp não confirma).
+  Não renovou por plano/modelo inativo → `renewal_failed`. Sair de `completed` (Reabrir) → `package_renew_undo`:
+  apaga o pacote novo, as visitas e a série se nada foi concluído/pago nem marcado à mão; senão mantém
+  (`reopenBooking` devolve `renewal: desfeita|mantida`). Concluir: `complete_booking(id, método, partes, p_package_payments)`
+  recebe o pacote pendente da sessão (matriz/recepção; `booking_package_due` alimenta o bloco “Pacote renovado — R$ X
+  a receber”). Renovação **nunca derruba a conclusão**: o gatilho engole o erro (subbloco) e anota
+  `renewal_failed = 'ERRO'` + `renewal_note.error`. Ciclo que terminou incompleto (vencido, ou sem sessão marcada) ou
+  renovação que falhou: “Renovar agora” na ficha → `package_renew_now` (matriz/recepção; `package_renew_core(p, true)`,
+  datas a partir da última da série ou de hoje; erros `CICLO_EM_ANDAMENTO`, `JA_RENOVADO`, `RENOVACAO_PARADA`...).
+  Ajuda `renovacao-automatica`.
 - **Pagamento pendente (49):** “Escolher depois” no Concluir (`complete_booking(id, 'pendente')`) e na venda de pacote
   (`sell_package_core(..., 'pendente', ...)`): concluído/vendido e usável, sem caixa, `payment_status = 'pending'`
   (`bookings` e `customer_packages`; null = como sempre; `'paid'` = pago depois). Só muda pelas funções (gatilhos

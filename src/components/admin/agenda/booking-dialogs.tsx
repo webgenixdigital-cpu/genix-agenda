@@ -13,10 +13,17 @@
 // agendamento e só fecha quando o usuário fecha.
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCheck, Loader2, Plus } from "lucide-react";
+import { CheckCheck, Loader2, Plus, RefreshCw } from "lucide-react";
 import { attendeeText } from "@/lib/pets";
 import { toast } from "sonner";
-import { cancelSeriesFuture, completeBooking, updateBookingStatus } from "@/app/admin/(painel)/agenda/actions";
+import {
+  cancelSeriesFuture,
+  completeBooking,
+  getBookingPackageDue,
+  updateBookingStatus,
+  type PackageDue,
+  type PaymentPart,
+} from "@/app/admin/(painel)/agenda/actions";
 import { Ajuda } from "@/components/ajuda";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -187,12 +194,49 @@ function CompleteDialog({ active, open, onClose }: { active: Active; open: boole
     if (open) setRows([newRow()]);
   }, [open, charge]);
 
+  // 72: pacote com pagamento pendente desta sessão (ex.: pacote renovado) — recebe no mesmo Concluir
+  const [due, setDue] = useState<PackageDue | null>(null);
+  const [pkgRows, setPkgRows] = useState<SplitRow[]>([]);
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    setDue(null);
+    setPkgRows([]);
+    if (b.customer_package_id) {
+      void getBookingPackageDue(b.id).then((d) => {
+        if (alive) setDue(d && d.remaining > 0 ? d : null);
+      });
+    }
+    return () => {
+      alive = false;
+    };
+  }, [open, b.id, b.customer_package_id]);
+  const payPkg = !!due?.can_pay && active.ctx.fullAccess;
+  const pkgPay = splitSummary(pkgRows, due?.remaining ?? 0);
+  const pkgInvalid = pkgRows.length > 0 && !pkgPay.valid;
+
+  /** partes do pacote (vazio = fica pendente) ou a mensagem do que falta preencher */
+  function packageParts(): PaymentPart[] | undefined | string {
+    if (!payPkg || !due || pkgRows.length === 0) return undefined;
+    const parts = splitParts(pkgRows, due.remaining);
+    return typeof parts === "string" ? `Pacote: ${parts.charAt(0).toLowerCase()}${parts.slice(1)}` : parts;
+  }
+  const packageNote = (parts: PaymentPart[] | undefined) => {
+    if (!due) return "";
+    if (!parts) return ` · pacote: ${brl(due.remaining)} pendente`;
+    const got = parts.reduce((s, p) => s + p.amount, 0);
+    const left = Math.round((due.remaining - got) * 100) / 100;
+    return left > 0 ? ` · pacote: ${brl(got)} recebido, falta ${brl(left)}` : ` · pacote pago (${brl(got)})`;
+  };
+
   function finish(method: "pendente" | null, success: string) {
+    const pkg = packageParts();
+    if (typeof pkg === "string") return void toast.error(pkg);
     onClose();
     start(async () => {
-      const r = await completeBooking(b.id, method);
+      const r = await completeBooking(b.id, method, undefined, pkg);
       if (!r) return; // demonstração: o servidor redirecionou
-      if (r.ok) toast.success(success);
+      if (r.ok) toast.success(success + packageNote(pkg));
       else toast.error(r.error);
     });
   }
@@ -203,20 +247,22 @@ function CompleteDialog({ active, open, onClose }: { active: Active; open: boole
       toast.error(parts);
       return;
     }
+    const pkg = packageParts();
+    if (typeof pkg === "string") return void toast.error(pkg);
     const { sum, missing } = pay;
     const label = parts.length === 1 ? METHOD_LABEL[parts[0].method] : `${parts.length} formas`;
     onClose();
     start(async () => {
-      const r = await completeBooking(b.id, null, parts);
+      const r = await completeBooking(b.id, null, parts, pkg);
       if (!r) return; // demonstração: o servidor redirecionou
       if (!r.ok) {
         toast.error(r.error);
         return;
       }
       toast.success(
-        missing > 0
+        (missing > 0
           ? `Concluído · ${brl(sum)} no caixa (${label}), falta ${brl(missing)} (Pagamento pendente)`
-          : `Concluído e lançado no caixa: ${brl(sum)} (${label})`
+          : `Concluído e lançado no caixa: ${brl(sum)} (${label})`) + packageNote(pkg)
       );
     });
   }
@@ -264,6 +310,70 @@ function CompleteDialog({ active, open, onClose }: { active: Active; open: boole
             </div>
           )}
 
+          {/* 72: pacote renovado (ou vendido com "Escolher depois") — recebe aqui ou deixa pendente */}
+          {due && (
+            <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm" data-testid={`concluir-pacote-pendente-${b.id}`}>
+              <div className="flex items-start gap-2">
+                <RefreshCw className="mt-0.5 h-4 w-4 shrink-0 text-amber-800" aria-hidden />
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-amber-900">
+                    {due.renewed ? "Pacote renovado" : "Pacote"} — {brl(due.remaining)} a receber
+                  </p>
+                  <p className="text-xs text-amber-900">
+                    {due.name}
+                    {due.cycle_n > 1 ? ` · ciclo ${due.cycle_n}` : ""}
+                    {due.paid > 0 ? ` · já pago ${brl(due.paid)} de ${brl(due.total)}` : ""}
+                  </p>
+                </div>
+                <Ajuda id="renovacao-automatica" />
+              </div>
+              {!payPkg && (
+                <p className="text-xs text-amber-900">
+                  Fica como <strong>Pagamento pendente</strong> do pacote; a matriz ou a recepção registra o pagamento.
+                </p>
+              )}
+              {payPkg && pkgRows.length === 0 && (
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Button
+                    variant="outline"
+                    className="h-11 flex-1 bg-white"
+                    disabled={pending}
+                    onClick={() => setPkgRows([newRow()])}
+                    data-testid={`btn-concluir-receber-pacote-${b.id}`}
+                  >
+                    Receber o pacote agora
+                  </Button>
+                  <p className="self-center text-xs text-amber-900">Sem receber, o pacote continua com Pagamento pendente.</p>
+                </div>
+              )}
+              {payPkg && pkgRows.length > 0 && (
+                <div className="space-y-2">
+                  <PaymentSplit
+                    rows={pkgRows}
+                    onChange={setPkgRows}
+                    due={due.remaining}
+                    disabled={pending}
+                    testId="concluir-pacote-pagamento"
+                  />
+                  {pkgPay.valid && pkgPay.missing > 0 && (
+                    <p className="text-xs text-amber-900">
+                      Faltam <strong>{brl(pkgPay.missing)}</strong> do pacote: ficam como Pagamento pendente.
+                    </p>
+                  )}
+                  <Button
+                    variant="ghost"
+                    className="h-11 w-full"
+                    disabled={pending}
+                    onClick={() => setPkgRows([])}
+                    data-testid={`btn-concluir-pacote-depois-${b.id}`}
+                  >
+                    Deixar o pacote pendente
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+
           <Button
             variant="outline"
             className="h-11"
@@ -277,7 +387,7 @@ function CompleteDialog({ active, open, onClose }: { active: Active; open: boole
           {!askMethod && (
             <Button
               className="h-12"
-              disabled={pending || !summary.info}
+              disabled={pending || !summary.info || pkgInvalid}
               onClick={() =>
                 finish(null, b.customer_package_id && !totals?.charge ? "Sessão do pacote concluída" : "Atendimento concluído")
               }
@@ -302,7 +412,7 @@ function CompleteDialog({ active, open, onClose }: { active: Active; open: boole
               )}
               <Button
                 className="h-12 w-full"
-                disabled={pending || !pay.valid}
+                disabled={pending || !pay.valid || pkgInvalid}
                 onClick={finishPaid}
                 data-testid={`btn-concluir-lancar-${b.id}`}
               >
@@ -319,7 +429,7 @@ function CompleteDialog({ active, open, onClose }: { active: Active; open: boole
                 <Button
                   variant="secondary"
                   className="h-12 flex-1"
-                  disabled={pending}
+                  disabled={pending || pkgInvalid}
                   onClick={() => finish("pendente", "Concluído · Pagamento pendente")}
                   data-testid={`btn-concluir-depois-${b.id}`}
                 >
@@ -337,7 +447,7 @@ function CompleteDialog({ active, open, onClose }: { active: Active; open: boole
               <Button
                 variant="ghost"
                 className="h-11 w-full"
-                disabled={pending}
+                disabled={pending || pkgInvalid}
                 onClick={() => finish(null, "Atendimento concluído")}
                 data-testid={`btn-concluir-sem-caixa-${b.id}`}
               >

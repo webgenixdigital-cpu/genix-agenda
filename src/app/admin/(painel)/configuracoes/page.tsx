@@ -14,6 +14,7 @@ import { loadFiscal } from "@/lib/faturamento-data";
 import { FiscalForm } from "@/components/admin/configuracoes/fiscal-form";
 import { ConfirmModeForm } from "@/components/admin/configuracoes/confirm-mode-form";
 import { DiscountForm } from "@/components/admin/configuracoes/discount-form";
+import { PackageRenewForm } from "@/components/admin/configuracoes/package-renew-form";
 import { CONFIRM_MODES, isConfirmMode, type ConfirmMode } from "@/lib/confirm-mode";
 import { REGIME_LABEL } from "@/lib/faturamento";
 import { hoursSummary } from "@/lib/settings-summary";
@@ -49,6 +50,7 @@ type FullBusiness = {
   booking_notice_min: number;
   online_confirm_mode: string | null;
   staff_discount_max_pct: number | string | null;
+  package_auto_renew?: boolean | null;
 };
 
 export default async function ConfiguracoesPage() {
@@ -132,6 +134,23 @@ export default async function ConfiguracoesPage() {
       summary: discount > 0 ? `profissional pode dar até ${discount}%` : "profissional sem desconto",
       description: "Quanto o profissional pode descontar ao editar um agendamento.",
       content: <DiscountForm initial={discount} readOnly={role !== "owner"} />,
+    },
+    // 72: pacotes com renovação automática (mesmo plano dos pacotes)
+    {
+      id: "pacotes",
+      help: "renovacao-automatica",
+      title: "Pacotes com renovação automática",
+      summary: allows(plan, "profissional")
+        ? b.package_auto_renew
+          ? "ligada"
+          : "desligada"
+        : "Profissional e Equipe",
+      description: "Para cliente fixo: o próximo pacote nasce sozinho quando o atual termina.",
+      content: allows(plan, "profissional") ? (
+        <PackageRenewForm initial={!!b.package_auto_renew} readOnly={role !== "owner"} />
+      ) : (
+        <LockedFeatureCard feature="pacotes" />
+      ),
     },
     // WhatsApp automático (beta), num plano pago. Evolution: o dono conecta pelo QR antes
     // da liberação da Genix (sem ela nada é enviado). Z-API: só depois da liberação.

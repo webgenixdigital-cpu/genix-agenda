@@ -222,7 +222,12 @@ export function NewBookingDialog({
   }
 
   // "Vender pacote": acha/cadastra o cliente pelo WhatsApp e abre o diálogo da ficha
-  const [sale, setSale] = useState<{ customerId: string; templates: SaleTemplate[]; professionals: SaleProfessional[] } | null>(null);
+  const [sale, setSale] = useState<{
+    customerId: string;
+    templates: SaleTemplate[];
+    professionals: SaleProfessional[];
+    renewEnabled: boolean;
+  } | null>(null);
   const [saleOpen, setSaleOpen] = useState(false);
   const [saleLoading, startSale] = useTransition();
 
@@ -232,7 +237,7 @@ export function NewBookingDialog({
       const r = await startPackageSale({ name, phone, phoneCountry });
       if (!r) return; // demonstração: o servidor redirecionou
       if (!r.ok) return void toast.error(r.error);
-      setSale({ customerId: r.customerId, templates: r.templates, professionals: r.professionals });
+      setSale({ customerId: r.customerId, templates: r.templates, professionals: r.professionals, renewEnabled: r.renewEnabled });
       setSaleOpen(true);
     });
   }
@@ -1195,6 +1200,7 @@ export function NewBookingDialog({
           templates={sale.templates}
           professionals={sale.professionals}
           onSold={afterSale}
+          renewEnabled={sale.renewEnabled}
           pets={petMode ? pets : undefined}
           defaultPetId={petId}
         />

@@ -50,7 +50,7 @@ const AJUDA_TEXTOS = {
     passos: [
       "Confira o histórico de atendimentos e o que mudou em cada um.",
       "Toque em “Editar” para corrigir nome, WhatsApp ou aniversário.",
-      "Em Pacotes, veja o saldo ou venda um pacote novo.",
+      "Em Pacotes, veja quantas sessões o cliente já usou (e quantas faltam) ou venda um pacote novo.",
     ],
   },
   lembretes: {
@@ -488,6 +488,27 @@ const AJUDA_TEXTOS = {
       "Mais de um serviço na mesma data vira uma visita só.",
       "O que sobrar sem data fica no saldo, para marcar depois.",
       "Datas depois da validade não entram.",
+    ],
+  },
+  "renovacao-automatica": {
+    titulo: "Renovação automática do pacote",
+    serve:
+      "Para cliente fixo (ex.: banho toda semana): quando a última sessão do pacote é concluída, o próximo pacote nasce sozinho, sem você vender de novo.",
+    passos: [
+      "Em Configurações, ligue “Pacotes com renovação automática”.",
+      "No modelo do pacote (Serviços → Pacotes), marque “Renovar automaticamente” para ele vir marcado na venda.",
+      "Na venda, deixe “Renovar automaticamente” ligado para esse cliente.",
+      "Ao concluir a última sessão, o próximo ciclo nasce com o preço atual do modelo e as datas seguintes já marcadas (mesmo dia da semana, horário e profissional).",
+      "No Concluir da sessão seguinte aparece “Pacote renovado — R$ X a receber”: receba ali, divida em formas ou deixe pendente.",
+    ],
+    atencao: [
+      "O pacote novo nasce com Pagamento pendente; nada entra no caixa até você receber.",
+      "Data com bloqueio ou horário ocupado não é marcada: aparece como aviso na ficha e a sessão fica para agendar.",
+      "“Parar renovação” na ficha: o ciclo atual continua, só o próximo não nasce. Cancelar o pacote também para.",
+      "Reabrir a última sessão desfaz a renovação se o ciclo novo ainda não tem sessão concluída nem pagamento; se tiver, ela é mantida.",
+      "Ciclo que terminou sem todas as sessões concluídas (falta, cancelada ou pacote vencido) não renova sozinho: a ficha avisa e mostra “Renovar agora”.",
+      "Se a renovação der erro, o atendimento é concluído normalmente e a ficha mostra o aviso com “Renovar agora”.",
+      "Recurso dos planos Profissional e Equipe, como os pacotes.",
     ],
   },
   "servicos-pacote-data": {

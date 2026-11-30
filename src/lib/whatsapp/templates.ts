@@ -134,6 +134,8 @@ const REASON_LABEL: Record<string, string> = {
   JA_LEMBRADO: "lembrete já enviado pela fila manual",
   OPT_OUT: "cliente não recebe mensagens automáticas",
   DESLIGADO: "tipo de mensagem desligado",
+  // 72: sessão criada pela renovação automática do pacote (o cliente já sabe da data)
+  RENOVACAO: "sessão marcada pela renovação automática do pacote",
 };
 
 export const reasonLabel = (r: string | null | undefined) => (r && REASON_LABEL[r]) || "erro no envio";

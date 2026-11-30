@@ -210,7 +210,31 @@ const COMPLETE_ERRORS: Record<string, string> = {
   VALOR_ACIMA_DO_SALDO: "A soma das formas passa do valor a cobrar. Confira os valores.",
   FORMA_INVALIDA: "Escolha a forma de pagamento de cada parte.",
   VALOR_INVALIDO: "Informe um valor maior que zero em cada parte.",
+  // 72: pagamento do pacote renovado no Concluir
+  PACOTE_SEM_PENDENCIA: "Esse pacote não tem mais pagamento pendente. Abra o Concluir de novo.",
+  PLANO_GRATIS: "Registrar pagamento no caixa é um recurso dos planos pagos, a partir do Básico.",
 };
+
+/** 72: pacote com pagamento pendente desta sessão (ex.: pacote renovado), para o Concluir */
+export type PackageDue = {
+  package_id: string;
+  name: string;
+  cycle_n: number;
+  renewed: boolean;
+  total: number;
+  paid: number;
+  remaining: number;
+  /** matriz/recepção no plano pago: pode lançar no mesmo Concluir */
+  can_pay: boolean;
+};
+
+export async function getBookingPackageDue(id: string): Promise<PackageDue | null> {
+  await getAdminContext();
+  const { data, error } = await createClient().rpc("booking_package_due", { p_booking: id });
+  if (error || !data) return null; // antes da migration 72: sem o bloco
+  const d = data as PackageDue;
+  return { ...d, total: Number(d.total), paid: Number(d.paid), remaining: Number(d.remaining) };
+}
 
 /**
  * method "pendente" = "Escolher depois" (49): conclui sem caixa e fica Pagamento pendente.
@@ -220,7 +244,9 @@ const COMPLETE_ERRORS: Record<string, string> = {
 export async function completeBooking(
   id: string,
   method: Method | "pendente" | null,
-  payments?: PaymentPart[]
+  payments?: PaymentPart[],
+  /** 72: partes do pagamento do pacote pendente desta sessão (pacote renovado) */
+  packagePayments?: PaymentPart[]
 ): Promise<Result> {
   await getEditorContext();
   let parts: PaymentPart[] | null = null;
@@ -229,13 +255,19 @@ export async function completeBooking(
     if (typeof c === "string") return { ok: false, error: c };
     parts = c;
   }
+  let pkgParts: PaymentPart[] | null = null;
+  if (packagePayments && packagePayments.length > 0) {
+    const c = cleanParts(packagePayments);
+    if (typeof c === "string") return { ok: false, error: `Pacote: ${c.charAt(0).toLowerCase()}${c.slice(1)}` };
+    pkgParts = c;
+  }
   const supabase = createClient();
 
   // status + lançamentos no caixa juntos, com a permissão conferida no banco
-  const { error } = await supabase.rpc(
-    "complete_booking",
-    parts ? { p_booking: id, p_method: null, p_payments: parts } : { p_booking: id, p_method: method }
-  );
+  const { error } = await supabase.rpc("complete_booking", {
+    ...(parts ? { p_booking: id, p_method: null, p_payments: parts } : { p_booking: id, p_method: method }),
+    ...(pkgParts ? { p_package_payments: pkgParts } : {}),
+  });
   if (error) {
     const key = Object.keys(COMPLETE_ERRORS).find((k) => error.message.includes(k));
     return { ok: false, error: key ? COMPLETE_ERRORS[key] : "Não foi possível concluir o atendimento." };
@@ -356,21 +388,50 @@ const REOPEN_ERRORS: Record<string, string> = {
   NAO_ENCONTRADO: "Agendamento não encontrado.",
 };
 
-export async function reopenBooking(id: string): Promise<Result> {
+/** 72: pacotes desta sessão que já renovaram (id do pacote novo) */
+async function renewalsOfBooking(supabase: ReturnType<typeof createClient>, bookingId: string): Promise<string[]> {
+  const { data: bk } = await supabase
+    .from("bookings")
+    .select("customer_package_id, booking_items(customer_package_items(customer_package_id))")
+    .eq("id", bookingId)
+    .maybeSingle();
+  if (!bk) return [];
+  type Link = { customer_package_id: string } | null;
+  type Item = { customer_package_items: Link | Link[] };
+  const ids = new Set<string>();
+  if (bk.customer_package_id) ids.add(bk.customer_package_id as string);
+  for (const i of ((bk as unknown as { booking_items?: Item[] }).booking_items ?? [])) {
+    // embutido muitos-para-um vem como objeto; aceita lista por segurança
+    const links = Array.isArray(i.customer_package_items) ? i.customer_package_items : [i.customer_package_items];
+    for (const l of links) if (l?.customer_package_id) ids.add(l.customer_package_id);
+  }
+  if (ids.size === 0) return [];
+  const { data } = await supabase.from("customer_packages").select("id").in("renewed_from", Array.from(ids));
+  return (data ?? []).map((r) => r.id as string);
+}
+
+/** renewal (72): a sessão fechava o ciclo de um pacote que renovou — "desfeita" ou "mantida" */
+export async function reopenBooking(
+  id: string
+): Promise<{ ok: true; renewal: "desfeita" | "mantida" | null } | { ok: false; error: string }> {
   await getEditorContext();
   const supabase = createClient();
+  const before = await renewalsOfBooking(supabase, id);
   const { error } = await supabase.rpc("reopen_booking", { p_booking: id });
   if (error) {
     const key = Object.keys(REOPEN_ERRORS).find((k) => error.message.includes(k));
     return { ok: false, error: (key && REOPEN_ERRORS[key]) || "Não foi possível reabrir o atendimento." };
   }
+  // o gatilho da 72 desfaz a renovação quando o ciclo novo não tem nada concluído nem pago
+  const after = before.length > 0 ? await renewalsOfBooking(supabase, id) : [];
+  const renewal = before.length === 0 ? null : after.length < before.length ? "desfeita" : "mantida";
 
   refresh();
   revalidatePath("/admin/financeiro");
   revalidatePath("/admin/ganhos");
   revalidatePath("/admin/clientes", "layout");
   revalidatePath("/admin/lembretes");
-  return { ok: true };
+  return { ok: true, renewal };
 }
 
 // ---------------------------------------------------------------------

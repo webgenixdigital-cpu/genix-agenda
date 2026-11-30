@@ -4,10 +4,19 @@
 // renovação automática e pet. Regras no banco (edit_customer_package,
 // change_package_pet, set_package_auto_renew). O diálogo mora fora da lista
 // (PackagesCard) e recebe uma CÓPIA do pacote na abertura.
+// 74: por serviço, "Dar baixa" (sessão usada fora da agenda) e "Devolver" uma baixa
+// manual; sessão de atendimento concluído volta só reabrindo na agenda.
+import Link from "next/link";
 import { useState, useTransition } from "react";
-import { Loader2, Minus, PawPrint, Plus } from "lucide-react";
+import { CalendarCheck, Loader2, Minus, PawPrint, Plus, Undo2 } from "lucide-react";
 import { toast } from "sonner";
-import { changePackagePet, editPackage, setPackageRenew } from "@/app/admin/(painel)/clientes/actions";
+import {
+  addPackageUsage,
+  changePackagePet,
+  editPackage,
+  revertPackageUsage,
+  setPackageRenew,
+} from "@/app/admin/(painel)/clientes/actions";
 import type { CustomerPackage, SalePet } from "@/components/admin/clientes/packages-card";
 import { maskMoney, parseMoney } from "@/components/admin/servicos/service-dialog";
 import { useNicheFlags } from "@/components/admin/niche-flags";
@@ -22,6 +31,11 @@ import { cn } from "@/lib/utils";
 
 const MAX_SESSIONS = 100;
 const toMask = (n: number) => maskMoney(String(Math.round(n * 100)));
+const br = (iso: string) => iso.split("-").reverse().join("/");
+const todaySP = () =>
+  new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+
+type Usage = CustomerPackage["usages"][number];
 
 export function EditPackageDialog({
   pkg,
@@ -46,6 +60,10 @@ export function EditPackageDialog({
   const [autoRenew, setAutoRenew] = useState(false);
   const [petId, setPetId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // 74: baixas (cópia local, atualizada a cada baixa/devolução) e formulário aberto
+  const [usages, setUsages] = useState<Usage[]>([]);
+  const [baixa, setBaixa] = useState<{ itemId: string; date: string; note: string } | null>(null);
+  const [revertId, setRevertId] = useState<string | null>(null);
 
   // preenche ao abrir (ou ao trocar de pacote)
   if (open && pkg && loadedId !== pkg.id) {
@@ -54,6 +72,9 @@ export function EditPackageDialog({
     setPrice(toMask(pkg.price));
     setAutoRenew(pkg.autoRenew);
     setPetId(pkg.petId ?? null);
+    setUsages(pkg.usages);
+    setBaixa(null);
+    setRevertId(null);
     setError(null);
   }
   if (!open && loadedId !== null) setLoadedId(null);
@@ -71,6 +92,40 @@ export function EditPackageDialog({
   const belowPaid = newPrice + 0.004 < paid;
   const tooMany = total > MAX_SESSIONS;
   const toReceive = Math.max(newPrice - paid, 0);
+
+  // usadas/marcadas por serviço considerando as baixas feitas ou devolvidas agora
+  const usedNow = (i: CustomerPackage["items"][number]) =>
+    i.used + usages.filter((u) => u.item_id === i.id).length - pkg.usages.filter((u) => u.item_id === i.id).length;
+
+  function doBaixa() {
+    if (!pkg || !baixa) return;
+    const item = pkg.items.find((i) => i.id === baixa.itemId);
+    const b = baixa;
+    setError(null);
+    start(async () => {
+      const r = await addPackageUsage(customerId, b.itemId, b.date, b.note);
+      if (!r) return; // demonstração: o servidor redirecionou
+      if (!r.ok) return setError(r.error);
+      setUsages((list) => [...list, { id: r.id, item_id: b.itemId, service_name: item?.service_name ?? "", used_on: b.date, note: b.note.trim() || null }]);
+      setBaixa(null);
+      toast.success(r.renewed ? "Baixa registrada · ciclo completo, pacote renovado" : "Baixa registrada");
+    });
+  }
+
+  function doRevert(id: string) {
+    setError(null);
+    start(async () => {
+      const r = await revertPackageUsage(customerId, id);
+      if (!r) return; // demonstração: o servidor redirecionou
+      if (!r.ok) return setError(r.error);
+      setUsages((list) => list.filter((u) => u.id !== id));
+      setRevertId(null);
+      if (r.renewal === "desfeita") toast.success("Sessão devolvida · a renovação do pacote foi desfeita");
+      else if (r.renewal === "mantida")
+        toast.warning("Sessão devolvida. A renovação foi mantida: o novo ciclo já tem sessão concluída, paga ou baixada.", { duration: 10000 });
+      else toast.success("Sessão devolvida ao pacote");
+    });
+  }
 
   function step(id: string, min: number, delta: number) {
     setSessions((s) => {
@@ -124,19 +179,24 @@ export function EditPackageDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <div className="space-y-2">
             <Label>Sessões por serviço</Label>
             <ul className="space-y-2" data-testid="editar-pacote-sessoes">
               {pkg.items.map((i) => {
-                const min = Math.max(1, i.used);
+                const used = usedNow(i);
+                const min = Math.max(1, used);
                 const v = sessions[i.id] ?? i.sessions_total;
+                const mine = usages.filter((u) => u.item_id === i.id);
+                const done = pkg.sessions.filter((s) => s.status === "completed" && s.services.includes(i.service_name));
+                const open = baixa?.itemId === i.id;
                 return (
-                  <li key={i.id} className="flex items-center gap-2 rounded-xl border p-2">
+                  <li key={i.id} className="space-y-2 rounded-xl border p-2">
+                  <div className="flex items-center gap-2">
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{i.service_name}</p>
                       <p className="text-xs text-muted-foreground">
-                        {i.used} {i.used === 1 ? "usada ou marcada" : "usadas ou marcadas"}
+                        {used} {used === 1 ? "usada ou marcada" : "usadas ou marcadas"}
                       </p>
                     </div>
                     <Button
@@ -166,6 +226,133 @@ export function EditPackageDialog({
                     >
                       <Plus className="h-4 w-4" />
                     </Button>
+                  </div>
+
+                  {/* 74: baixa manual e devolução */}
+                  {!open && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-11 w-full"
+                      disabled={pending || used >= i.sessions_total}
+                      onClick={() => {
+                        setRevertId(null);
+                        setBaixa({ itemId: i.id, date: todaySP(), note: "" });
+                      }}
+                      data-testid={`btn-dar-baixa-${i.id}`}
+                    >
+                      <CalendarCheck className="mr-1.5 h-4 w-4" />
+                      {used >= i.sessions_total ? "Sem saldo para dar baixa" : "Dar baixa (usada fora da agenda)"}
+                    </Button>
+                  )}
+                  {open && baixa && (
+                    <div className="space-y-2 rounded-lg bg-secondary/50 p-2" data-testid={`form-baixa-${i.id}`}>
+                      <div className="grid grid-cols-[auto_1fr] items-center gap-2">
+                        <Label htmlFor={`baixa-data-${i.id}`} className="text-xs">Data</Label>
+                        <Input
+                          id={`baixa-data-${i.id}`}
+                          type="date"
+                          className="h-11 min-w-0"
+                          max={todaySP()}
+                          value={baixa.date}
+                          disabled={pending}
+                          onChange={(e) => setBaixa({ ...baixa, date: e.target.value })}
+                          data-testid={`input-baixa-data-${i.id}`}
+                        />
+                        <Label htmlFor={`baixa-obs-${i.id}`} className="text-xs">Obs.</Label>
+                        <Input
+                          id={`baixa-obs-${i.id}`}
+                          className="h-11 min-w-0"
+                          placeholder="opcional"
+                          maxLength={200}
+                          value={baixa.note}
+                          disabled={pending}
+                          onChange={(e) => setBaixa({ ...baixa, note: e.target.value })}
+                          data-testid={`input-baixa-obs-${i.id}`}
+                        />
+                      </div>
+                      <div className="flex gap-2">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          className="h-11 flex-1"
+                          disabled={pending}
+                          onClick={() => setBaixa(null)}
+                          data-testid={`btn-cancelar-baixa-${i.id}`}
+                        >
+                          Cancelar
+                        </Button>
+                        <Button
+                          type="button"
+                          className="h-11 flex-1"
+                          disabled={pending || !baixa.date}
+                          onClick={doBaixa}
+                          data-testid={`btn-confirmar-baixa-${i.id}`}
+                        >
+                          {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Dar baixa"}
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+
+                  {mine.length > 0 && (
+                    <ul className="space-y-1" data-testid={`baixas-${i.id}`}>
+                      {mine.map((u) => (
+                        <li key={u.id} className="flex items-center gap-2 text-xs">
+                          <span className="min-w-0 flex-1 truncate">
+                            Baixa manual · {br(u.used_on).slice(0, 5)}
+                            {u.note ? ` · ${u.note}` : ""}
+                          </span>
+                          {revertId === u.id ? (
+                            <Button
+                              type="button"
+                              variant="destructive"
+                              size="sm"
+                              className="h-11 shrink-0"
+                              disabled={pending}
+                              onClick={() => doRevert(u.id)}
+                              data-testid={`btn-confirmar-devolver-${u.id}`}
+                            >
+                              Confirmar
+                            </Button>
+                          ) : (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="h-11 shrink-0"
+                              disabled={pending}
+                              onClick={() => setRevertId(u.id)}
+                              data-testid={`btn-devolver-baixa-${u.id}`}
+                            >
+                              <Undo2 className="mr-1 h-3.5 w-3.5" /> Devolver
+                            </Button>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {done.length > 0 && (
+                    <ul className="space-y-1 border-t pt-2" data-testid={`concluidas-${i.id}`}>
+                      {done.map((s) => (
+                        <li key={s.id} className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <span className="min-w-0 flex-1 truncate">Atendimento concluído · {br(s.booking_date).slice(0, 5)}</span>
+                          <Link
+                            href={`/admin/agenda?data=${s.booking_date}`}
+                            className="tap-target shrink-0 text-xs font-medium text-primary underline"
+                            data-testid={`link-reabrir-agenda-${s.id}`}
+                          >
+                            Reabrir na agenda
+                          </Link>
+                        </li>
+                      ))}
+                      <li className="text-[11px] text-muted-foreground">
+                        Para devolver uma sessão de atendimento, reabra o atendimento na agenda (o caixa é acertado junto).
+                      </li>
+                    </ul>
+                  )}
                   </li>
                 );
               })}

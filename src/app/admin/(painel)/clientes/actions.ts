@@ -221,6 +221,11 @@ const PACKAGE_ERRORS: Record<string, string> = {
   SESSOES_INVALIDAS: "Cada serviço precisa de pelo menos 1 sessão, e o pacote pode ter até 100 sessões no total.",
   PRECO_INVALIDO: "Preço inválido.",
   PRECO_ABAIXO_DO_PAGO: "O preço não pode ficar abaixo do que já foi pago.",
+  // 74: baixa e devolução manual
+  SEM_SALDO: "Esse serviço já tem todas as sessões usadas ou marcadas.",
+  DATA_INVALIDA: "Escolha uma data entre a venda do pacote e hoje.",
+  PACOTE_VENCIDO: "Essa data é depois da validade do pacote.",
+  BAIXA_INVALIDA: "Essa baixa já foi devolvida.",
 };
 const packageError = (message: string, fallback: string) =>
   PACKAGE_ERRORS[Object.keys(PACKAGE_ERRORS).find((k) => message.includes(k)) ?? ""] ?? fallback;
@@ -431,6 +436,48 @@ export async function changePackagePet(customerId: string, packageId: string, pe
   revalidatePath(`/admin/clientes/${customerId}`);
   revalidatePath("/admin/agenda");
   return { ok: true };
+}
+
+/** 74: baixa manual de 1 sessão (usada fora da agenda) */
+export async function addPackageUsage(
+  customerId: string,
+  itemId: string,
+  usedOn: string,
+  note: string
+): Promise<{ ok: true; id: string; renewed: boolean } | { ok: false; error: string }> {
+  await getEditorContext();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(usedOn)) return { ok: false, error: PACKAGE_ERRORS.DATA_INVALIDA };
+  const clean = note.trim().slice(0, 200);
+  const { data, error } = await createClient().rpc("package_usage_add", {
+    p_item: itemId,
+    p_used_on: usedOn,
+    p_note: clean || null,
+  });
+  if (error) return { ok: false, error: packageError(error.message, "Não foi possível dar baixa.") };
+  const r = (data ?? {}) as { id?: string; renewed?: string | null };
+  revalidatePath(`/admin/clientes/${customerId}`);
+  if (r.renewed) {
+    revalidatePath("/admin/agenda");
+    revalidatePath("/admin");
+  }
+  return { ok: true, id: String(r.id ?? ""), renewed: !!r.renewed };
+}
+
+/** 74: devolve uma baixa manual; renewal = o que aconteceu com um ciclo já renovado */
+export async function revertPackageUsage(
+  customerId: string,
+  usageId: string
+): Promise<{ ok: true; renewal: "desfeita" | "mantida" | null } | { ok: false; error: string }> {
+  await getEditorContext();
+  const { data, error } = await createClient().rpc("package_usage_revert", { p_usage: usageId });
+  if (error) return { ok: false, error: packageError(error.message, "Não foi possível devolver a sessão.") };
+  const r = (data ?? {}) as { renewal?: "desfeita" | "mantida" | null };
+  revalidatePath(`/admin/clientes/${customerId}`);
+  if (r.renewal) {
+    revalidatePath("/admin/agenda");
+    revalidatePath("/admin");
+  }
+  return { ok: true, renewal: r.renewal ?? null };
 }
 
 /** 72/73: liga ou para a renovação automática do pacote */

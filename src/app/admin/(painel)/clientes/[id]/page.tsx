@@ -260,6 +260,21 @@ export default async function ClientePage({ params }: Props) {
   };
   const renewRows = (pkgModes ?? []) as PkgRenew[];
   const renewById = new Map(renewRows.map((m) => [m.id, m]));
+  // 74: baixas manuais ativas (antes da migration, a tabela não existe e vem vazio)
+  type Usage = { id: string; customer_package_id: string; customer_package_item_id: string; used_on: string; note: string | null };
+  const usagesByPkg = new Map<string, Usage[]>();
+  if (renewRows.length > 0) {
+    const { data: us } = await supabase
+      .from("customer_package_usages")
+      .select("id, customer_package_id, customer_package_item_id, used_on, note")
+      .in("customer_package_id", renewRows.map((m) => m.id))
+      .is("reverted_at", null)
+      .order("used_on")
+      .order("created_at");
+    for (const u of (us ?? []) as Usage[]) {
+      usagesByPkg.set(u.customer_package_id, [...(usagesByPkg.get(u.customer_package_id) ?? []), u]);
+    }
+  }
   // 73: última edição de cada pacote (antes da migration, a tabela não existe e vem vazio)
   const lastEditByPkg = new Map<string, { at: string; by: string | null }>();
   if (renewRows.length > 0) {
@@ -322,9 +337,18 @@ export default async function ClientePage({ params }: Props) {
       .filter((i) => i.customer_package_id === p.id)
       .map(({ id, service_name, sessions_total, used, remaining }) => ({ id, service_name, sessions_total, used, remaining })),
     // sessões usadas = serviços do pacote em atendimentos concluídos (o card mostra "X/Y sessões usadas")
-    done: list
-      .filter((b) => b.status === "completed")
-      .reduce((n, b) => n + linked(b).filter((i) => i.customer_package_id === p.id).length, 0),
+    done:
+      list
+        .filter((b) => b.status === "completed")
+        .reduce((n, b) => n + linked(b).filter((i) => i.customer_package_id === p.id).length, 0) +
+      (usagesByPkg.get(p.id)?.length ?? 0),
+    usages: (usagesByPkg.get(p.id) ?? []).map((u) => ({
+      id: u.id,
+      item_id: u.customer_package_item_id,
+      service_name: itemById.get(u.customer_package_item_id)?.service_name ?? "",
+      used_on: u.used_on,
+      note: u.note,
+    })),
     sessions: list
       .filter((b) => linked(b).some((i) => i.customer_package_id === p.id))
       .sort((a, b) => (a.booking_date + a.start_time).localeCompare(b.booking_date + b.start_time))

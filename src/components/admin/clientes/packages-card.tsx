@@ -67,6 +67,8 @@ export type CustomerPackage = {
   renewalSkipped: { date: string; time: string; services: string | null; issue: string | null }[];
   /** era para renovar e não deu: MODELO_INATIVO | PLANO | MODELO_INVALIDO | ERRO */
   renewalFailed: string | null;
+  /** 74: baixas manuais ativas (sessão usada fora da agenda) */
+  usages: { id: string; item_id: string; service_name: string; used_on: string; note: string | null }[];
   /** 73: pet atual do pacote e a última edição (data e quem) */
   petId?: string | null;
   lastEdit?: { at: string; by: string | null } | null;
@@ -366,15 +368,29 @@ export function PackagesCard({
                   </ul>
                 )}
 
-                {p.sessions.length > 0 && (
+                {(p.sessions.length > 0 || p.usages.length > 0) && (
                   <ol className="mt-3 space-y-1 border-l-2 border-secondary pl-3 text-xs text-muted-foreground">
-                    {p.sessions.map((s) => (
-                      <li key={s.id}>
-                        <span className="font-semibold text-foreground">{br(s.booking_date)} às {s.start_time.slice(0, 5)}</span>
-                        {p.items.length > 1 && s.services.length > 0 && ` · ${s.services.join(" + ")}`}
-                        {" · "}{s.professional_name} · {SESSION_STATUS[s.status] ?? s.status}
-                      </li>
-                    ))}
+                    {/* 74: sessões da agenda e baixas manuais numa linha do tempo só */}
+                    {[
+                      ...p.sessions.map((s) => ({ key: s.id, date: s.booking_date + s.start_time, s, u: null })),
+                      ...p.usages.map((u) => ({ key: `u-${u.id}`, date: u.used_on + "99", s: null, u })),
+                    ]
+                      .sort((a, b) => a.date.localeCompare(b.date))
+                      .map(({ key, s, u }) =>
+                        s ? (
+                          <li key={key}>
+                            <span className="font-semibold text-foreground">{br(s.booking_date)} às {s.start_time.slice(0, 5)}</span>
+                            {p.items.length > 1 && s.services.length > 0 && ` · ${s.services.join(" + ")}`}
+                            {" · "}{s.professional_name} · {SESSION_STATUS[s.status] ?? s.status}
+                          </li>
+                        ) : u ? (
+                          <li key={key} data-testid={`baixa-pacote-${u.id}`}>
+                            <span className="font-semibold text-foreground">Baixa manual · {br(u.used_on).slice(0, 5)}</span>
+                            {p.items.length > 1 ? ` · ${u.service_name}` : ""}
+                            {u.note ? ` · ${u.note}` : ""}
+                          </li>
+                        ) : null
+                      )}
                   </ol>
                 )}
 

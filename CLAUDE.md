@@ -245,6 +245,14 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   `value_total` na proporção da venda. Edição que fecha o ciclo com `auto_renew` renova na hora (protegida como a
   72). `change_package_pet` troca o pet do pacote e das sessões pending/confirmed. Renovação pelo
   `set_package_auto_renew`. Histórico `customer_package_events` (“Editado em dd/mm por Fulano”). Ajuda `editar-pacote`.
+- **Baixa manual de sessão (74):** `customer_package_usages` (1 linha por sessão usada fora da agenda; `reverted_at` =
+  devolvida; RLS só leitura para quem vê o cliente, escrita só pelas funções). `package_usage_add(item, data, obs)`
+  (matriz/recepção, Profissional+, não cancelado; data entre a venda e hoje; até o total → `SEM_SALDO`) e
+  `package_usage_revert(baixa)` (`BAIXA_INVALIDA`). Saldo = agenda + baixas ativas em `package_item_used`, no
+  gatilho dos itens (`validate_booking_item_package`) e nas 2 views de saldo (recriadas guardando grants/opções).
+  Ciclo = `package_done_count` (concluídas + baixas) na renovação (72) e na edição (73); baixa que fecha o ciclo
+  renova; devolver num ciclo já renovado chama `package_renew_undo` (desfaz se vazio), os dois protegidos. Evento em
+  `customer_package_events`. Sessão de atendimento concluído volta só reabrindo na agenda.
 - **Pagamento pendente (49):** “Escolher depois” no Concluir (`complete_booking(id, 'pendente')`) e na venda de pacote
   (`sell_package_core(..., 'pendente', ...)`): concluído/vendido e usável, sem caixa, `payment_status = 'pending'`
   (`bookings` e `customer_packages`; null = como sempre; `'paid'` = pago depois). Só muda pelas funções (gatilhos

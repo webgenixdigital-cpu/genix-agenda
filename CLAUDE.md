@@ -209,6 +209,20 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   e o gatilho barra normal que ganhe sobreposição **nova** com um sobreposto (erro 23P01, igual à trava). Remarcar comum
   (ou mover na mão) um sobreposto o torna normal; na grade ele não se arrasta. Prévia `overlay_booking_check`
   (`OverlayPreview`); selo “Encaixe” (Layers2, borda tracejada). Cópia de segurança em `backup.bookings_50`.
+- **Sobreposto com confirmação (75):** horário ocupado no manual vira pergunta, não só erro: “Esse horário sobrepõe o
+  atendimento de {cliente} ({início}–{fim}). Agendar mesmo assim?” [Cancelar] [Agendar sobreposto]
+  (`OverlapConfirmDialog`, ajuda `sobreposto-confirmar`). Mesmas regras do encaixe sobreposto (Profissional+, 1 por trecho,
+  staff só na própria agenda); Grátis/Básico continuam com o erro de ocupado; vitrine nunca sobrepõe.
+  - **Avulso:** no encaixe, a lista de profissionais mostra também os ocupados. O 23P01 do `createManualBooking` devolve
+    `overlap` (`overlapToConfirm`, `lib/overlap.ts`, só servidor). Confirmou → `createManualBooking({overlay: true})`
+    → `insert_overlay_booking(p_row jsonb)` (security **invoker**: RLS e gatilhos valem; colunas explícitas, nunca
+    `jsonb_populate_record` com `select *`, que anula os defaults; pet pelo mesmo `attachPet`).
+    `createOverlayBooking` (a chave “Encaixe sobreposto”) usa o mesmo caminho; `create_overlay_booking` fica sem uso.
+  - **Recorrência e datas fixas:** a prévia traz `overlaps` nas datas `OCUPADO` (`overlay_booking_check` ou
+    `overlay_visit_check`, este com a duração somada da visita). Uma confirmação para a lista →
+    `create_booking_series(..., p_overlay_dates)` / `sell_package_fixed_visits(..., p_overlay_dates)`: data ocupada
+    da lista passa por `overlay_slot_issue` e entra com `overlay = true` (senão é pulada como antes).
+    Histórico “criado” com `{overlay: true}` via `tag_overlay_created`.
 - **Pacote com datas fixas, serviços por data (48):** as regras geram as datas e a tela sugere a distribuição
   (`suggestVisits`, `lib/package-plan.ts`); cada data tem caixinhas por serviço, contador “X de N restantes”, aviso do que
   sobra sem data e troca de dia/horário só daquela data. Banco: `preview_package_sale_visits` / `sell_package_fixed_visits`
@@ -217,6 +231,16 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   `package_visit_set_services` (matriz, recepção e o profissional da própria data). Se o item 0 for desmarcado, outro
   serviço marcado do mesmo pacote vira o principal (histórico `package_services`; a troca pelo Editar é a 57).
   `sell_package_fixed`/`preview_package_sale` (39/45) continuam no banco, sem uso na tela.
+- **Preço do pet no agendamento (76):** agendamento com pet tem o preço de cada item refeito pelo banco com
+  `get_pet_service_price(serviço, pet)` (71: porte+pelagem > porte), por `apply_pet_prices`, **só quando há preço por
+  porte** (`source <> 'base'`; combo: só se algum serviço dele tiver). Sem preço por porte o item fica como está — nunca
+  volta ao preço atual do serviço (preserva ajuste manual e preço antigo); tabela vazia = nada muda. Trocar de um pet
+  com preço para um sem mantém o preço anterior. Gatilhos:
+  AFTER UPDATE OF `pet_id` em `bookings` e AFTER INSERT em `booking_items`; depois `recalc_booking`.
+  Vale para todo caminho (manual, sobreposto, recorrência, datas fixas, renovação, adicional, troca de serviço,
+  `set_package_pet`/`change_package_pet`). Combo: preço do combo × (soma dos preços do pet ÷ soma dos preços base),
+  dividido na proporção. Só pending/confirmed (concluído/cancelado não muda); sem pet nada muda. A **duração** por
+  porte (`service_pet_prices.duration_min`) não é aplicada.
 - **Tela de preço por porte e pelagem (pet):** no cadastro do serviço (só no nicho pet), `PetPriceGrid`
   (`components/admin/servicos/pet-price-grid.tsx`): grade porte × (Qualquer + 5 pelagens), célula vazia = preço normal.
   Grava em `service_pet_prices` (71) pela `saveService` (`petPrices`, só a diferença; RLS: só a matriz). No Novo

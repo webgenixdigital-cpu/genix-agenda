@@ -11,6 +11,7 @@ import { phoneError } from "@/lib/phone";
 import { parseCustomerPhone } from "@/lib/phone-intl";
 import { PLAN_ERRORS } from "@/lib/plan-features";
 import { PET_NICHE_ID } from "@/lib/pets";
+import { overlapToConfirm, type OverlapItem } from "@/lib/overlap";
 
 type Result = { ok: true; id?: string } | { ok: false; error: string };
 
@@ -194,6 +195,8 @@ const PACKAGE_ERRORS: Record<string, string> = {
   MODELO_INVALIDO: "Esse modelo de pacote não está mais disponível.",
   CLIENTE_INVALIDO: "Cliente não encontrado.",
   SEM_PERMISSAO: "Somente a matriz e a recepção podem vender ou cancelar pacotes.",
+  // 75 (antes de PLANO_PROFISSIONAL: busca por trecho)
+  PLANO_PROFISSIONAL_ENCAIXE: "Agendar por cima de outro atendimento é um recurso dos planos Profissional e Equipe.",
   PLANO_PROFISSIONAL: "Pacotes são um recurso dos planos Profissional e Equipe.",
   PLANO_GRATIS: "Pacotes são um recurso dos planos Profissional e Equipe.",
   FORMA_INVALIDA: "Escolha a forma de pagamento.",
@@ -290,7 +293,14 @@ export async function sellPackage(
 
 // ---- Venda com datas fixas: serviços escolhidos por data (48_pacote_servicos_por_data) ----
 /** Conferência de uma data (idx = posição na lista enviada) */
-export type VisitCheck = { idx: number; issue: string | null; services: string | null; duration: number | null };
+export type VisitCheck = {
+  idx: number;
+  issue: string | null;
+  services: string | null;
+  duration: number | null;
+  /** 75: data ocupada que dá para agendar por cima (quem fica embaixo) */
+  overlaps?: OverlapItem[];
+};
 
 type VisitRow = {
   idx: number;
@@ -311,7 +321,7 @@ export async function previewPackageVisits(
   templateId: string,
   visits: PlanVisit[]
 ): Promise<{ ok: true; checks: VisitCheck[]; expires: string | null } | { ok: false; error: string }> {
-  await getEditorContext();
+  const { business } = await getEditorContext();
   const { sent, payload } = visitsPayload(visits);
   if (payload.length === 0) return { ok: false, error: "Marque ao menos um serviço em alguma data." };
   const supabase = createClient();
@@ -322,14 +332,24 @@ export async function previewPackageVisits(
   });
   if (error) return { ok: false, error: packageError(error.message, "Não foi possível conferir as datas.") };
   const rows = (data ?? []) as VisitRow[];
+  // 75: datas ocupadas — quem fica embaixo, se der para agendar por cima (duração somada da visita)
+  const overlaps = await Promise.all(rows.map((r) => {
+    const v = payload[r.idx];
+    return r.issue === "OCUPADO" && v && v.service_ids[0]
+      ? overlapToConfirm(supabase, business.id, {
+          serviceId: v.service_ids[0], professionalId: v.professional_id, date: v.date, time: v.time, duration: r.duration_min,
+        })
+      : Promise.resolve(null);
+  }));
   return {
     ok: true,
     expires: rows[0]?.package_expires ?? null,
-    checks: rows.map((r) => ({
+    checks: rows.map((r, i) => ({
       idx: sent[r.idx]?.i ?? r.idx,
       issue: r.issue,
       services: r.service_names,
       duration: r.duration_min,
+      ...(overlaps[i] ? { overlaps: overlaps[i]! } : {}),
     })),
   };
 }
@@ -341,7 +361,9 @@ export async function sellPackageVisits(
   visits: PlanVisit[],
   rules: PlanRule[],
   petId?: string | null,
-  autoRenew?: boolean
+  autoRenew?: boolean,
+  /** 75: datas ocupadas confirmadas como sobrepostas */
+  overlayDates?: string[]
 ): Promise<{ ok: true; created: number; skipped: number } | { ok: false; error: string }> {
   const { business } = await getEditorContext();
   const { payload } = visitsPayload(visits);
@@ -355,6 +377,7 @@ export async function sellPackageVisits(
     p_method: method,
     p_visits: payload,
     p_rules: rules,
+    p_overlay_dates: overlayDates?.length ? overlayDates : null,
   });
   if (error) return { ok: false, error: packageError(error.message, "Não foi possível vender o pacote.") };
   const r = (data ?? {}) as { package_id?: string; created?: number; skipped?: number };

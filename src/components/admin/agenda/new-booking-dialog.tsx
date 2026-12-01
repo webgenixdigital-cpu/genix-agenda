@@ -16,7 +16,9 @@ import {
   listActiveDrivers,
   listManualSlots,
   lookupCustomer,
+  petPricesFor,
   previewSeries,
+  type PetPriceInfo,
   type CustomerPackage,
   type LookupPet,
   type ManualSlot,
@@ -29,6 +31,7 @@ import { startPackageSale } from "@/app/admin/(painel)/clientes/actions";
 import { SellPackageDialog } from "@/components/admin/clientes/packages-card";
 import type { SaleProfessional, SaleTemplate } from "@/lib/package-sale";
 import { FREQUENCY_LABEL, SKIP_REASON } from "@/lib/series";
+import { COAT_LABEL, PET_SIZE_LABEL, type CoatKey, type PetSize } from "@/lib/pet-price";
 import { CustomerSearch } from "@/components/admin/agenda/customer-search";
 import { OverlayPreview } from "@/components/admin/agenda/overlay-preview";
 import { OverlapConfirmDialog, type OverlapDate } from "@/components/admin/agenda/overlap-confirm-dialog";
@@ -184,6 +187,25 @@ export function NewBookingDialog({
       }
     : {};
   const petLabel = petId ? pets.find((p) => p.id === petId)?.name ?? "" : newPetName.trim();
+
+  // preço do pet escolhido (porte × pelagem), mostrado ANTES de salvar; o banco grava o mesmo (76)
+  const [petPrices, setPetPrices] = useState<{ petId: string; size: string | null; coat: string | null; prices: Record<string, PetPriceInfo> } | null>(null);
+  useEffect(() => {
+    if (!open || !petMode || !petId) return setPetPrices(null);
+    let alive = true;
+    petPricesFor(petId).then((r) => alive && r && setPetPrices({ petId, ...r }));
+    return () => {
+      alive = false;
+    };
+  }, [open, petMode, petId]);
+  const petPriceOf = (serviceId: string) => (petPrices?.petId === petId ? petPrices?.prices[serviceId] : undefined);
+  /** " (Grande, pelagem longa)" / " (Grande)" */
+  const petPriceWhy = (source: PetPriceInfo["source"]) => {
+    const size = petPrices?.size ? PET_SIZE_LABEL[petPrices.size as PetSize] ?? petPrices.size : null;
+    if (!size) return "";
+    const coat = source === "porte_pelagem" && petPrices?.coat ? COAT_LABEL[petPrices.coat as CoatKey] : null;
+    return coat ? ` (${size}, pelagem ${coat.toLowerCase()})` : ` (${size})`;
+  };
 
   // trocou de tutor: pet de outro tutor sai
   useEffect(() => {
@@ -882,11 +904,21 @@ export function NewBookingDialog({
                 <SelectContent>
                   {services.map((s) => (
                     <SelectItem key={s.id} value={s.id}>
-                      {s.kind === "combo" ? "Combo " : ""}{s.name} · {duration(s.duration_min)} · {brl(s.price)}
+                      {s.kind === "combo" ? "Combo " : ""}{s.name} · {duration(s.duration_min)} · {brl(petPriceOf(s.id)?.price ?? s.price)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+              {/* pet: valor do porte/pelagem antes de salvar */}
+              {petMode && service && petPriceOf(service.id) && (
+                <p className="flex items-start gap-1.5 text-xs text-muted-foreground" data-testid="preco-pet-agendamento">
+                  <PawPrint className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                  <span>
+                    Valor para {petLabel || "este pet"}{petPriceWhy(petPriceOf(service.id)!.source)}:{" "}
+                    <strong className="text-foreground">{brl(petPriceOf(service.id)!.price)}</strong> · preço normal {brl(service.price)}
+                  </span>
+                </p>
+              )}
             </div>
 
             {/* 4. Data e horário */}

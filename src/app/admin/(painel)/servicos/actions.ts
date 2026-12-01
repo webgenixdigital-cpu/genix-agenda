@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getEditorContext } from "@/lib/admin";
+import { COAT_KEYS, PET_SIZES, type PetPriceCell } from "@/lib/pet-price";
+import { PET_NICHE_ID } from "@/lib/pets";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -16,6 +18,8 @@ export type ServiceInput = {
   return_after_days: number | null;
   /** 69: custo direto (só a matriz, a partir do Básico); undefined = não mexe */
   cost?: { material: number | null; other: number | null };
+  /** pet: grade porte × pelagem (célula vazia = sem linha); undefined = não mexe */
+  petPrices?: PetPriceCell[];
 };
 
 function refresh(slug: string) {
@@ -74,7 +78,59 @@ export async function saveService(input: ServiceInput): Promise<Result> {
     }
   }
 
+  if (input.petPrices && id && business.subcategory === PET_NICHE_ID) {
+    const p = await writePetPrices(business.id, id, input.petPrices);
+    if (!p.ok) {
+      refresh(business.slug);
+      return { ok: false, error: `Serviço salvo, mas os preços por porte não: ${p.error}` };
+    }
+  }
+
   refresh(business.slug);
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------
+// Pet — Preço por porte × pelagem (service_pet_prices, 71; RLS: só a matriz grava)
+// Grava a diferença: apaga célula esvaziada, atualiza a que mudou, cria a nova.
+// ---------------------------------------------------------------------
+async function writePetPrices(businessId: string, serviceId: string, cells: PetPriceCell[]): Promise<Result> {
+  const clean: PetPriceCell[] = [];
+  for (const c of cells) {
+    if (!PET_SIZES.includes(c.size) || (c.coat_key !== null && !COAT_KEYS.includes(c.coat_key))) {
+      return { ok: false, error: "porte ou pelagem inválidos." };
+    }
+    if (!(c.price >= 0 && c.price <= 99999.99)) return { ok: false, error: "confira os valores (de 0 a 99.999,99)." };
+    clean.push({ ...c, price: Math.round(c.price * 100) / 100 });
+  }
+  const key = (c: { size: string; coat_key: string | null }) => `${c.size}:${c.coat_key ?? "*"}`;
+  if (new Set(clean.map(key)).size !== clean.length) return { ok: false, error: "há células repetidas." };
+
+  const supabase = createClient();
+  const { data: current, error: readErr } = await supabase
+    .from("service_pet_prices")
+    .select("id, size, coat_key, price")
+    .eq("service_id", serviceId)
+    .eq("business_id", businessId);
+  if (readErr) return { ok: false, error: "não foi possível ler os preços atuais." };
+  const now = new Map((current ?? []).map((r) => [key(r), r as { id: string; price: number | string }]));
+  const want = new Map(clean.map((c) => [key(c), c]));
+
+  const gone = (current ?? []).filter((r) => !want.has(key(r))).map((r) => r.id as string);
+  if (gone.length) {
+    const { error } = await supabase.from("service_pet_prices").delete().in("id", gone).eq("business_id", businessId);
+    if (error) return { ok: false, error: "não foi possível apagar as células esvaziadas." };
+  }
+  for (const c of clean) {
+    const old = now.get(key(c));
+    if (old && Number(old.price) === c.price) continue;
+    const { error } = old
+      ? await supabase.from("service_pet_prices").update({ price: c.price }).eq("id", old.id).eq("business_id", businessId)
+      : await supabase.from("service_pet_prices").insert({
+          business_id: businessId, service_id: serviceId, size: c.size, coat_key: c.coat_key, price: c.price,
+        });
+    if (error) return { ok: false, error: "só a matriz pode mudar os preços por porte." };
+  }
   return { ok: true };
 }
 

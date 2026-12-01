@@ -706,6 +706,24 @@ const AJUDA_TEXTOS = {
     atencao: ["A taxa do leva e traz é cobrada à parte: ela não entra no total do atendimento nem no caixa."],
   },
   // ------------------------------------------------------------------ 69: custo e preço de venda
+  "preco-pet": {
+    titulo: "Preço por porte e pelagem",
+    serve:
+      "Cobra um valor diferente conforme o porte e a pelagem do pet, no mesmo serviço. Ex.: Banho R$ 80, mas R$ 120 no porte Grande e R$ 140 no Grande de pelagem longa.",
+    passos: [
+      "Toque em “Preço por porte e pelagem”.",
+      "Na linha do porte, preencha “Qualquer” para valer em todas as pelagens daquele porte.",
+      "Se uma pelagem custa diferente, preencha também a coluna dela. Ela vence o “Qualquer”.",
+      "Salve. No Novo agendamento, ao escolher o pet, o valor dele aparece antes de salvar.",
+    ],
+    atencao: [
+      "Célula vazia usa o preço normal do serviço.",
+      "O porte vem do peso do pet e a pelagem, da ficha dele. Pet sem porte paga o preço normal.",
+      "Vale para os próximos agendamentos e para os já marcados que mudarem de pet. Atendimento concluído não muda.",
+      "Combos seguem os preços por porte dos serviços que têm, na mesma proporção do desconto do combo.",
+      "O tempo do serviço não muda com o porte (por enquanto).",
+    ],
+  },
   "custo-servico": {
     titulo: "Custo deste serviço",
     serve:

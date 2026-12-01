@@ -241,6 +241,12 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   `set_package_pet`/`change_package_pet`). Combo: preço do combo × (soma dos preços do pet ÷ soma dos preços base),
   dividido na proporção. Só pending/confirmed (concluído/cancelado não muda); sem pet nada muda. A **duração** por
   porte (`service_pet_prices.duration_min`) não é aplicada.
+- **Tela de preço por porte e pelagem (pet):** no cadastro do serviço (só no nicho pet), `PetPriceGrid`
+  (`components/admin/servicos/pet-price-grid.tsx`): grade porte × (Qualquer + 5 pelagens), célula vazia = preço normal.
+  Grava em `service_pet_prices` (71) pela `saveService` (`petPrices`, só a diferença; RLS: só a matriz). No Novo
+  agendamento, `petPricesFor(pet)` mostra o valor do pet **antes** de salvar (lista de serviços e linha “Valor para…”).
+  Conta pura em `lib/pet-price.ts`, espelho do `get_pet_service_price` e do combo da 76 (quem grava é o banco, 76).
+  Duração por porte: fora por enquanto. Ajuda `preco-pet`.
 - **Renovação automática de pacote (72, Profissional+, opcional; pensado para pet shop):** opt-in em 2 níveis —
   `businesses.package_auto_renew` (Configurações, `save_package_settings`, desligado) e `auto_renew` no modelo
   (`set_template_auto_renew`, padrão da venda) e no pacote vendido (`set_package_auto_renew`; false = “Parar renovação”,

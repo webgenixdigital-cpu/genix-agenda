@@ -8,6 +8,7 @@ import { cleanCountry, phoneError } from "@/lib/phone";
 import { parseCustomerPhone } from "@/lib/phone-intl";
 import { LOCKED_FEATURES, PLAN_ERRORS, minPlanLabel } from "@/lib/plan-features";
 import { PET_NICHE_ID } from "@/lib/pets";
+import { petCoatKey, petComboPrice, petServicePrice, type CoatKey, type PetPriceCell, type PetSize } from "@/lib/pet-price";
 import { activeDrivers, pickDriver, type ActiveDriver } from "@/lib/drivers";
 import { overlapToConfirm } from "@/lib/overlap";
 
@@ -667,6 +668,52 @@ export type CustomerPackage = {
 export type LookupPet = { id: string; name: string; size: string | null };
 
 /** 4b: motoristas ativos (o novo agendamento só mostra a escolha com 2 ou mais) */
+/** Pet: preço de cada serviço (e combo) para o pet escolhido, para mostrar ANTES de salvar.
+ *  Mesma conta do banco (get_pet_service_price, 71; combo da 76); quem grava é sempre o banco.
+ *  Só os serviços com preço diferente do normal; {} = nada muda. */
+export type PetPriceInfo = { price: number; source: "porte_pelagem" | "porte" };
+export async function petPricesFor(petId: string): Promise<{ size: string | null; coat: string | null; prices: Record<string, PetPriceInfo> }> {
+  const { business } = await getAdminContext();
+  const empty = { size: null, coat: null, prices: {} };
+  if (!isPetBusiness(business) || !petId) return empty;
+  const supabase = createClient();
+  const [{ data: pet }, { data: cells }, { data: services }, { data: comboItems }] = await Promise.all([
+    supabase.from("pets").select("size, coat_type").eq("id", petId).eq("business_id", business.id).maybeSingle(),
+    supabase.from("service_pet_prices").select("service_id, size, coat_key, price").eq("business_id", business.id),
+    // todos (o banco usa o preço base de cada serviço do combo, ativo ou não)
+    supabase.from("services").select("id, kind, price").eq("business_id", business.id),
+    supabase.from("combo_items").select("combo_id, service_id").eq("business_id", business.id),
+  ]);
+  if (!pet) return empty;
+  type Cell = { service_id: string; size: PetSize; coat_key: CoatKey | null; price: number | string };
+  const bySvc = new Map<string, PetPriceCell[]>();
+  for (const c of (cells ?? []) as Cell[]) {
+    bySvc.set(c.service_id, [...(bySvc.get(c.service_id) ?? []), { size: c.size, coat_key: c.coat_key, price: Number(c.price) }]);
+  }
+  const svc = new Map((services ?? []).map((s) => [s.id as string, { kind: s.kind as string | null, price: Number(s.price) }]));
+  const base = new Map<string, number>();
+  const calc = (id: string, basePrice: number) => petServicePrice(basePrice, bySvc.get(id) ?? [], pet);
+  const prices: Record<string, PetPriceInfo> = {};
+  for (const [id, s] of Array.from(svc)) {
+    if (s.kind === "combo") continue;
+    base.set(id, s.price);
+    const r = calc(id, s.price);
+    if (r.source !== "base" && r.price !== s.price) prices[id] = { price: r.price, source: r.source };
+  }
+  for (const [id, s] of Array.from(svc)) {
+    if (s.kind !== "combo") continue;
+    const parts = (comboItems ?? [])
+      .filter((i) => i.combo_id === id && base.has(i.service_id as string))
+      .map((i) => {
+        const b = base.get(i.service_id as string)!;
+        return { base: b, pet: calc(i.service_id as string, b).price };
+      });
+    const total = petComboPrice(s.price, parts);
+    if (total !== s.price) prices[id] = { price: total, source: "porte" };
+  }
+  return { size: pet.size as string | null, coat: petCoatKey(pet.coat_type as string | null), prices };
+}
+
 export async function listActiveDrivers(): Promise<ActiveDriver[]> {
   const { business, role } = await getAdminContext();
   if (!isPetBusiness(business) || (role !== "owner" && role !== "reception")) return [];

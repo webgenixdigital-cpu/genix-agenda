@@ -29,6 +29,7 @@ import { cn } from "@/lib/utils";
 import type { SaleProfessional, SaleTemplate } from "@/lib/package-sale";
 import { PaymentPendingBadge } from "@/components/admin/payment-pending-badge";
 import { RegisterPaymentDialog, type PaymentTarget } from "@/components/admin/register-payment-dialog";
+import { EditPackageDialog } from "@/components/admin/clientes/edit-package-dialog";
 
 export type CustomerPackage = {
   id: string;
@@ -64,8 +65,13 @@ export type CustomerPackage = {
   renewed: boolean;
   /** datas do ciclo que a renovação não conseguiu marcar */
   renewalSkipped: { date: string; time: string; services: string | null; issue: string | null }[];
-  /** era para renovar e não deu: MODELO_INATIVO | PLANO | MODELO_INVALIDO */
+  /** era para renovar e não deu: MODELO_INATIVO | PLANO | MODELO_INVALIDO | ERRO */
   renewalFailed: string | null;
+  /** 74: baixas manuais ativas (sessão usada fora da agenda) */
+  usages: { id: string; item_id: string; service_name: string; used_on: string; note: string | null }[];
+  /** 73: pet atual do pacote e a última edição (data e quem) */
+  petId?: string | null;
+  lastEdit?: { at: string; by: string | null } | null;
 };
 
 /** 72: por que a renovação não aconteceu */
@@ -131,6 +137,9 @@ export function PackagesCard({
 }) {
   const [sellOpen, setSellOpen] = useState(false);
   const [toStop, setToStop] = useState<CustomerPackage | null>(null);
+  // 73: editar pacote vendido (diálogo fora da lista, com cópia do pacote)
+  const [toEdit, setToEdit] = useState<CustomerPackage | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
   const [toCancel, setToCancel] = useState<CustomerPackage | null>(null);
   const [cancelFuture, setCancelFuture] = useState(true);
   // 49: um diálogo só, fora da lista, com a cópia do pacote escolhido
@@ -242,6 +251,12 @@ export function PackagesCard({
                         {" · "}
                         {p.expires_at ? `vale até ${br(p.expires_at)}` : "sem validade"}
                       </p>
+                      {p.lastEdit && (
+                        <p className="text-xs text-muted-foreground" data-testid={`editado-pacote-${p.id}`}>
+                          Editado em {br(p.lastEdit.at.slice(0, 10))}
+                          {p.lastEdit.by ? ` por ${p.lastEdit.by}` : ""}
+                        </p>
+                      )}
                       {(p.renewedFrom || p.renewed) && (
                         <p className="text-xs text-muted-foreground" data-testid={`renovacoes-pacote-${p.id}`}>
                           {p.renewedFrom ? `Renovado automaticamente do ciclo ${p.cycle - 1}` : null}
@@ -353,20 +368,48 @@ export function PackagesCard({
                   </ul>
                 )}
 
-                {p.sessions.length > 0 && (
+                {(p.sessions.length > 0 || p.usages.length > 0) && (
                   <ol className="mt-3 space-y-1 border-l-2 border-secondary pl-3 text-xs text-muted-foreground">
-                    {p.sessions.map((s) => (
-                      <li key={s.id}>
-                        <span className="font-semibold text-foreground">{br(s.booking_date)} às {s.start_time.slice(0, 5)}</span>
-                        {p.items.length > 1 && s.services.length > 0 && ` · ${s.services.join(" + ")}`}
-                        {" · "}{s.professional_name} · {SESSION_STATUS[s.status] ?? s.status}
-                      </li>
-                    ))}
+                    {/* 74: sessões da agenda e baixas manuais numa linha do tempo só */}
+                    {[
+                      ...p.sessions.map((s) => ({ key: s.id, date: s.booking_date + s.start_time, s, u: null })),
+                      ...p.usages.map((u) => ({ key: `u-${u.id}`, date: u.used_on + "99", s: null, u })),
+                    ]
+                      .sort((a, b) => a.date.localeCompare(b.date))
+                      .map(({ key, s, u }) =>
+                        s ? (
+                          <li key={key}>
+                            <span className="font-semibold text-foreground">{br(s.booking_date)} às {s.start_time.slice(0, 5)}</span>
+                            {p.items.length > 1 && s.services.length > 0 && ` · ${s.services.join(" + ")}`}
+                            {" · "}{s.professional_name} · {SESSION_STATUS[s.status] ?? s.status}
+                          </li>
+                        ) : u ? (
+                          <li key={key} data-testid={`baixa-pacote-${u.id}`}>
+                            <span className="font-semibold text-foreground">Baixa manual · {br(u.used_on).slice(0, 5)}</span>
+                            {p.items.length > 1 ? ` · ${u.service_name}` : ""}
+                            {u.note ? ` · ${u.note}` : ""}
+                          </li>
+                        ) : null
+                      )}
                   </ol>
                 )}
 
                 {canSell && p.effective_status !== "cancelled" && (
                   <div className="mt-3 flex flex-wrap justify-end gap-2 border-t pt-3">
+                    {!locked && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-11"
+                        onClick={() => {
+                          setToEdit(p);
+                          setEditOpen(true);
+                        }}
+                        data-testid={`btn-editar-pacote-${p.id}`}
+                      >
+                        <Pencil className="mr-1.5 h-4 w-4" /> Editar
+                      </Button>
+                    )}
                     {renewEnabled && p.autoRenew && !p.renewed && (
                       <Button
                         variant="ghost"
@@ -408,6 +451,15 @@ export function PackagesCard({
         professionals={professionals}
         pets={pets}
         renewEnabled={renewEnabled}
+      />
+
+      <EditPackageDialog
+        pkg={toEdit}
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        customerId={customerId}
+        renewEnabled={renewEnabled}
+        pets={pets}
       />
 
       {/* 72: Parar renovação — o ciclo atual segue */}

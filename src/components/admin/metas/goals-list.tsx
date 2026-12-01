@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { deleteGoal } from "@/app/admin/(painel)/metas/actions";
 import { GoalDialog, type ProfessionalOption } from "@/components/admin/metas/goal-dialog";
 import { Button } from "@/components/ui/button";
+import { PanelCard } from "@/components/ui/panel-card";
 import { brl } from "@/lib/format";
 import { GOAL_LABEL, goalPace, isMoneyGoal, type GoalStatus, type GoalWithProgress } from "@/lib/goals";
 import { cn } from "@/lib/utils";
@@ -74,27 +75,19 @@ export function GoalsList({
     const who = g.professional_id ? g.professional_name ?? "Profissional removido" : "Todo o espaço";
     const isTicket = g.kind === "ticket_medio";
     return (
-      <li key={g.id} className="rounded-2xl border bg-card p-4 md:p-5" data-testid={`meta-${g.id}`}>
-        <div className="flex items-start gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="font-semibold">{GOAL_LABEL[g.kind]}</p>
-              <span
-                className={cn("rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset", STATUS_STYLE[p.status])}
-                data-testid={`meta-status-${g.id}`}
-              >
-                {statusLabel(p.status, g)}
-              </span>
-            </div>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              {who} · {br(g.period_start)} a {br(g.period_end)}
-            </p>
-          </div>
-          <div className="flex shrink-0 gap-1">
+      <PanelCard
+        key={g.id}
+        as="li"
+        headingLevel={3}
+        title={GOAL_LABEL[g.kind]}
+        icon={Target}
+        data-testid={`meta-${g.id}`}
+        actions={
+          <>
             <Button
-              variant="ghost"
-              size="icon"
-              className="h-11 w-11"
+              variant="band"
+              size="sm"
+              className="w-9 border-0 px-0"
               aria-label="Editar meta"
               onClick={() => {
                 setEditing(g);
@@ -102,20 +95,32 @@ export function GoalsList({
               }}
               data-testid={`btn-editar-meta-${g.id}`}
             >
-              <Pencil className="h-4 w-4" />
+              <Pencil />
             </Button>
             <Button
-              variant="ghost"
-              size="icon"
-              className="h-11 w-11 text-destructive hover:text-destructive"
+              variant="band"
+              size="sm"
+              className="w-9 border-0 px-0"
               aria-label="Excluir meta"
               disabled={pending}
               onClick={() => remove(g)}
               data-testid={`btn-excluir-meta-${g.id}`}
             >
-              <Trash2 className="h-4 w-4" />
+              <Trash2 />
             </Button>
-          </div>
+          </>
+        }
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className={cn("rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset", STATUS_STYLE[p.status])}
+            data-testid={`meta-status-${g.id}`}
+          >
+            {statusLabel(p.status, g)}
+          </span>
+          <p className="text-sm text-muted-foreground">
+            {who} · {br(g.period_start)} a {br(g.period_end)}
+          </p>
         </div>
 
         <div className="mt-3 flex items-baseline justify-between gap-3 text-sm">
@@ -147,7 +152,7 @@ export function GoalsList({
                   isMoneyGoal(g.kind) ? brl(p.perDay ?? 0) : (p.perDay ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 })
                 }/dia`)}
         </p>
-      </li>
+      </PanelCard>
     );
   }
 

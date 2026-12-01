@@ -209,6 +209,20 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   e o gatilho barra normal que ganhe sobreposição **nova** com um sobreposto (erro 23P01, igual à trava). Remarcar comum
   (ou mover na mão) um sobreposto o torna normal; na grade ele não se arrasta. Prévia `overlay_booking_check`
   (`OverlayPreview`); selo “Encaixe” (Layers2, borda tracejada). Cópia de segurança em `backup.bookings_50`.
+- **Sobreposto com confirmação (75):** horário ocupado no manual vira pergunta, não só erro: “Esse horário sobrepõe o
+  atendimento de {cliente} ({início}–{fim}). Agendar mesmo assim?” [Cancelar] [Agendar sobreposto]
+  (`OverlapConfirmDialog`, ajuda `sobreposto-confirmar`). Mesmas regras do encaixe sobreposto (Profissional+, 1 por trecho,
+  staff só na própria agenda); Grátis/Básico continuam com o erro de ocupado; vitrine nunca sobrepõe.
+  - **Avulso:** no encaixe, a lista de profissionais mostra também os ocupados. O 23P01 do `createManualBooking` devolve
+    `overlap` (`overlapToConfirm`, `lib/overlap.ts`, só servidor). Confirmou → `createManualBooking({overlay: true})`
+    → `insert_overlay_booking(p_row jsonb)` (security **invoker**: RLS e gatilhos valem; colunas explícitas, nunca
+    `jsonb_populate_record` com `select *`, que anula os defaults; pet pelo mesmo `attachPet`).
+    `createOverlayBooking` (a chave “Encaixe sobreposto”) usa o mesmo caminho; `create_overlay_booking` fica sem uso.
+  - **Recorrência e datas fixas:** a prévia traz `overlaps` nas datas `OCUPADO` (`overlay_booking_check` ou
+    `overlay_visit_check`, este com a duração somada da visita). Uma confirmação para a lista →
+    `create_booking_series(..., p_overlay_dates)` / `sell_package_fixed_visits(..., p_overlay_dates)`: data ocupada
+    da lista passa por `overlay_slot_issue` e entra com `overlay = true` (senão é pulada como antes).
+    Histórico “criado” com `{overlay: true}` via `tag_overlay_created`.
 - **Pacote com datas fixas, serviços por data (48):** as regras geram as datas e a tela sugere a distribuição
   (`suggestVisits`, `lib/package-plan.ts`); cada data tem caixinhas por serviço, contador “X de N restantes”, aviso do que
   sobra sem data e troca de dia/horário só daquela data. Banco: `preview_package_sale_visits` / `sell_package_fixed_visits`

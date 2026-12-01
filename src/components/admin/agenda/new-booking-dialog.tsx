@@ -31,6 +31,7 @@ import type { SaleProfessional, SaleTemplate } from "@/lib/package-sale";
 import { FREQUENCY_LABEL, SKIP_REASON } from "@/lib/series";
 import { CustomerSearch } from "@/components/admin/agenda/customer-search";
 import { OverlayPreview } from "@/components/admin/agenda/overlay-preview";
+import { OverlapConfirmDialog, type OverlapDate } from "@/components/admin/agenda/overlap-confirm-dialog";
 import { LOCKED_FEATURES, minPlanLabel } from "@/lib/plan-features";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -329,6 +330,9 @@ export function NewBookingDialog({
   }, [slots]);
 
   const chosenTime = overlay ? ovTime : fit ? fitTime : time;
+  // 75: horário ocupado → pergunta "Agendar mesmo assim?" (Profissional+, quem pode agendar)
+  const overlapAllowed = canOverlay && fitAccess;
+  const [ovConfirm, setOvConfirm] = useState<{ items: OverlapDate[]; overlayDates?: string[] } | null>(null);
   const times = !fitTime || TIMES.includes(fitTime) ? TIMES : [...TIMES, fitTime].sort();
 
   // ------------------------------------------------------------------ 5. profissional
@@ -341,7 +345,9 @@ export function NewBookingDialog({
     : fit
       ? fitSlot === undefined ? null : (fitSlot?.professionalIds ?? [])
       : (slots?.find((s) => s.time === time)?.professionalIds ?? null);
-  const freePros = freeIds ? professionals.filter((p) => freeIds.includes(p.id)) : [];
+  // 75: no encaixe, os ocupados também aparecem (salvar pergunta se agenda por cima)
+  const busyChoosable = fit && overlapAllowed;
+  const freePros = freeIds ? professionals.filter((p) => busyChoosable || freeIds.includes(p.id)) : [];
   const freeKey = freeIds?.join(",") ?? "";
 
   useEffect(() => {
@@ -357,12 +363,16 @@ export function NewBookingDialog({
     const wanted = pendingInitial.current?.professionalId;
     if (wanted) {
       pendingInitial.current = null;
-      if (freeIds.includes(wanted)) return setProfessionalId(wanted);
+      if (busyChoosable || freeIds.includes(wanted)) return setProfessionalId(wanted);
+    }
+    if (busyChoosable) {
+      if (!professionalId && onlyOne) setProfessionalId(professionals[0].id);
+      return;
     }
     if (freeIds.length === 1) setProfessionalId(freeIds[0]);
     else if (professionalId && !freeIds.includes(professionalId)) setProfessionalId("");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [freeKey, chosenTime, overlay]);
+  }, [freeKey, chosenTime, overlay, busyChoosable]);
 
   // pacote que vence antes da data escolhida sai
   useEffect(() => {
@@ -384,7 +394,9 @@ export function NewBookingDialog({
   }, [serviceId, professionalId, date, chosenTime, phoneKey, packageId, repeat, frequency, count]);
 
   const n = Math.min(Math.max(Number(count) || 0, 0), 52);
-  const okDates = preview?.dates.filter((d) => !d.issue) ?? [];
+  // 75: datas ocupadas que dá para sobrepor contam como criáveis (pedem confirmação)
+  const overlapDates = (canOverlay && fitAccess && preview?.dates.filter((d) => d.issue === "OCUPADO" && d.overlaps)) || [];
+  const okDates = [...(preview?.dates.filter((d) => !d.issue) ?? []), ...overlapDates];
   const packageShort = preview && packageId && preview.packageFit !== null && preview.packageFit < n ? preview.packageFit : null;
 
   // ------------------------------------------------------------------ abrir / enviar
@@ -493,39 +505,75 @@ export function NewBookingDialog({
         else setError(r.error);
         return;
       }
-      // 2º toque: cria as datas livres e pula as recusadas
-      const r = await createSeries({ ...seriesInput(), ...petChoice });
-      if (!r) return; // demonstração: o servidor redirecionou
-      if (!r.ok) return setError(r.error);
-      const msg = `${r.created} ${r.created === 1 ? "criado" : "criados"}, ${r.skipped.length} ${r.skipped.length === 1 ? "pulado" : "pulados"}`;
-      if (r.skipped.length > 0) {
-        toast.warning(msg, {
-          description: r.skipped.map((s) => `${shortDate(s.date)}: ${SKIP_REASON[s.issue ?? ""] ?? s.issue}`).join("\n"),
-          duration: 10000,
+      // 2º toque: datas ocupadas que dá para sobrepor → 1 confirmação para todas (75)
+      const overlappable = overlapAllowed ? preview.dates.filter((d) => d.issue === "OCUPADO" && d.overlaps) : [];
+      if (overlappable.length > 0) {
+        setOvConfirm({
+          items: overlappable.map((d) => ({ date: d.date, overlaps: d.overlaps! })),
+          overlayDates: overlappable.map((d) => d.date),
         });
-      } else if (!petMode) toast.success(msg);
-      if (r.created > 0) {
-        if (petMode) await afterSaved(msg);
-        else setOpen(false);
-      } else setPreview(null);
+        return;
+      }
+      await saveSeries();
     });
   }
+
+  /** cria as datas livres (e as sobrepostas confirmadas) e pula as recusadas */
+  async function saveSeries(overlayDates?: string[]) {
+    const r = await createSeries({ ...seriesInput(), ...petChoice, overlayDates });
+    if (!r) return; // demonstração: o servidor redirecionou
+    if (!r.ok) return setError(r.error);
+    const msg = `${r.created} ${r.created === 1 ? "criado" : "criados"}, ${r.skipped.length} ${r.skipped.length === 1 ? "pulado" : "pulados"}`;
+    if (r.skipped.length > 0) {
+      toast.warning(msg, {
+        description: r.skipped.map((s) => `${shortDate(s.date)}: ${SKIP_REASON[s.issue ?? ""] ?? s.issue}`).join("\n"),
+        duration: 10000,
+      });
+    } else if (!petMode) toast.success(msg);
+    if (r.created > 0) {
+      if (petMode) await afterSaved(msg);
+      else setOpen(false);
+    } else setPreview(null);
+  }
+
+  const bookingData = () => ({
+    serviceId, professionalId, date, time: chosenTime, customerName: name, customerPhone: phone,
+    customerPhoneCountry: phoneCountry, notes, packageId, ...petChoice,
+  });
 
   function submit() {
     setError(null);
     if (repeat && !overlay) return submitSeries();
     if (!validCustomer() || !validPet()) return;
     start(async () => {
-      const r = await (overlay ? createOverlayBooking : createManualBooking)({
-        serviceId, professionalId, date, time: chosenTime, customerName: name, customerPhone: phone,
-        customerPhoneCountry: phoneCountry, notes, packageId, ...petChoice,
-      });
+      const r = await (overlay ? createOverlayBooking : createManualBooking)(bookingData());
       if (!r) return; // demonstração: o servidor redirecionou
       if (r.ok) {
         await afterSaved(overlay ? "Encaixe sobreposto criado" : "Agendamento criado");
+      } else if ("overlap" in r && r.overlap) {
+        // 75: ocupado, mas dá para agendar por cima → pergunta
+        setOvConfirm({ items: [{ date, overlaps: r.overlap }] });
       } else {
         setError(r.error);
       }
+    });
+  }
+
+  /** 75: "Agendar sobreposto" no aviso */
+  function confirmOverlap() {
+    const c = ovConfirm;
+    if (!c) return;
+    start(async () => {
+      if (c.overlayDates) {
+        await saveSeries(c.overlayDates);
+        setOvConfirm(null);
+        return;
+      }
+      const r = await createManualBooking({ ...bookingData(), overlay: true });
+      if (!r) return; // demonstração: o servidor redirecionou
+      setOvConfirm(null);
+      if (r.ok) await afterSaved("Agendamento sobreposto criado");
+      else setError(r.error);
     });
   }
 
@@ -1054,16 +1102,26 @@ export function NewBookingDialog({
                 ) : onlyOne ? (
                   <p className="flex min-h-11 items-center rounded-lg border bg-secondary/30 px-3 text-sm" data-testid="profissional-fixo-manual">
                     {freePros[0].name}
+                    {!freeIds.includes(freePros[0].id) && <span className="ml-1 text-muted-foreground">· ocupado nesse horário</span>}
                   </p>
                 ) : (
                   <Select value={professionalId} onValueChange={setProfessionalId}>
                     <SelectTrigger className="h-11" data-testid="select-profissional-manual"><SelectValue placeholder="Escolha o profissional" /></SelectTrigger>
                     <SelectContent>
                       {freePros.map((p) => (
-                        <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                        <SelectItem key={p.id} value={p.id}>
+                          {p.name}
+                          {!freeIds.includes(p.id) && " · ocupado"}
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
+                )}
+                {busyChoosable && !!professionalId && !freeIds?.includes(professionalId) && (
+                  <p className="flex items-start gap-1.5 text-xs text-amber-800" data-testid="aviso-profissional-ocupado">
+                    <Layers2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    Já tem atendimento nesse horário. Ao salvar, o sistema pergunta se quer agendar por cima.
+                  </p>
                 )}
               </div>
             )}
@@ -1137,15 +1195,27 @@ export function NewBookingDialog({
                       </div>
                     )}
                     <ul className="max-h-56 space-y-1 overflow-y-auto rounded-lg bg-secondary/40 p-2 text-sm">
-                      {preview.dates.map((d) => (
-                        <li key={d.seq} className="flex items-center gap-2" data-testid={`previa-data-${d.seq}`}>
-                          {d.issue ? <X className="h-4 w-4 shrink-0 text-destructive" /> : <Check className="h-4 w-4 shrink-0 text-green-700" />}
-                          <span className={cn(d.issue && "text-muted-foreground line-through")}>{shortDate(d.date)} às {chosenTime}</span>
-                          {d.issue && <span className="text-xs text-destructive">{SKIP_REASON[d.issue] ?? d.issue}</span>}
-                        </li>
-                      ))}
+                      {preview.dates.map((d) =>
+                        overlapAllowed && d.overlaps ? (
+                          // 75: ocupada, mas dá para agendar por cima (confirmação ao criar)
+                          <li key={d.seq} className="flex flex-wrap items-center gap-x-2" data-testid={`previa-data-${d.seq}`}>
+                            <Layers2 className="h-4 w-4 shrink-0 text-amber-700" />
+                            <span>{shortDate(d.date)} às {chosenTime}</span>
+                            <span className="text-xs text-amber-800">
+                              sobrepõe {d.overlaps.map((o) => `${o.customer} (${o.start}–${o.end})`).join(", ")}
+                            </span>
+                          </li>
+                        ) : (
+                          <li key={d.seq} className="flex items-center gap-2" data-testid={`previa-data-${d.seq}`}>
+                            {d.issue ? <X className="h-4 w-4 shrink-0 text-destructive" /> : <Check className="h-4 w-4 shrink-0 text-green-700" />}
+                            <span className={cn(d.issue && "text-muted-foreground line-through")}>{shortDate(d.date)} às {chosenTime}</span>
+                            {d.issue && <span className="text-xs text-destructive">{SKIP_REASON[d.issue] ?? d.issue}</span>}
+                          </li>
+                        )
+                      )}
                     </ul>
                     <p className="text-xs text-muted-foreground">
+                      {overlapDates.length > 0 ? "Datas sobrepostas pedem confirmação ao criar. " : ""}
                       Datas com ✕ serão puladas (sem data extra no fim).
                       {packageId ? " Sessão pulada não usa o saldo do pacote." : ""}
                     </p>
@@ -1171,7 +1241,7 @@ export function NewBookingDialog({
                 pending || !serviceId || !professionalId || !chosenTime ||
                 (overlay
                   ? !ovOk
-                  : !freeIds?.includes(professionalId) ||
+                  : (!freeIds?.includes(professionalId) && !(busyChoosable && freeIds !== null && !!professionalId)) ||
                     (repeat && !!preview && (okDates.length === 0 || packageShort !== null)))
               }
               data-testid="btn-salvar-agendamento-manual"
@@ -1191,6 +1261,14 @@ export function NewBookingDialog({
           </form>
         </DialogContent>
       </Dialog>
+
+      <OverlapConfirmDialog
+        open={!!ovConfirm}
+        onOpenChange={(o) => !o && setOvConfirm(null)}
+        items={ovConfirm?.items ?? []}
+        pending={pending}
+        onConfirm={confirmOverlap}
+      />
 
       {sale && (
         <SellPackageDialog

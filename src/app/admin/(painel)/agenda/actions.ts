@@ -9,6 +9,7 @@ import { parseCustomerPhone } from "@/lib/phone-intl";
 import { LOCKED_FEATURES, PLAN_ERRORS, minPlanLabel } from "@/lib/plan-features";
 import { PET_NICHE_ID } from "@/lib/pets";
 import { activeDrivers, pickDriver, type ActiveDriver } from "@/lib/drivers";
+import { overlapToConfirm } from "@/lib/overlap";
 
 // 67: encaixe e recorrência saíram do Básico (o banco devolve PLANO_PROFISSIONAL_ENCAIXE / _RECORRENCIA;
 // PLANO_BASICO / PLANO_GRATIS ficam para o intervalo entre o deploy e a migration)
@@ -448,7 +449,9 @@ export async function createManualBooking(input: {
   customerPhoneCountry?: string;
   notes?: string;
   packageId?: string | null;
-} & PetChoice): Promise<Result> {
+  /** 75: a pessoa confirmou "Agendar sobreposto" */
+  overlay?: boolean;
+} & PetChoice): Promise<Result | { ok: false; error: string; overlap: OverlayItem[] }> {
   const { business, role } = await getEditorContext();
   const supabase = createClient();
 
@@ -485,7 +488,7 @@ export async function createManualBooking(input: {
   });
   if (blocked) return { ok: false, error: "Esse horário está bloqueado na agenda desse profissional." };
 
-  const { data: created, error } = await supabase.from("bookings").insert({
+  const row = {
     business_id: business.id,
     service_id: service.id,
     professional_id: pro.id,
@@ -504,16 +507,30 @@ export async function createManualBooking(input: {
     source: "manual",
     // o banco valida cliente, serviço, validade e saldo (trg_validate_package)
     customer_package_id: input.packageId || null,
-  }).select("id").single();
+  };
+
+  // 75: sobreposto confirmado = mesma linha, gravada com overlay pelo banco
+  if (input.overlay) {
+    const { data: overlayId, error } = await supabase.rpc("insert_overlay_booking", { p_row: row });
+    if (error) return { ok: false, error: overlayError(error.message) };
+    const attachErr = await attachPet(supabase, business, overlayId ? [overlayId as string] : [], input);
+    refresh();
+    if (input.packageId) revalidatePath("/admin/clientes");
+    return attachErr ? { ok: false, error: attachErr } : { ok: true };
+  }
+
+  const { data: created, error } = await supabase.from("bookings").insert(row).select("id").single();
 
   if (error) {
-    return {
-      ok: false,
-      // 23P01: trava no_overlap ou encaixe sobreposto no horário (50)
-      error: error.code === OVERLAP
-        ? `${pro.name} já tem atendimento nesse horário.`
-        : packageError(error.message) ?? "Não foi possível salvar o agendamento.",
-    };
+    // 23P01: trava no_overlap ou encaixe sobreposto no horário (50)
+    if (error.code === OVERLAP) {
+      // 75: a partir do Profissional, pergunta se agenda por cima
+      const overlap = await overlapToConfirm(supabase, business.id, {
+        serviceId: service.id, professionalId: pro.id, date: input.date, time: input.time,
+      });
+      return { ok: false, error: `${pro.name} já tem atendimento nesse horário.`, ...(overlap ? { overlap } : {}) };
+    }
+    return { ok: false, error: packageError(error.message) ?? "Não foi possível salvar o agendamento." };
   }
   const attachErr = await attachPet(supabase, business, created ? [created.id as string] : [], input);
   refresh();
@@ -602,35 +619,10 @@ export async function createOverlayBooking(input: {
   notes?: string;
   packageId?: string | null;
 } & PetChoice): Promise<Result> {
-  const { business, role } = await getEditorContext();
-  const name = input.customerName.trim();
-  const parsedPhone = parseCustomerPhone(input.customerPhone, input.customerPhoneCountry);
-  if (name.length < 2) return { ok: false, error: "Informe o nome do cliente." };
-  if (!parsedPhone) return { ok: false, error: phoneError(input.customerPhoneCountry) };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date) || !/^\d{2}:\d{2}$/.test(input.time)) {
-    return { ok: false, error: "Escolha data e horário." };
-  }
-
-  const supabase = createClient();
-  const petErr = await checkPetChoice(supabase, business, input, input.packageId, role);
-  if (petErr) return { ok: false, error: petErr };
-  const { data: overlayId, error } = await supabase.rpc("create_overlay_booking", {
-    p_business: business.id,
-    p_service: input.serviceId,
-    p_professional: input.professionalId,
-    p_date: input.date,
-    p_time: input.time,
-    p_customer_name: name,
-    p_customer_phone: parsedPhone.phone,
-    p_customer_country: parsedPhone.country,
-    p_notes: input.notes?.trim() || null,
-    p_package: input.packageId || null,
-  });
-  if (error) return { ok: false, error: overlayError(error.message) };
-  const attachErr = await attachPet(supabase, business, overlayId ? [overlayId as string] : [], input);
-  refresh();
-  if (input.packageId) revalidatePath("/admin/clientes");
-  return attachErr ? { ok: false, error: attachErr } : { ok: true };
+  // 75: mesmo caminho do agendamento manual (pet, pacote e itens iguais), com overlay
+  const r = await createManualBooking({ ...input, overlay: true });
+  if (!r) return r; // demonstração: o servidor redirecionou
+  return r.ok ? r : { ok: false, error: r.error };
 }
 
 export async function rescheduleOverlay(input: {
@@ -792,7 +784,13 @@ export type SeriesInput = {
   packageId?: string | null;
 };
 
-export type SeriesDate = { seq: number; date: string; issue: string | null };
+export type SeriesDate = {
+  seq: number;
+  date: string;
+  issue: string | null;
+  /** 75: data ocupada que dá para agendar por cima (quem fica embaixo) */
+  overlaps?: OverlayItem[];
+};
 
 const SERIES_ERRORS: Record<string, string> = {
   PLANO_CONSULTA: PLAN_ERRORS.PLANO_CONSULTA,   // 59: Grátis vencido = só consulta
@@ -835,16 +833,22 @@ export async function previewSeries(
   if (error) return { ok: false, error: seriesError(error.message, "Não foi possível montar a prévia.") };
 
   const rows = (data ?? []) as { seq: number; occurs_on: string; issue: string | null; package_fit: number | null; package_expires: string | null }[];
+  // 75: datas ocupadas — quem fica embaixo, se der para agendar por cima
+  const overlaps = await Promise.all(rows.map((r) =>
+    r.issue === "OCUPADO"
+      ? overlapToConfirm(supabase, business.id, { serviceId: input.serviceId, professionalId: input.professionalId, date: r.occurs_on, time: input.time })
+      : Promise.resolve(null)
+  ));
   return {
     ok: true,
-    dates: rows.map((r) => ({ seq: r.seq, date: r.occurs_on, issue: r.issue })),
+    dates: rows.map((r, i) => ({ seq: r.seq, date: r.occurs_on, issue: r.issue, ...(overlaps[i] ? { overlaps: overlaps[i]! } : {}) })),
     packageFit: rows[0]?.package_fit ?? null,
     packageExpires: rows[0]?.package_expires ?? null,
   };
 }
 
 export async function createSeries(
-  input: SeriesInput & PetChoice
+  input: SeriesInput & PetChoice & { /** 75: datas ocupadas confirmadas como sobrepostas */ overlayDates?: string[] }
 ): Promise<{ ok: true; created: number; skipped: SeriesDate[] } | { ok: false; error: string }> {
   const { business, role } = await getEditorContext();
   const supabase = createClient();
@@ -856,8 +860,10 @@ export async function createSeries(
     p_customer_phone: input.customerPhone,
     p_customer_country: cleanCountry(input.customerPhoneCountry),
     p_notes: input.notes?.trim() || null,
+    p_overlay_dates: input.overlayDates?.length ? input.overlayDates : null,
   });
   if (error) {
+    if (error.message.includes("PLANO_PROFISSIONAL_ENCAIXE")) return { ok: false, error: overlayError(error.message) };
     const fit = /PACOTE_NAO_CABE:(\d+)/.exec(error.message);
     if (fit) return { ok: false, error: `O pacote só tem ${fit[1]} ${fit[1] === "1" ? "sessão disponível" : "sessões disponíveis"} para essas datas.` };
     return { ok: false, error: seriesError(error.message, "Não foi possível criar a série.") };

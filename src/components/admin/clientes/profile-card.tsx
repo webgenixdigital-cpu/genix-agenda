@@ -1,8 +1,8 @@
 "use client";
 
-import { Ajuda } from "@/components/ajuda";
 import { useState, useTransition } from "react";
 import { ReadOnlyLink, usePlanFlags } from "@/components/admin/plan-flags";
+import { BAND_LOCKED, PanelCard } from "@/components/ui/panel-card";
 import { ClipboardList, Loader2, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { updateCustomerProfile } from "@/app/admin/(painel)/clientes/actions";
@@ -58,23 +58,22 @@ export function ProfileCard({
   }
 
   return (
-    <section className="rounded-2xl border bg-card p-5" data-testid="ficha-tecnica">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="flex items-center gap-2 text-2xl">
-            <ClipboardList className="h-5 w-5 text-primary" /> Ficha técnica
-            <Ajuda id="ficha-tecnica" className="-ml-2" />
-          </h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">{nicheName}</p>
-        </div>
-        {readOnly ? (
-          <ReadOnlyLink label={filled.length ? "Editar" : "Preencher"} testid="btn-editar-ficha-travado" />
+    <PanelCard
+      title="Ficha técnica"
+      icon={ClipboardList}
+      help="ficha-tecnica"
+      data-testid="ficha-tecnica"
+      actions={
+        readOnly ? (
+          <ReadOnlyLink label={filled.length ? "Editar" : "Preencher"} testid="btn-editar-ficha-travado" className={BAND_LOCKED} />
         ) : (
-          <Button variant="outline" className="h-10" onClick={openDialog} data-testid="btn-editar-ficha">
-            <Pencil className="mr-1.5 h-4 w-4" /> {filled.length ? "Editar" : "Preencher"}
+          <Button variant="band" size="sm" onClick={openDialog} data-testid="btn-editar-ficha">
+            <Pencil /> {filled.length ? "Editar" : "Preencher"}
           </Button>
-        )}
-      </div>
+        )
+      }
+    >
+      <p className="text-sm text-muted-foreground">{nicheName}</p>
 
       {filled.length === 0 ? (
         <p className="mt-4 text-sm text-muted-foreground">Nada preenchido ainda. Anote aqui o que ajuda no próximo atendimento.</p>
@@ -134,6 +133,6 @@ export function ProfileCard({
           </form>
         </DialogContent>
       </Dialog>
-    </section>
+    </PanelCard>
   );
 }

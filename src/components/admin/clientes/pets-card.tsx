@@ -1,8 +1,8 @@
 "use client";
 
-import { Ajuda } from "@/components/ajuda";
 import { useState, useTransition } from "react";
 import { ReadOnlyLink, usePlanFlags } from "@/components/admin/plan-flags";
+import { BAND_LOCKED, PanelCard } from "@/components/ui/panel-card";
 import { Archive, Loader2, PawPrint, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { archivePet, deletePet, savePet } from "@/app/admin/(painel)/clientes/pet-actions";
@@ -130,25 +130,25 @@ export function PetsCard({ customerId, pets, canDelete }: { customerId: string; 
   }
 
   return (
-    <section className="rounded-2xl border bg-card p-5" data-testid="card-pets">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-2xl">
-          <PawPrint className="h-5 w-5 text-primary" /> Pets
-          <Ajuda id="pets" className="-ml-2" />
-        </h2>
-        {readOnly ? (
-          <ReadOnlyLink label="Adicionar pet" testid="btn-adicionar-pet-travado" />
+    <PanelCard
+      title="Pets"
+      icon={PawPrint}
+      help="pets"
+      data-testid="card-pets"
+      actions={
+        readOnly ? (
+          <ReadOnlyLink label="Adicionar pet" testid="btn-adicionar-pet-travado" className={BAND_LOCKED} />
         ) : (
-          <Button variant="outline" className="h-10" onClick={openNew} data-testid="btn-adicionar-pet">
-            <Plus className="mr-1.5 h-4 w-4" /> Adicionar pet
+          <Button variant="band" size="sm" onClick={openNew} data-testid="btn-adicionar-pet">
+            <Plus /> Adicionar pet
           </Button>
-        )}
-      </div>
-
+        )
+      }
+    >
       {active.length === 0 ? (
-        <p className="mt-4 text-sm text-muted-foreground">Nenhum pet cadastrado. Adicione os pets deste tutor.</p>
+        <p className="text-sm text-muted-foreground">Nenhum pet cadastrado. Adicione os pets deste tutor.</p>
       ) : (
-        <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+        <ul className="grid gap-3 sm:grid-cols-2">
           {active.map((p) => {
             const info = [
               labelOf(PET_SPECIES, p.species),
@@ -308,6 +308,6 @@ export function PetsCard({ customerId, pets, canDelete }: { customerId: string; 
           </form>
         </DialogContent>
       </Dialog>
-    </section>
+    </PanelCard>
   );
 }

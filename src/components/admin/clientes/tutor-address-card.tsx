@@ -6,6 +6,7 @@ import { Loader2, MapPin, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { updateTutorAddress } from "@/app/admin/(painel)/clientes/pet-actions";
 import { ReadOnlyLink, usePlanFlags } from "@/components/admin/plan-flags";
+import { BAND_LOCKED, PanelCard } from "@/components/ui/panel-card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -40,21 +41,22 @@ export function TutorAddressCard({ customerId, initial }: { customerId: string; 
     : null;
 
   return (
-    <section className="rounded-2xl border bg-card p-5" data-testid="card-endereco-tutor">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-2xl">
-          <MapPin className="h-5 w-5 text-primary" /> Endereço (leva e traz)
-        </h2>
-        {readOnly ? (
-          <ReadOnlyLink label="Editar" testid="btn-editar-endereco-travado" />
+    <PanelCard
+      title="Endereço (leva e traz)"
+      icon={MapPin}
+      data-testid="card-endereco-tutor"
+      actions={
+        readOnly ? (
+          <ReadOnlyLink label="Editar" testid="btn-editar-endereco-travado" className={BAND_LOCKED} />
         ) : (
-          <Button variant="outline" className="h-10" onClick={openDialog} data-testid="btn-editar-endereco">
-            <Pencil className="mr-1.5 h-4 w-4" /> {initial.address ? "Editar" : "Adicionar"}
+          <Button variant="band" size="sm" onClick={openDialog} data-testid="btn-editar-endereco">
+            <Pencil /> {initial.address ? "Editar" : "Adicionar"}
           </Button>
-        )}
-      </div>
+        )
+      }
+    >
       {initial.address ? (
-        <div className="mt-3 space-y-1 text-sm">
+        <div className="space-y-1 text-sm">
           <p>{initial.address}</p>
           {initial.address_ref && <p className="text-muted-foreground">Referência: {initial.address_ref}</p>}
           {initial.alt_contact && <p className="text-muted-foreground">Também entrega/busca: {initial.alt_contact}</p>}
@@ -66,7 +68,7 @@ export function TutorAddressCard({ customerId, initial }: { customerId: string; 
           )}
         </div>
       ) : (
-        <p className="mt-3 text-sm text-muted-foreground">Sem endereço. Ele é pedido ao marcar o leva e traz.</p>
+        <p className="text-sm text-muted-foreground">Sem endereço. Ele é pedido ao marcar o leva e traz.</p>
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>
@@ -97,6 +99,6 @@ export function TutorAddressCard({ customerId, initial }: { customerId: string; 
           </form>
         </DialogContent>
       </Dialog>
-    </section>
+    </PanelCard>
   );
 }

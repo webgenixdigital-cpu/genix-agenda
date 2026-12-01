@@ -231,6 +231,16 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   `package_visit_set_services` (matriz, recepção e o profissional da própria data). Se o item 0 for desmarcado, outro
   serviço marcado do mesmo pacote vira o principal (histórico `package_services`; a troca pelo Editar é a 57).
   `sell_package_fixed`/`preview_package_sale` (39/45) continuam no banco, sem uso na tela.
+- **Preço do pet no agendamento (76):** agendamento com pet tem o preço de cada item refeito pelo banco com
+  `get_pet_service_price(serviço, pet)` (71: porte+pelagem > porte), por `apply_pet_prices`, **só quando há preço por
+  porte** (`source <> 'base'`; combo: só se algum serviço dele tiver). Sem preço por porte o item fica como está — nunca
+  volta ao preço atual do serviço (preserva ajuste manual e preço antigo); tabela vazia = nada muda. Trocar de um pet
+  com preço para um sem mantém o preço anterior. Gatilhos:
+  AFTER UPDATE OF `pet_id` em `bookings` e AFTER INSERT em `booking_items`; depois `recalc_booking`.
+  Vale para todo caminho (manual, sobreposto, recorrência, datas fixas, renovação, adicional, troca de serviço,
+  `set_package_pet`/`change_package_pet`). Combo: preço do combo × (soma dos preços do pet ÷ soma dos preços base),
+  dividido na proporção. Só pending/confirmed (concluído/cancelado não muda); sem pet nada muda. A **duração** por
+  porte (`service_pet_prices.duration_min`) não é aplicada.
 - **Renovação automática de pacote (72, Profissional+, opcional; pensado para pet shop):** opt-in em 2 níveis —
   `businesses.package_auto_renew` (Configurações, `save_package_settings`, desligado) e `auto_renew` no modelo
   (`set_template_auto_renew`, padrão da venda) e no pacote vendido (`set_package_auto_renew`; false = “Parar renovação”,

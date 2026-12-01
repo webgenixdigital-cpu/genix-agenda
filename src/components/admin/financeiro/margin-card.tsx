@@ -3,8 +3,9 @@
 // conclusão. Atendimento sem custo não entra (aviso com link). Lucro estimado: só com a
 // Calculadora de preço salva (Profissional e Equipe). Sem "use client": tela do servidor.
 import Link from "next/link";
-import { AlertTriangle, ChevronDown, Lock } from "lucide-react";
+import { AlertTriangle, ChevronDown, Lock, TrendingUp } from "lucide-react";
 import { Ajuda } from "@/components/ajuda";
+import { PanelCard } from "@/components/ui/panel-card";
 import { CATEGORY_LABEL, type CashCategory } from "@/lib/cash";
 import { brl } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -22,16 +23,12 @@ export function MarginCard({
   const e = data.estimate;
 
   return (
-    <section className="rounded-2xl border bg-card p-4 md:p-5" aria-labelledby="margem-titulo" data-testid="caixa-margem">
-      <h2 id="margem-titulo" className="flex items-center gap-1 font-sans text-base font-semibold">
-        Margem dos atendimentos <Ajuda id="margem-caixa" />
-      </h2>
-
+    <PanelCard title="Margem dos atendimentos" icon={TrendingUp} help="margem-caixa" titleId="margem-titulo" data-testid="caixa-margem">
       {empty ? (
-        <p className="mt-2 text-sm text-muted-foreground">Nenhum atendimento concluído no período.</p>
+        <p className="text-sm text-muted-foreground">Nenhum atendimento concluído no período.</p>
       ) : (
         <>
-          <dl className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
+          <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
             <div className="min-w-0 rounded-xl bg-muted/60 p-3">
               <dt className="text-muted-foreground">Receita dos atendimentos</dt>
               <dd className="mt-1 break-words font-heading text-xl" data-testid="margem-receita">{brl(data.revenue)}</dd>
@@ -121,7 +118,7 @@ export function MarginCard({
       )}
 
       {data.otherIncome > 0 && <OtherIncome total={data.otherIncome} byCategory={data.otherByCategory} />}
-    </section>
+    </PanelCard>
   );
 }
 
@@ -168,11 +165,8 @@ function OtherIncome({ total, byCategory }: { total: number; byCategory: Record<
 /** Falha ao calcular (erro no banco): aviso discreto no lugar do cartão; o código vai para o log do servidor. */
 export function MarginUnavailable() {
   return (
-    <section className="rounded-2xl border bg-card p-4 md:p-5" aria-labelledby="margem-titulo" data-testid="caixa-margem-erro">
-      <h2 id="margem-titulo" className="flex items-center gap-1 font-sans text-base font-semibold">
-        Margem dos atendimentos <Ajuda id="margem-caixa" />
-      </h2>
-      <p className="mt-2 text-sm text-muted-foreground">Não foi possível calcular a margem agora. Tente de novo em alguns minutos.</p>
-    </section>
+    <PanelCard title="Margem dos atendimentos" icon={TrendingUp} help="margem-caixa" titleId="margem-titulo" data-testid="caixa-margem-erro">
+      <p className="text-sm text-muted-foreground">Não foi possível calcular a margem agora. Tente de novo em alguns minutos.</p>
+    </PanelCard>
   );
 }

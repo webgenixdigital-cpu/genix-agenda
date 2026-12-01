@@ -13,6 +13,7 @@ import { savePricingSettings } from "@/app/admin/(painel)/financeiro/actions";
 import { saveServiceCost } from "@/app/admin/(painel)/servicos/actions";
 import { Ajuda } from "@/components/ajuda";
 import { Button } from "@/components/ui/button";
+import { PanelCard } from "@/components/ui/panel-card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -130,14 +131,20 @@ function Field({
 
 function Step({ n, title, help, children }: { n: number; title: string; help?: AjudaId; children: React.ReactNode }) {
   return (
-    <section className="space-y-4 rounded-2xl border bg-card p-4 md:p-5" aria-labelledby={`passo-${n}`}>
-      <h2 id={`passo-${n}`} className="flex items-center gap-2 font-sans text-base font-semibold">
-        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary text-sm text-primary-foreground">{n}</span>
-        {title}
-        {help && <Ajuda id={help} />}
-      </h2>
+    <PanelCard
+      titleId={`passo-${n}`}
+      help={help}
+      bodyClassName="space-y-4 p-4 md:p-5"
+      title={
+        <>
+          <span className="mr-2 inline-grid h-6 w-6 place-items-center rounded-full bg-band-foreground align-middle text-xs text-band" aria-hidden>{n}</span>
+          <span className="sr-only">Passo {n}: </span>
+          {title}
+        </>
+      }
+    >
       {children}
-    </section>
+    </PanelCard>
   );
 }
 

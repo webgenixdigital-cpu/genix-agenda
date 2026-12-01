@@ -1,6 +1,7 @@
 import { Ajuda } from "@/components/ajuda";
 import Link from "next/link";
-import { FileText, Settings } from "lucide-react";
+import { FileText, Gauge, Handshake, Settings } from "lucide-react";
+import { PanelCard } from "@/components/ui/panel-card";
 import { requireRoles } from "@/lib/admin";
 import { getPlanContext } from "@/lib/plan";
 import { todayISO } from "@/lib/dates";
@@ -86,17 +87,17 @@ export default async function FaturamentoPage() {
       <p className="-mt-3 text-xs text-muted-foreground" data-testid="base-usada">{baseLabel(usesPartner)}.</p>
 
       {/* Limite */}
-      <section className="space-y-4 rounded-2xl border bg-card p-5 md:p-6" data-testid="painel-limite">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-sans text-base font-semibold">
-            Limite {fiscal.regime ? `· ${REGIME_LABEL[fiscal.regime]}` : ""}
-          </h2>
-          {cap && (
-            <p className="text-sm text-muted-foreground">
-              {limit?.basis === "rbt12" ? "Receita dos últimos 12 meses (inclui o mês atual)" : `Receita do ano de ${year}`}
-            </p>
-          )}
-        </div>
+      <PanelCard
+        title={`Limite${fiscal.regime ? ` · ${REGIME_LABEL[fiscal.regime]}` : ""}`}
+        icon={Gauge}
+        bodyClassName="space-y-4 p-5 md:p-6"
+        data-testid="painel-limite"
+      >
+        {cap && (
+          <p className="text-sm text-muted-foreground">
+            {limit?.basis === "rbt12" ? "Receita dos últimos 12 meses (inclui o mês atual)" : `Receita do ano de ${year}`}
+          </p>
+        )}
 
         {!fiscal.regime ? (
           <p className="text-sm text-muted-foreground">Sem enquadramento definido.</p>
@@ -132,12 +133,16 @@ export default async function FaturamentoPage() {
             {subAlert && <AlertBox alert={subAlert} testId="alerta-sublimite" />}
           </>
         )}
-      </section>
+      </PanelCard>
 
       {/* Salão-parceiro */}
       {usesPartner && (
-        <section className="space-y-3 rounded-2xl border bg-card p-5 md:p-6" data-testid="painel-salao-parceiro">
-          <h2 className="font-sans text-base font-semibold">Salão-parceiro · ano de {year}</h2>
+        <PanelCard
+          title={`Salão-parceiro · ano de ${year}`}
+          icon={Handshake}
+          bodyClassName="space-y-3 p-5 md:p-6"
+          data-testid="painel-salao-parceiro"
+        >
           <dl className="grid gap-3 sm:grid-cols-3">
             <Line label="Receita total" value={ytd.income} />
             <Line label="Repasse aos parceiros" value={ytd.partner} />
@@ -147,7 +152,7 @@ export default async function FaturamentoPage() {
             Repasse pela comissão cadastrada de cada profissional parceiro (sessões de pacote: preço do pacote ÷ sessões × comissão).{" "}
             {NOTES.partner}
           </p>
-        </section>
+        </PanelCard>
       )}
 
       {/* Outras entradas */}

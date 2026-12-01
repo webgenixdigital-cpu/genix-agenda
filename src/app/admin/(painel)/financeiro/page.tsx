@@ -2,7 +2,7 @@ import { Ajuda } from "@/components/ajuda";
 import Link from "next/link";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { ArrowDownRight, ArrowUpRight, CalendarRange } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, BarChart3, CalendarRange, CreditCard, ListOrdered } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireRoles } from "@/lib/admin";
 import { allows, getPlanContext } from "@/lib/plan";
@@ -15,6 +15,7 @@ import { CATEGORY_LABEL, METHOD_LABEL, type CashMethod } from "@/lib/cash";
 import { entryPeople, loadCashEntries, loadCashMonthly, loadCashSummary } from "@/lib/cash-data";
 import { PAGE_SIZE, PRESETS, TIPOS, cashHref, customPeriodLabel, parseCashFilters, presetRange } from "@/lib/cash-period";
 import { Button } from "@/components/ui/button";
+import { PanelCard } from "@/components/ui/panel-card";
 import { RevenueChart } from "@/components/admin/financeiro/revenue-chart";
 import { CashEntryDialog } from "@/components/admin/financeiro/cash-entry-dialog";
 import { DeleteEntryButton } from "@/components/admin/financeiro/delete-entry-button";
@@ -149,18 +150,16 @@ export default async function FinanceiroPage({ searchParams }: Props) {
 
       <div className={cn("grid gap-6", chart && "lg:grid-cols-[1fr_320px]")}>
         {chart && (
-          <section className="rounded-2xl border bg-card p-5">
-            <h2 className="mb-4 font-sans text-base font-semibold">Últimos 6 meses</h2>
+          <PanelCard title="Últimos 6 meses" icon={BarChart3} bodyClassName="p-5">
             <RevenueChart data={chart} />
-          </section>
+          </PanelCard>
         )}
 
-        <section className="rounded-2xl border bg-card p-5">
-          <h2 className="font-sans text-base font-semibold">Por forma de pagamento</h2>
+        <PanelCard title="Por forma de pagamento" icon={CreditCard} bodyClassName="p-5">
           {methodRows.length === 0 ? (
-            <p className="mt-4 text-sm text-muted-foreground">Nenhum lançamento no período.</p>
+            <p className="text-sm text-muted-foreground">Nenhum lançamento no período.</p>
           ) : (
-            <ul className="mt-4 space-y-4" data-testid="caixa-por-forma">
+            <ul className="space-y-4" data-testid="caixa-por-forma">
               {methodRows.map((m) => {
                 const pct = summary.income > 0 ? Math.round((m.income / summary.income) * 100) : 0;
                 return (
@@ -183,14 +182,20 @@ export default async function FinanceiroPage({ searchParams }: Props) {
               })}
             </ul>
           )}
-        </section>
+        </PanelCard>
       </div>
 
       {/* Lançamentos */}
-      <section className="rounded-2xl border bg-card">
-        <h2 className="border-b p-5 font-sans text-base font-semibold">
-          Lançamentos do período <span className="font-normal text-muted-foreground">({summary.count})</span>
-        </h2>
+      <PanelCard
+        title={
+          <>
+            Lançamentos do período <span className="font-normal text-band-foreground/75">({summary.count})</span>
+          </>
+        }
+        icon={ListOrdered}
+        bodyClassName="p-0"
+        data-testid="caixa-lancamentos"
+      >
         {entries.length === 0 ? (
           <p className="p-8 text-center text-muted-foreground">Nenhum lançamento no período.</p>
         ) : (
@@ -242,7 +247,7 @@ export default async function FinanceiroPage({ searchParams }: Props) {
             </p>
           </div>
         )}
-      </section>
+      </PanelCard>
     </main>
   );
 }

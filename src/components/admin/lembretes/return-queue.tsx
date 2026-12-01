@@ -5,6 +5,7 @@ import { longDate, whatsappLink } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
 import { returnMessage } from "@/lib/messages";
 import { SendReturnButton, UndoReturnButton } from "@/components/admin/lembretes/return-actions";
+import { PanelCard } from "@/components/ui/panel-card";
 import { cn } from "@/lib/utils";
 import { vitrineUrl } from "@/lib/vitrine-url";
 
@@ -122,9 +123,8 @@ export async function ReturnQueue({ business }: { business: { id: string; name: 
       )}
 
       {contacted.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="font-sans text-sm font-semibold text-muted-foreground">Já chamados</h2>
-          <ul className="divide-y rounded-2xl border bg-card">
+        <PanelCard title="Já chamados" icon={CheckCircle2} bodyClassName="p-0" data-testid="lista-ja-chamados">
+          <ul className="divide-y">
             {contacted.map((i) => (
               <li key={`${i.booking_id}-${i.service_id}`} className="flex items-center gap-3 p-4">
                 <CheckCircle2 className="h-5 w-5 shrink-0 text-green-600" />
@@ -147,7 +147,7 @@ export async function ReturnQueue({ business }: { business: { id: string; name: 
               </li>
             ))}
           </ul>
-        </section>
+        </PanelCard>
       )}
     </>
   );

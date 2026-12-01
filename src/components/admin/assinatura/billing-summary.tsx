@@ -1,6 +1,7 @@
 import { AlertTriangle, ExternalLink, Users } from "lucide-react";
 import { brl } from "@/lib/format";
 import { Button } from "@/components/ui/button";
+import { PanelCard } from "@/components/ui/panel-card";
 
 export type BillingChange = {
   id: string;
@@ -63,9 +64,8 @@ export function BillingSummary({
   const differs = amount !== null && expected !== null && Math.round(amount * 100) !== Math.round(expected * 100);
 
   return (
-    <section className="space-y-4 rounded-2xl border bg-card p-5" data-testid="resumo-cobranca-equipe">
-      <div className="flex gap-3">
-        <Users className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+    <PanelCard title="Cobrança da equipe" icon={Users} bodyClassName="space-y-4 p-5" data-testid="resumo-cobranca-equipe">
+      <div>
         <div className="space-y-1 text-sm">
           <p className="font-semibold">
             Você paga por {professionals} {professionals === 1 ? "profissional" : "profissionais"} ({included} inclusos
@@ -132,6 +132,6 @@ export function BillingSummary({
           </ul>
         </details>
       )}
-    </section>
+    </PanelCard>
   );
 }

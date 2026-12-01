@@ -5,8 +5,8 @@
 import { useEffect, useState } from "react";
 import { Check, Copy, Gift } from "lucide-react";
 import { toast } from "sonner";
-import { Ajuda } from "@/components/ajuda";
 import { Button } from "@/components/ui/button";
+import { PanelCard } from "@/components/ui/panel-card";
 import { REFERRAL_TEXT } from "@/content/planos";
 import {
   referralLink,
@@ -61,19 +61,16 @@ export function ReferralCard({
   const share = `https://wa.me/?text=${encodeURIComponent(referralShareText(businessName, link))}`;
 
   return (
-    <section id="indicacao" className="scroll-mt-20 space-y-4 rounded-2xl border bg-card p-5" data-testid="card-indique-e-ganhe">
-      <div className="flex items-start gap-3">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#F2C078]/40 text-[#7a4520]">
-          <Gift className="h-5 w-5" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="flex items-center text-2xl">
-            Indique e ganhe
-            <Ajuda id="indicacao" className="-my-2 -ml-1" />
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">{REFERRAL_TEXT.rule} Sem limite de indicações.</p>
-        </div>
-      </div>
+    <PanelCard
+      id="indicacao"
+      title="Indique e ganhe"
+      icon={Gift}
+      help="indicacao"
+      className="scroll-mt-20"
+      bodyClassName="space-y-4 p-5"
+      data-testid="card-indique-e-ganhe"
+    >
+      <p className="text-sm text-muted-foreground">{REFERRAL_TEXT.rule} Sem limite de indicações.</p>
 
       <div className="space-y-2">
         <p className="break-all rounded-lg bg-secondary px-3 py-2 text-sm" data-testid="link-indicacao">
@@ -136,6 +133,6 @@ export function ReferralCard({
           </ul>
         )}
       </div>
-    </section>
+    </PanelCard>
   );
 }

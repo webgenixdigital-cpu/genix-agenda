@@ -8,11 +8,16 @@
 -- banco (vale para todo caminho que grava agendamento: manual, sobreposto,
 -- recorrência, datas fixas de pacote, renovação, vitrine, adicional, troca
 -- de serviço, troca do pet do pacote):
---   * serviço comum: get_pet_service_price(serviço, pet).price
---     (porte+pelagem > porte > preço do serviço);
---   * combo: o preço especial do combo × (soma dos preços do pet ÷ soma dos
---     preços base dos serviços), dividido na proporção dos preços do pet.
---     Sem preço por porte = exatamente o preço do combo, como sempre.
+--   * serviço comum: get_pet_service_price(serviço, pet).price, SÓ quando há
+--     preço por porte para o pet (source <> 'base': porte+pelagem > porte);
+--   * combo: SÓ se algum serviço dele tiver preço por porte para o pet:
+--     preço especial do combo × (soma dos preços do pet ÷ soma dos preços
+--     base dos serviços), dividido na proporção dos preços do pet.
+--   * sem preço por porte (source = 'base'): o item fica como está. Nunca
+--     volta ao preço ATUAL do serviço (preserva ajuste manual e agendamento
+--     antigo de serviço que mudou de preço). Tabela vazia = a 76 não muda nada.
+--     Efeito colateral: trocar de um pet COM preço por porte para um SEM
+--     mantém o preço do anterior (o item não guarda o preço original).
 -- Depois, recalc_booking refaz total e desconto.
 --
 -- Quando: AFTER UPDATE OF pet_id em bookings e AFTER INSERT em booking_items
@@ -50,16 +55,19 @@ begin
   select * into bk from bookings where id = p_booking;
   if not found or bk.pet_id is null or bk.status not in ('pending', 'confirmed') then return; end if;
 
-  -- serviços comuns (fora de combo)
+  -- serviços comuns (fora de combo): só quando há preço por porte (source <> 'base').
+  -- Sem preço por porte o item fica como está (nunca volta ao preço ATUAL do serviço:
+  -- preservaria ajuste manual e agendamento antigo de serviço que mudou de preço).
   with novo as (
-    select i.id, (select pp.price from get_pet_service_price(i.service_id, bk.pet_id) pp) as price
+    select i.id, pp.price, pp.source
       from booking_items i
+      cross join lateral get_pet_service_price(i.service_id, bk.pet_id) pp
      where i.booking_id = p_booking and i.combo_group is null and i.service_id is not null
   )
   update booking_items i
      set price = n.price
     from novo n
-   where i.id = n.id and n.price is not null and i.price is distinct from n.price;
+   where i.id = n.id and n.source <> 'base' and n.price is not null and i.price is distinct from n.price;
   if found then v_changed := true; end if;
 
   -- combos: preço do combo na proporção dos preços do pet
@@ -69,6 +77,15 @@ begin
      where i.booking_id = p_booking and i.combo_group is not null
      group by i.combo_group, i.combo_id
   loop
+    -- só refaz o combo se algum serviço dele tiver preço por porte para este pet
+    if not exists (
+      select 1 from booking_items i
+       cross join lateral get_pet_service_price(i.service_id, bk.pet_id) pp
+       where i.booking_id = p_booking and i.combo_group = g.combo_group and pp.source <> 'base'
+    ) then
+      continue;
+    end if;
+
     select coalesce(sum(s.price), 0),
            coalesce(sum((select pp.price from get_pet_service_price(i.service_id, bk.pet_id) pp)), 0),
            count(*)

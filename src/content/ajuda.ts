@@ -673,7 +673,7 @@ const AJUDA_TEXTOS = {
       "Não registre dados de saúde (doenças, remédios, alergias).",
       "Arquivar tira o pet da lista sem apagar o histórico. Excluir apaga de vez e só a matriz pode.",
       "Ao escolher o pet no agendamento, o preço de cada serviço segue o porte e a pelagem dele, se houver preço cadastrado para esse porte. Senão, vale o preço normal do serviço. Isso vale também para serviços extras, combos, repetições e pacotes.",
-      "Trocar o pet de um agendamento ainda não concluído refaz o preço. Atendimento concluído não muda.",
+      "Trocar o pet de um agendamento ainda não concluído aplica o preço do porte do pet novo, se houver. Sem preço para o porte dele, o valor fica como estava. Atendimento concluído não muda.",
     ],
   },
   "leva-e-traz": {

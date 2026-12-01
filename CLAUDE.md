@@ -217,6 +217,12 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   `package_visit_set_services` (matriz, recepção e o profissional da própria data). Se o item 0 for desmarcado, outro
   serviço marcado do mesmo pacote vira o principal (histórico `package_services`; a troca pelo Editar é a 57).
   `sell_package_fixed`/`preview_package_sale` (39/45) continuam no banco, sem uso na tela.
+- **Tela de preço por porte e pelagem (pet):** no cadastro do serviço (só no nicho pet), `PetPriceGrid`
+  (`components/admin/servicos/pet-price-grid.tsx`): grade porte × (Qualquer + 5 pelagens), célula vazia = preço normal.
+  Grava em `service_pet_prices` (71) pela `saveService` (`petPrices`, só a diferença; RLS: só a matriz). No Novo
+  agendamento, `petPricesFor(pet)` mostra o valor do pet **antes** de salvar (lista de serviços e linha “Valor para…”).
+  Conta pura em `lib/pet-price.ts`, espelho do `get_pet_service_price` e do combo da 76 (quem grava é o banco, 76).
+  Duração por porte: fora por enquanto. Ajuda `preco-pet`.
 - **Renovação automática de pacote (72, Profissional+, opcional; pensado para pet shop):** opt-in em 2 níveis —
   `businesses.package_auto_renew` (Configurações, `save_package_settings`, desligado) e `auto_renew` no modelo
   (`set_template_auto_renew`, padrão da venda) e no pacote vendido (`set_package_auto_renew`; false = “Parar renovação”,

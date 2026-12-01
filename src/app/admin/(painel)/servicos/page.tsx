@@ -6,6 +6,8 @@ import { ServicesManager } from "@/components/admin/servicos/services-manager";
 import { PackageTemplates } from "@/components/admin/servicos/package-templates";
 import { CombosManager, type ComboRow } from "@/components/admin/servicos/combos-manager";
 import { LockedFeatureCard } from "@/components/admin/locked-feature";
+import { PET_NICHE_ID } from "@/lib/pets";
+import type { PetPriceCell } from "@/lib/pet-price";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +15,8 @@ export default async function ServicosPage() {
   const { business } = await requireRoles(["owner", "viewer"]);
   const supabase = createClient();
 
-  const [{ data }, { data: templates }, { data: comboItems }, plan, { data: costRows }] = await Promise.all([
+  const isPet = business.subcategory === PET_NICHE_ID;
+  const [{ data }, { data: templates }, { data: comboItems }, plan, { data: costRows }, { data: petRows }] = await Promise.all([
     supabase
       .from("services")
       .select("id, kind, name, description, category, price, duration_min, return_after_days, active, bookable_online, show_in_catalog, sort_order")
@@ -30,14 +33,28 @@ export default async function ServicosPage() {
     getPlanContext(business.id),
     // 69: custo direto (só a matriz e a demo leem; antes da migration, vem vazio)
     supabase.from("service_costs").select("service_id, cost_material, cost_other, cost_override").eq("business_id", business.id),
+    // pet: preços por porte × pelagem (71)
+    isPet
+      ? supabase.from("service_pet_prices").select("service_id, size, coat_key, price").eq("business_id", business.id)
+      : Promise.resolve({ data: [] as { service_id: string; size: string; coat_key: string | null; price: number }[] }),
   ]);
+  const petById = new Map<string, PetPriceCell[]>();
+  for (const r of (petRows ?? []) as { service_id: string; size: string; coat_key: string | null; price: number | string }[]) {
+    petById.set(r.service_id, [
+      ...(petById.get(r.service_id) ?? []),
+      { size: r.size as PetPriceCell["size"], coat_key: r.coat_key as PetPriceCell["coat_key"], price: Number(r.price) },
+    ]);
+  }
   const costAllowed = allows(plan, "basico");
   type CostRow = { service_id: string; cost_material: number | null; cost_other: number | null; cost_override: number | null };
   const costById = new Map(((costRows ?? []) as CostRow[]).map((c) => [c.service_id, c]));
   const n = (v: number | string | null | undefined) => (v == null ? null : Number(v));
   const all = (data ?? []).map((s) => {
     const c = costById.get(s.id);
-    return { ...s, price: Number(s.price), cost_material: n(c?.cost_material), cost_other: n(c?.cost_other), cost_override: n(c?.cost_override) };
+    return {
+      ...s, price: Number(s.price), cost_material: n(c?.cost_material), cost_other: n(c?.cost_other), cost_override: n(c?.cost_override),
+      ...(isPet ? { pet_prices: petById.get(s.id) ?? [] } : {}),
+    };
   });
   const directCost = (s: { cost_material: number | null; cost_other: number | null }) =>
     s.cost_material == null && s.cost_other == null ? null : (s.cost_material ?? 0) + (s.cost_other ?? 0);

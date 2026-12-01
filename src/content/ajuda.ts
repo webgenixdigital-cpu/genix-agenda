@@ -413,8 +413,9 @@ const AJUDA_TEXTOS = {
     serve: "Marca num horário fora da lista, por exemplo antes de abrir ou depois de fechar.",
     passos: ["Marque “Encaixe”.", "Escolha o horário.", "Escolha um profissional livre e salve."],
     atencao: [
-      "O encaixe ignora o horário de funcionamento, mas não passa por cima de bloqueios nem de outro atendimento.",
-      "Para marcar por cima de outro atendimento (enquanto o produto age), use o “Encaixe sobreposto”.",
+      "O encaixe ignora o horário de funcionamento, mas não passa por cima de bloqueios.",
+      "No encaixe aparecem também os profissionais ocupados. Se escolher um deles, ao salvar o sistema pergunta se quer agendar por cima do outro atendimento.",
+      "Também dá para marcar por cima de propósito, pelo “Encaixe sobreposto”.",
       "No Remarcar, só a matriz e a recepção podem usar.",
       `${planNote("encaixe")} No Grátis e no Básico, escolha um dos horários livres da lista.`,
     ],
@@ -435,7 +436,25 @@ const AJUDA_TEXTOS = {
       "Bloqueios continuam valendo, e a vitrine continua vendo esse horário como ocupado.",
       "A matriz e a recepção usam em qualquer agenda; o profissional, só na própria.",
       "Na agenda ele aparece com o selo “Encaixe”, ao lado do outro atendimento. Para mudar o horário, use o Remarcar.",
+      "Se o horário escolhido já estiver ocupado, o sistema pergunta se quer agendar por cima. Isso vale também para a repetição e para as datas fixas de pacote.",
       planNote("encaixe"),
+    ],
+  },
+  "sobreposto-confirmar": {
+    titulo: "Horário ocupado",
+    serve:
+      "Aparece quando o horário escolhido bate com outro atendimento do mesmo profissional. Você decide se agenda por cima (encaixe sobreposto) ou volta e escolhe outro horário.",
+    passos: [
+      "Confira quem fica embaixo: o nome do cliente e o horário dele.",
+      "Toque em “Agendar sobreposto” para salvar por cima, ou em “Cancelar” para voltar.",
+      "Na repetição e nas datas fixas de pacote, a lista mostra todas as datas que batem; uma confirmação vale para todas.",
+    ],
+    atencao: [
+      "Use só quando der para atender os dois clientes ao mesmo tempo.",
+      "Só cabe um encaixe sobreposto por vez no mesmo trecho. Se já tiver um, a data é pulada.",
+      "O profissional só agenda por cima na própria agenda; a matriz e a recepção, em qualquer uma.",
+      "A vitrine nunca agenda por cima: o cliente só vê horários livres.",
+      `${planNote("encaixe")} No Grátis e no Básico, o horário ocupado continua recusado.`,
     ],
   },
   remarcar: {

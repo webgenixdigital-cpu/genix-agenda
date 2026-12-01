@@ -4,7 +4,8 @@ import { Ajuda } from "@/components/ajuda";
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { useNicheFlags } from "@/components/admin/niche-flags";
-import { AlertTriangle, CalendarDays, Check, Loader2, Lock, Package, PawPrint, Pencil, Plus, RefreshCw, Trash2, Wallet } from "lucide-react";
+import { AlertTriangle, CalendarDays, Check, Layers2, Loader2, Lock, Package, PawPrint, Pencil, Plus, RefreshCw, Trash2, Wallet } from "lucide-react";
+import { OverlapConfirmDialog, type OverlapDate } from "@/components/admin/agenda/overlap-confirm-dialog";
 import { toast } from "sonner";
 import {
   cancelPackage,
@@ -596,6 +597,8 @@ export function SellPackageDialog({
   // conferência do banco (horário, validade); null = precisa conferir de novo
   const [checks, setChecks] = useState<VisitCheck[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // 75: datas ocupadas que dá para sobrepor → 1 confirmação para todas
+  const [ovConfirm, setOvConfirm] = useState<OverlapDate[] | null>(null);
   const [nextKey, setNextKey] = useState(1);
   const t = templates.find((x) => x.id === templateId);
   const total = t?.services.reduce((s, i) => s + i.sessions, 0) ?? 0;
@@ -763,11 +766,25 @@ export function SellPackageDialog({
     setError(msg);
     if (msg || !t) return;
     if (mode === "fixed" && (!visits || !checks)) return setError("Confira as datas antes de vender.");
+    if (mode === "fixed" && visits && checks) {
+      // 75: datas ocupadas que dá para sobrepor (com serviço marcado)
+      const ov = checks.filter((c) => c.issue === "OCUPADO" && c.overlaps && visits[c.idx]?.service_ids.length);
+      if (ov.length > 0) {
+        setOvConfirm(ov.map((c) => ({ date: visits[c.idx].date, overlaps: c.overlaps! })));
+        return;
+      }
+    }
+    sell();
+  }
+
+  function sell(overlayDates?: string[]) {
+    if (!t) return;
     const m = t.price > 0 ? (method as CashMethod | "pendente") : null;
     const renew = renewEnabled && autoRenew;
     start(async () => {
       if (mode === "fixed" && visits) {
-        const r = await sellPackageVisits(customerId, t.id, m, toVisits(visits), toRules(), petMode ? petId : null, renew);
+        const r = await sellPackageVisits(customerId, t.id, m, toVisits(visits), toRules(), petMode ? petId : null, renew, overlayDates);
+        setOvConfirm(null);
         if (!r) return; // demonstração: o servidor redirecionou
         if (!r.ok) return setError(r.error);
         const made = `${r.created} ${r.created === 1 ? "visita agendada" : "visitas agendadas"}`;
@@ -791,9 +808,18 @@ export function SellPackageDialog({
   const issueOf = (i: number) => checks?.find((c) => c.idx === i)?.issue ?? null;
   const withServices = visits?.filter((v) => v.service_ids.length > 0).length ?? 0;
   const okCount = checks?.filter((c) => !c.issue).length ?? 0;
-  const issueCount = checks?.filter((c) => c.issue).length ?? 0;
+  const overlapOf = (i: number) => checks?.find((c) => c.idx === i)?.overlaps ?? null;
+  const issueCount = checks?.filter((c) => c.issue && !c.overlaps).length ?? 0;
 
   return (
+    <>
+    <OverlapConfirmDialog
+      open={!!ovConfirm}
+      onOpenChange={(o) => !o && setOvConfirm(null)}
+      items={ovConfirm ?? []}
+      pending={pending}
+      onConfirm={() => sell(Array.from(new Set((ovConfirm ?? []).map((d) => d.date))))}
+    />
     <Dialog
       open={open}
       onOpenChange={(o) => {
@@ -1207,7 +1233,15 @@ export function SellPackageDialog({
                           {v.service_ids.length === 0 && !late && (
                             <p className="text-xs text-muted-foreground">Sem serviço marcado: esta data não será criada.</p>
                           )}
-                          {issue && v.service_ids.length > 0 && (
+                          {issue && v.service_ids.length > 0 && overlapOf(i) ? (
+                            // 75: ocupada, mas dá para agendar por cima (confirmação na venda)
+                            <p className="flex items-start gap-1.5 text-xs text-amber-800" data-testid={`sobrepoe-pacote-${i}`}>
+                              <Layers2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                              <span>
+                                Sobrepõe {overlapOf(i)!.map((o) => `${o.customer} (${o.start}–${o.end})`).join(", ")}. Ao vender, o sistema pergunta se agenda por cima.
+                              </span>
+                            </p>
+                          ) : issue && v.service_ids.length > 0 && (
                             <p className="text-xs text-amber-800">
                               {SKIP_REASON[issue] ?? issue} — toque no lápis para trocar só esta data. Se ficar assim, ela é pulada.
                             </p>
@@ -1296,5 +1330,6 @@ export function SellPackageDialog({
         </div>
       </DialogContent>
     </Dialog>
+    </>
   );
 }

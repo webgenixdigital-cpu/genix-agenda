@@ -19,6 +19,8 @@ const buttonVariants = cva(
           "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
+        // ação dentro da faixa escura do PanelCard
+        band: "border border-band-foreground/60 bg-transparent text-band-foreground hover:bg-band-foreground/10 focus-visible:ring-2 focus-visible:ring-[#F2C078]",
       },
       size: {
         default: "h-9 px-4 py-2 max-md:min-h-11",

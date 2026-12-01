@@ -16,6 +16,7 @@ import { StatusBadge } from "@/components/admin/status-badge";
 import { SendReminderButton, UndoReminderButton } from "@/components/admin/lembretes/reminder-actions";
 import { ReturnQueue } from "@/components/admin/lembretes/return-queue";
 import type { BookingStatus } from "@/lib/types";
+import { PanelCard } from "@/components/ui/panel-card";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -213,9 +214,8 @@ export default async function LembretesPage({ searchParams }: Props) {
 
       {/* Já lembrados */}
       {sent.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="font-sans text-sm font-semibold text-muted-foreground">Já lembrados</h2>
-          <ul className="divide-y rounded-2xl border bg-card">
+        <PanelCard title="Já lembrados" icon={CheckCircle2} bodyClassName="p-0" data-testid="lista-ja-lembrados">
+          <ul className="divide-y">
             {sent.map((b) => {
               const auto = lastSend.get(b.id);
               const isAuto = auto?.status === "sent" && !!auto.sent_at;
@@ -240,7 +240,7 @@ export default async function LembretesPage({ searchParams }: Props) {
               );
             })}
           </ul>
-        </section>
+        </PanelCard>
       )}
       </>
       )}

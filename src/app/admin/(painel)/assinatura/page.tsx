@@ -1,5 +1,5 @@
 import { Ajuda } from "@/components/ajuda";
-import { Check, Clock, ExternalLink, Sparkles, XCircle } from "lucide-react";
+import { Check, Clock, CreditCard, ExternalLink, Sparkles, XCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireRoles } from "@/lib/admin";
 import { getPlanContext, PLAN_NAMES, recommendedKind } from "@/lib/plan";
@@ -12,6 +12,7 @@ import { offerEndLabel, offerOpen } from "@/lib/plans-public";
 import { FREE_MONTHS, LAUNCH_TEXT, PLAN_PROMISE } from "@/content/planos";
 import { PlansComparison } from "@/components/plans-comparison";
 import { Button } from "@/components/ui/button";
+import { PanelCard } from "@/components/ui/panel-card";
 import { SubscribeForm, type Discounts, type Quotes } from "@/components/admin/assinatura/subscribe-form";
 import { CancelSubscriptionButton } from "@/components/admin/assinatura/cancel-button";
 import { CancelPlanChangeButton, ChangePlanButton } from "@/components/admin/assinatura/change-plan";
@@ -246,11 +247,8 @@ export default async function AssinaturaPage() {
         </p>
       )}
 
-      <section className="flex gap-4 rounded-2xl border bg-card p-5" data-testid="status-assinatura">
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-secondary text-primary">
-          <StatusIcon className="h-6 w-6" />
-        </span>
-        <div className="min-w-0 flex-1">
+      <PanelCard title="Seu plano" icon={StatusIcon} bodyClassName="p-5" data-testid="status-assinatura">
+        <div className="min-w-0">
           <p className="font-heading text-2xl">{statusTitle}</p>
           <p className="mt-1 text-muted-foreground">{statusText}</p>
           {!plan.internal && (
@@ -267,7 +265,7 @@ export default async function AssinaturaPage() {
             </dl>
           )}
         </div>
-      </section>
+      </PanelCard>
 
       {role !== "owner" && !plan.internal && (
         <p className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
@@ -325,7 +323,7 @@ export default async function AssinaturaPage() {
 
       {/* Assinatura ativa: forma de pagamento, troca de plano e cancelamento */}
       {isActive && role === "owner" && (
-        <section className="space-y-4 rounded-2xl border bg-card p-5" data-testid="assinatura-ativa">
+        <PanelCard title="Sua assinatura" icon={CreditCard} bodyClassName="space-y-4 p-5" data-testid="assinatura-ativa">
           <p className="text-sm text-muted-foreground">
             Forma de pagamento: <strong className="text-foreground">{METHOD_LABEL[sub?.billing_type ?? ""] ?? "—"}</strong>
           </p>
@@ -392,23 +390,21 @@ export default async function AssinaturaPage() {
               confirmText="Cancelar a renovação? Você continua no plano atual até o fim do período já pago."
             />
           </div>
-        </section>
+        </PanelCard>
       )}
 
       {/* Assinar */}
       {!plan.internal && !isActive && !hasPending && !isCanceledWithAccess && role === "owner" && (
-        <section className="space-y-5 rounded-2xl border bg-card p-5 md:p-6">
-          <div>
-            <h2 className="text-2xl">
-              Escolha seu plano
-              {discounts && PAID_KINDS.some((k) => discounts[k].mensal || discounts[k].anual) && (
-                <Ajuda id="preco-lancamento" className="-ml-1" />
-              )}
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Você tem {activePros} {activePros === 1 ? "profissional ativo" : "profissionais ativos"}. Anual = 2 meses grátis.
-            </p>
-          </div>
+        <PanelCard
+          title="Escolha seu plano"
+          icon={Sparkles}
+          help={discounts && PAID_KINDS.some((k) => discounts[k].mensal || discounts[k].anual) ? "preco-lancamento" : undefined}
+          bodyClassName="space-y-5 p-5 md:p-6"
+          data-testid="escolha-plano"
+        >
+          <p className="text-sm text-muted-foreground">
+            Você tem {activePros} {activePros === 1 ? "profissional ativo" : "profissionais ativos"}. Anual = 2 meses grátis.
+          </p>
 
           {/* Cupom de lançamento (53): automático; o preço com desconto já vem nos valores abaixo */}
           {/* Indicação (56): card "Indique e ganhe" mais abaixo, para todos os estados */}
@@ -425,7 +421,7 @@ export default async function AssinaturaPage() {
           ) : (
             <p className="text-sm text-muted-foreground">Os planos ainda não estão disponíveis para assinatura. Tente de novo em instantes.</p>
           )}
-        </section>
+        </PanelCard>
       )}
 
       {/* Indique e ganhe (56): só a matriz */}

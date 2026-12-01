@@ -35,6 +35,8 @@ const config: Config = {
         },
         // cores fixas do Genix Agenda
         whatsapp: { DEFAULT: "#15803D", hover: "#166534" },
+        // faixa de título dos cards do painel (PanelCard): fundo escuro + texto creme (≈ 16:1)
+        band: { DEFAULT: "#1C1917", foreground: "#FAF7F2" },
         status: {
           pending: "#D97706",
           confirmed: "#2563EB",

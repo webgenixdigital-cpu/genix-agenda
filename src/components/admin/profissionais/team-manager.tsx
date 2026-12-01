@@ -9,6 +9,7 @@ import { ProfessionalDialog, type EditablePro } from "@/components/admin/profiss
 import { ProAccess, type AccessInfo } from "@/components/admin/profissionais/team-access";
 import { confirmTeamBilling } from "@/components/admin/profissionais/billing-confirm";
 import { Button } from "@/components/ui/button";
+import { PanelCard } from "@/components/ui/panel-card";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 
@@ -99,7 +100,30 @@ export function TeamManager({
 
       <ul className="grid gap-4 md:grid-cols-2">
         {team.map((p) => (
-          <li key={p.id} className={cn("flex flex-col rounded-2xl border bg-card p-5", !p.active && "bg-stone-50")} data-testid={`profissional-${p.id}`}>
+          <PanelCard
+            key={p.id}
+            as="li"
+            headingLevel={3}
+            title={p.active ? p.name : `${p.name} (inativo)`}
+            className={cn("flex flex-col", !p.active && "bg-stone-50")}
+            bodyClassName="flex flex-1 flex-col p-5"
+            data-testid={`profissional-${p.id}`}
+            actions={
+              <Button
+                variant="band"
+                size="sm"
+                className="w-9 border-0 px-0"
+                aria-label={`Editar ${p.name}`}
+                onClick={() => {
+                  setEditing(p);
+                  setDialogOpen(true);
+                }}
+                data-testid={`btn-editar-profissional-${p.id}`}
+              >
+                <Pencil />
+              </Button>
+            }
+          >
             <div className="flex items-start gap-4">
               <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-full bg-secondary font-heading text-xl text-primary">
                 {p.photo_url ? (
@@ -110,7 +134,6 @@ export function TeamManager({
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <p className={cn("font-semibold", !p.active && "text-muted-foreground")}>{p.name}</p>
                 {p.role && <p className="text-sm text-primary">{p.role}</p>}
                 {p.commission_pct > 0 && (
                   <p className="text-xs text-muted-foreground">Comissão de {String(p.commission_pct).replace(".", ",")}%</p>
@@ -121,19 +144,6 @@ export function TeamManager({
                   </span>
                 )}
               </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-11 w-11"
-                aria-label={`Editar ${p.name}`}
-                onClick={() => {
-                  setEditing(p);
-                  setDialogOpen(true);
-                }}
-                data-testid={`btn-editar-profissional-${p.id}`}
-              >
-                <Pencil className="h-4 w-4" />
-              </Button>
             </div>
 
             <p className="mt-3 text-sm text-muted-foreground">
@@ -168,7 +178,7 @@ export function TeamManager({
                 <Trash2 className="mr-1.5 h-4 w-4" /> Excluir
               </Button>
             </div>
-          </li>
+          </PanelCard>
         ))}
       </ul>
 

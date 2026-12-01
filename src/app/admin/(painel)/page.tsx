@@ -6,6 +6,7 @@ import {
   BadgeCheck,
   Cake,
   CalendarCheck,
+  CalendarDays,
   CalendarOff,
   HandCoins,
   ListChecks,
@@ -27,6 +28,7 @@ import { ConfirmIntroCard } from "@/components/admin/confirm-intro-card";
 import { HomeTile, type HomeTileTone } from "@/components/admin/inicio/home-tile";
 import { ReferralHomeCard } from "@/components/admin/inicio/referral-home-card";
 import { Button } from "@/components/ui/button";
+import { PanelCard } from "@/components/ui/panel-card";
 import type { AdminContext } from "@/lib/admin";
 import type { BookingStatus } from "@/lib/types";
 import type { LucideIcon } from "lucide-react";
@@ -394,13 +396,19 @@ export default async function Dashboard({ searchParams }: Props) {
       {/* grid-cols-1 = minmax(0, 1fr): no celular a coluna não cresce com nome/serviço comprido (rolagem lateral) */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_300px]">
         {/* Agenda de hoje */}
-        <section className="rounded-2xl border bg-card">
-          <div className="flex items-center justify-between border-b p-5">
-            <h2 className="font-sans text-base font-semibold">Agenda de hoje</h2>
-            <Button asChild variant="outline" size="sm">
-              <Link href="/admin/agenda">Abrir agenda</Link>
+        <PanelCard
+          title="Agenda de hoje"
+          icon={CalendarDays}
+          bodyClassName="p-0"
+          data-testid="card-agenda-hoje"
+          actions={
+            <Button asChild variant="band" size="sm">
+              <Link href="/admin/agenda" data-testid="btn-abrir-agenda">
+                Abrir agenda
+              </Link>
             </Button>
-          </div>
+          }
+        >
 
           {d.bookings.length === 0 ? (
             <p className="p-8 text-center text-muted-foreground">
@@ -426,7 +434,7 @@ export default async function Dashboard({ searchParams }: Props) {
               ))}
             </ul>
           )}
-        </section>
+        </PanelCard>
 
         <VitrineLinkCard slug={business.slug} cardOnly={!allows(plan, "profissional")} />
       </div>

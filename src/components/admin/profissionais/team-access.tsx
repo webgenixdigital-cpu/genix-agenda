@@ -3,10 +3,11 @@
 import { Ajuda } from "@/components/ajuda";
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { KeyRound, Loader2, Lock, Mail, Plus, UserCheck, UserX } from "lucide-react";
+import { ConciergeBell, KeyRound, Loader2, Lock, Mail, Plus, UserCheck, UserX } from "lucide-react";
 import { toast } from "sonner";
 import { inviteMember, removeAccess, resendAccess } from "@/app/admin/(painel)/profissionais/access-actions";
 import { Button } from "@/components/ui/button";
+import { PanelCard } from "@/components/ui/panel-card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -245,10 +246,9 @@ export function ReceptionSection({ members, canInvite }: { members: AccessInfo[]
       ) : (
         <ul className="grid gap-3 md:grid-cols-2">
           {members.map((m) => (
-            <li key={m.userId} className="rounded-2xl border bg-card p-4">
-              <p className="mb-2 font-semibold">{m.name}</p>
+            <PanelCard key={m.userId} as="li" headingLevel={3} title={m.name} icon={ConciergeBell} bodyClassName="p-4">
               <AccessStatus info={m} />
-            </li>
+            </PanelCard>
           ))}
         </ul>
       )}

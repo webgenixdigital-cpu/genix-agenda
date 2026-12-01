@@ -6,6 +6,13 @@ import {
   type AccountantReport as Report, type FiscalProfile,
 } from "@/lib/faturamento";
 import { ReportNotes } from "@/components/admin/financeiro/billing-notes";
+import { PanelCard } from "@/components/ui/panel-card";
+import { FileText } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+// na impressão o card some (sem borda, raio nem recuo); a faixa vira título simples
+const PRINT_CARD = "print:overflow-visible print:rounded-none print:border-0";
+const PRINT_BODY = "p-5 print:p-0 print:pt-2";
 
 type Props = { businessName: string; fiscal: FiscalProfile; report: Report; generatedAt: string };
 
@@ -21,9 +28,13 @@ export function AccountantReport({ businessName, fiscal, report, generatedAt }: 
   return (
     <article className="space-y-6 text-sm" data-testid="relatorio-contador">
       {/* Dados do espaço */}
-      <section className="rounded-2xl border bg-card p-5 print:rounded-none print:border-0 print:p-0">
-        <h2 className="text-2xl">Relatório para o contador</h2>
-        <dl className="mt-3 grid gap-x-6 gap-y-1 sm:grid-cols-2">
+      <PanelCard
+        title="Relatório para o contador"
+        icon={FileText}
+        className={PRINT_CARD}
+        bodyClassName={PRINT_BODY}
+      >
+        <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
           <Info label="Espaço" value={businessName} />
           <Info label="CNPJ" value={formatCnpj(fiscal.cnpj) || "Não informado"} />
           <Info label="Enquadramento" value={fiscal.regime ? REGIME_LABEL[fiscal.regime] : "Não definido"} />
@@ -33,7 +44,7 @@ export function AccountantReport({ businessName, fiscal, report, generatedAt }: 
         </dl>
         <ReportNotes className="mt-4 print:bg-transparent print:p-0" />
         <p className="mt-2 text-xs text-muted-foreground">{baseLabel(usesPartner)}.</p>
-      </section>
+      </PanelCard>
 
       {/* Receitas por mês */}
       <Block title="Receitas por mês">
@@ -204,10 +215,9 @@ function Info({ label, value }: { label: string; value: string }) {
 
 function Block({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border bg-card p-5 print:break-inside-avoid print:rounded-none print:border-0 print:p-0">
-      <h3 className="mb-3 font-sans text-base font-semibold">{title}</h3>
+    <PanelCard title={title} headingLevel={3} className={cn(PRINT_CARD, "print:break-inside-avoid")} bodyClassName={PRINT_BODY}>
       {children}
-    </section>
+    </PanelCard>
   );
 }
 

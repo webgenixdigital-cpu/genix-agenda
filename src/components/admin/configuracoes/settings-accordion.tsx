@@ -77,27 +77,28 @@ export function SettingsAccordion({ sections }: { sections: SettingsSection[] })
         const isOpen = open === s.id;
         const panelId = `secao-${s.id}-conteudo`;
         return (
-          <section key={s.id} id={s.id} className="scroll-mt-4 rounded-2xl border bg-card">
+          // mesma faixa do PanelCard; aqui a faixa é o próprio botão de abrir/fechar
+          <section key={s.id} id={s.id} className="scroll-mt-4 overflow-hidden rounded-2xl border bg-card">
             <h2 className="font-sans text-base">
               <button
                 type="button"
-                className="flex min-h-11 w-full items-center gap-3 rounded-2xl px-4 py-3 text-left md:px-6 md:py-4"
+                className="flex min-h-11 w-full items-center gap-3 bg-band py-2 pl-4 pr-3 text-left text-band-foreground transition-colors hover:bg-band/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#F2C078] md:pl-5"
                 aria-expanded={isOpen}
                 aria-controls={panelId}
                 onClick={() => toggle(s.id)}
                 data-testid={`secao-config-${s.id}`}
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block font-heading text-lg md:text-xl">{s.title}</span>
-                  <span className="block break-words text-sm text-muted-foreground">{s.summary}</span>
+                  <span className="line-clamp-2 break-words text-[15px] font-semibold leading-tight">{s.title}</span>
+                  <span className="mt-0.5 block break-words text-xs text-band-foreground/75">{s.summary}</span>
                 </span>
                 <ChevronDown
-                  className={cn("h-5 w-5 shrink-0 text-muted-foreground transition-transform", isOpen && "rotate-180")}
+                  className={cn("h-5 w-5 shrink-0 text-band-foreground transition-transform", isOpen && "rotate-180")}
                   aria-hidden
                 />
               </button>
             </h2>
-            <div id={panelId} role="region" aria-label={s.title} hidden={!isOpen} className="border-t px-4 pb-5 pt-4 md:px-6 md:pb-6">
+            <div id={panelId} role="region" aria-label={s.title} hidden={!isOpen} className="px-4 pb-5 pt-4 md:px-5 md:pb-6">
               <div className="mb-5 flex items-start gap-1">
                 <p className="min-w-0 flex-1 text-sm text-muted-foreground">{s.description}</p>
                 {s.help && <Ajuda id={s.help} />}

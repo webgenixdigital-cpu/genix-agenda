@@ -1,12 +1,12 @@
 "use client";
 
-import { Ajuda } from "@/components/ajuda";
 import { useState, useTransition } from "react";
-import { AlertTriangle, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, Layers, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { deleteService, saveCombo, toggleService } from "@/app/admin/(painel)/servicos/actions";
 import { CostSection, costInput, parseCost } from "@/components/admin/servicos/cost-section";
 import { Button } from "@/components/ui/button";
+import { PanelCard } from "@/components/ui/panel-card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -86,14 +86,16 @@ export function CombosManager({
   }
 
   return (
-    <section className="space-y-4" aria-labelledby="combos">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 id="combos" className="text-2xl">Combos <Ajuda id="combos" className="-ml-2" /></h2>
-          <p className="text-sm text-muted-foreground">Serviços juntos com preço especial, agendados como um só.</p>
-        </div>
+    <PanelCard
+      title="Combos"
+      icon={Layers}
+      help="combos"
+      titleId="combos"
+      bodyClassName="p-0"
+      actions={
         <Button
-          className="h-11"
+          variant="band"
+          size="sm"
           disabled={services.filter((s) => s.active).length < 2}
           onClick={() => {
             setEditing(null);
@@ -101,16 +103,18 @@ export function CombosManager({
           }}
           data-testid="btn-novo-combo"
         >
-          <Plus className="mr-1.5 h-4 w-4" /> Novo combo
+          <Plus /> Novo combo
         </Button>
-      </div>
+      }
+    >
+      <p className="border-b px-4 py-3 text-sm text-muted-foreground md:px-5">Serviços juntos com preço especial, agendados como um só.</p>
 
       {combos.length === 0 ? (
-        <p className="rounded-2xl border border-dashed bg-white p-6 text-center text-sm text-muted-foreground">
+        <p className="p-6 text-center text-sm text-muted-foreground">
           Nenhum combo ainda. Exemplo: “Corte + Barba” por um preço menor que os dois separados.
         </p>
       ) : (
-        <ul className="divide-y rounded-2xl border bg-card">
+        <ul className="divide-y">
           {combos.map((c) => {
             const { list, normal, warnings } = comboState(c, services);
             const saving = normal - c.price;
@@ -181,7 +185,7 @@ export function CombosManager({
       )}
 
       <ComboDialog open={open} onOpenChange={setOpen} combo={editing} services={services} costAllowed={costAllowed} />
-    </section>
+    </PanelCard>
   );
 }
 

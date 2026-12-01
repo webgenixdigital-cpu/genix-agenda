@@ -29,6 +29,7 @@ import { FREQUENCY_LABEL, SKIP_REASON } from "@/lib/series";
 import { cn } from "@/lib/utils";
 import type { SaleProfessional, SaleTemplate } from "@/lib/package-sale";
 import { PaymentPendingBadge } from "@/components/admin/payment-pending-badge";
+import { PanelCard } from "@/components/ui/panel-card";
 import { RegisterPaymentDialog, type PaymentTarget } from "@/components/admin/register-payment-dialog";
 import { EditPackageDialog } from "@/components/admin/clientes/edit-package-dialog";
 
@@ -218,13 +219,19 @@ export function PackagesCard({
           {packages.map((p) => {
             const st = STATUS[p.effective_status];
             return (
-              <li key={p.id} className="rounded-2xl border bg-card p-4" data-testid={`pacote-${p.id}`}>
+              <PanelCard
+                key={p.id}
+                as="li"
+                headingLevel={3}
+                title={p.name}
+                icon={Package}
+                bodyClassName="p-4"
+                data-testid={`pacote-${p.id}`}
+              >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex min-w-0 gap-3">
-                    <Package className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-semibold">{p.name}</p>
                         {p.pet_name && (
                           <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-xs font-medium" data-testid={`pet-pacote-${p.id}`}>
                             <PawPrint className="h-3 w-3" aria-hidden /> {p.pet_name}
@@ -436,7 +443,7 @@ export function PackagesCard({
                     </Button>
                   </div>
                 )}
-              </li>
+              </PanelCard>
             );
           })}
         </ul>

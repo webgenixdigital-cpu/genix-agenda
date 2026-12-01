@@ -2,12 +2,13 @@ import { Ajuda } from "@/components/ajuda";
 import Link from "next/link";
 import { addMonths, endOfMonth, format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { ChevronLeft, ChevronRight, Info } from "lucide-react";
+import { CalendarCheck, ChevronLeft, ChevronRight, Info, Scissors } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireRoles } from "@/lib/admin";
 import { todayISO } from "@/lib/dates";
 import { brl, duration } from "@/lib/format";
 import { Button } from "@/components/ui/button";
+import { PanelCard } from "@/components/ui/panel-card";
 
 export const dynamic = "force-dynamic";
 
@@ -94,8 +95,7 @@ export default async function GanhosPage({ searchParams }: Props) {
         com o responsável pelo espaço.
       </p>
 
-      <section className="rounded-2xl border bg-card">
-        <h2 className="border-b p-5 font-sans text-base font-semibold">Atendimentos do mês</h2>
+      <PanelCard title="Atendimentos do mês" icon={CalendarCheck} bodyClassName="p-0" data-testid="ganhos-atendimentos">
         {list.length === 0 ? (
           <p className="p-8 text-center text-muted-foreground">Nenhum atendimento concluído neste mês.</p>
         ) : (
@@ -121,11 +121,10 @@ export default async function GanhosPage({ searchParams }: Props) {
             ))}
           </ul>
         )}
-      </section>
+      </PanelCard>
 
-      <section className="rounded-2xl border bg-card p-5">
-        <h2 className="font-sans text-base font-semibold">Serviços que você realiza</h2>
-        <ul className="mt-3 divide-y">
+      <PanelCard title="Serviços que você realiza" icon={Scissors} bodyClassName="p-5" data-testid="ganhos-servicos">
+        <ul className="-mt-2 divide-y">
           {myServices.map((s) => (
             <li key={s.id} className="flex justify-between py-2 text-sm">
               <span>{s.name}</span>
@@ -134,7 +133,7 @@ export default async function GanhosPage({ searchParams }: Props) {
           ))}
         </ul>
         <p className="mt-3 text-xs text-muted-foreground">Preços e duração são definidos pelo responsável pelo espaço.</p>
-      </section>
+      </PanelCard>
     </main>
   );
 }

@@ -11,6 +11,7 @@ import {
 } from "@/app/admin/(painel)/servicos/package-actions";
 import { maskMoney, parseMoney } from "@/components/admin/servicos/service-dialog";
 import { Button } from "@/components/ui/button";
+import { PanelCard } from "@/components/ui/panel-card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -78,17 +79,16 @@ export function PackageTemplates({
   }
 
   return (
-    <section className="space-y-3" data-testid="secao-pacotes">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-2xl">Pacotes <Ajuda id="pacotes-modelos" className="-ml-2" /></h2>
-          <p className="text-sm text-muted-foreground">
-            Modelos para vender na ficha do cliente: um serviço (10 drenagens) ou vários (4 manicures + 2 pedicures).
-          </p>
-        </div>
+    <PanelCard
+      title="Pacotes"
+      icon={Package}
+      help="pacotes-modelos"
+      bodyClassName="p-0"
+      data-testid="secao-pacotes"
+      actions={
         <Button
-          variant="outline"
-          className="h-11"
+          variant="band"
+          size="sm"
           disabled={services.length === 0}
           onClick={() => {
             setEditing(null);
@@ -96,16 +96,20 @@ export function PackageTemplates({
           }}
           data-testid="btn-novo-pacote"
         >
-          <Plus className="mr-1.5 h-4 w-4" /> Novo pacote
+          <Plus /> Novo pacote
         </Button>
-      </div>
+      }
+    >
+      <p className="border-b px-4 py-3 text-sm text-muted-foreground md:px-5">
+        Modelos para vender na ficha do cliente: um serviço (10 drenagens) ou vários (4 manicures + 2 pedicures).
+      </p>
 
       {templates.length === 0 ? (
-        <div className="rounded-2xl border border-dashed bg-white p-8 text-center text-sm text-muted-foreground">
+        <div className="p-8 text-center text-sm text-muted-foreground">
           Nenhum modelo de pacote ainda.
         </div>
       ) : (
-        <ul className="divide-y rounded-2xl border bg-card">
+        <ul className="divide-y">
           {templates.map((t) => (
             <li key={t.id} className={cn("flex items-center gap-3 p-4", !t.active && "bg-stone-50")} data-testid={`pacote-modelo-${t.id}`}>
               <Package className="h-5 w-5 shrink-0 text-primary" />
@@ -165,7 +169,7 @@ export function PackageTemplates({
         services={services}
         renewEnabled={renewEnabled}
       />
-    </section>
+    </PanelCard>
   );
 }
 

@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Scissors, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { deleteService, toggleService } from "@/app/admin/(painel)/servicos/actions";
 import { ServiceDialog, type EditableService } from "@/components/admin/servicos/service-dialog";
 import { Button } from "@/components/ui/button";
+import { PanelCard } from "@/components/ui/panel-card";
 import { Switch } from "@/components/ui/switch";
 import { brl, duration } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -64,9 +65,8 @@ export function ServicesManager({ services, costAllowed = false }: { services: R
       )}
 
       {Object.entries(groups).map(([category, list]) => (
-        <section key={category} className="space-y-3">
-          <h2 className="font-sans text-sm font-semibold text-muted-foreground">{category}</h2>
-          <ul className="divide-y rounded-2xl border bg-card">
+        <PanelCard key={category} title={category} icon={Scissors} bodyClassName="p-0">
+          <ul className="divide-y">
             {list.map((s) => (
               <li key={s.id} className={cn("p-4 md:p-5", !s.active && "bg-stone-50")} data-testid={`servico-${s.id}`}>
                 <div className="flex items-start gap-3">
@@ -136,7 +136,7 @@ export function ServicesManager({ services, costAllowed = false }: { services: R
               </li>
             ))}
           </ul>
-        </section>
+        </PanelCard>
       ))}
 
       <ServiceDialog open={dialogOpen} onOpenChange={setDialogOpen} service={editing} categories={categories} costAllowed={costAllowed} />

@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Loader2, MailWarning } from "lucide-react";
 import { toast } from "sonner";
-import { createClient } from "@/lib/supabase/client";
 
 // ---------------------------------------------------------------------
 // Faixa "Confirme seu e-mail" (só para quem ainda não confirmou)
@@ -21,6 +20,8 @@ export function EmailVerifyBanner({ email }: { email: string }) {
 
   async function send() {
     setState("sending");
+    // o client do Supabase no navegador (~50 kB) só baixa no clique: antes entrava em todas as páginas do painel
+    const { createClient } = await import("@/lib/supabase/client");
     const supabase = createClient();
     const { error } = await supabase.auth.signInWithOtp({
       email,

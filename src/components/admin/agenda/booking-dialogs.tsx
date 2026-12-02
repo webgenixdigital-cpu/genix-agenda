@@ -12,7 +12,6 @@
 // das listas (layout da Agenda): a lista pode mudar à vontade que ele continua no mesmo
 // agendamento e só fecha quando o usuário fecha.
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { CheckCheck, Loader2, Plus, RefreshCw } from "lucide-react";
 import { attendeeText } from "@/lib/pets";
 import { toast } from "sonner";
@@ -72,7 +71,6 @@ const GHOST_MS = 400;
 const METHOD_LABEL = Object.fromEntries(PAYMENT_METHODS.map((m) => [m.value, m.label])) as Record<PaymentMethod, string>;
 
 export function BookingDialogsProvider({ children }: { children: React.ReactNode }) {
-  const router = useRouter();
   const [active, setActive] = useState<Active | null>(null);
   // `active` continua guardado depois de fechar (animação de saída sem o conteúdo sumir)
   const [open, setOpen] = useState(false);
@@ -138,7 +136,6 @@ export function BookingDialogsProvider({ children }: { children: React.ReactNode
             open={is("cancel") || is("cancel-series")}
             onClose={close}
             onHide={setHidden}
-            onDone={() => router.refresh()}
           />
 
           <ReopenDialog
@@ -482,13 +479,11 @@ function CancelDialog({
   open,
   onClose,
   onHide,
-  onDone,
 }: {
   active: Active;
   open: boolean;
   onClose: () => void;
   onHide: (id: string, hidden: boolean) => void;
-  onDone: () => void;
 }) {
   const b = active.booking;
   const series = active.kind === "cancel-series";
@@ -547,8 +542,7 @@ function CancelDialog({
             }
             toast.success("Agendamento cancelado");
           }
-          // a action já revalida a Agenda; o refresh garante a lista nova no calendário aberto
-          onDone();
+          // a action revalida a Agenda: a resposta já traz a lista nova (inclusive no calendário aberto)
         });
       }}
     />

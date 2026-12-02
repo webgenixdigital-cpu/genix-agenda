@@ -66,7 +66,7 @@ export async function loadAgenda(ctx: AdminContext, wholeTeam: boolean, o: Optio
     return { data: rows };
   };
 
-  const [{ data: bookings }, { data: allServices }, { data: professionals }, { data: blocks }, { data: hours }, { data: comboItems }, plan] =
+  const [{ data: bookings }, { data: allServices }, { data: professionals }, { data: blocks }, { data: hours }, { data: comboItems }, plan, { data: links }] =
     await Promise.all([
       allBookings(),
       supabase.from("services").select("id, kind, name, price, duration_min")
@@ -83,6 +83,12 @@ export async function loadAgenda(ctx: AdminContext, wholeTeam: boolean, o: Optio
         : Promise.resolve({ data: [] }),
       supabase.from("combo_items").select("combo_id, service_id").eq("business_id", business.id),
       getPlanContext(business.id),
+      // remarcar: vínculos profissional × serviço do espaço (filtrados abaixo pelos profissionais
+      // visíveis). Pelo espaço, sai junto com o resto em vez de esperar a lista de profissionais.
+      supabase
+        .from("professional_services")
+        .select("professional_id, service_id, professionals!inner(business_id)")
+        .eq("professionals.business_id", business.id),
     ]);
 
   // combos (32_combos) só nos planos pagos; components = serviços de cada combo
@@ -113,10 +119,6 @@ export async function loadAgenda(ctx: AdminContext, wholeTeam: boolean, o: Optio
   const pros = (professionals ?? []).filter((p) => wholeTeam || p.id === professionalId);
 
   // remarcar: profissionais com os serviços que fazem (sem vínculo = fazem todos)
-  const { data: links } = await supabase
-    .from("professional_services")
-    .select("professional_id, service_id")
-    .in("professional_id", pros.map((p) => p.id));
   const reschedule: RescheduleProps = {
     professionals: pros.map((p) => {
       const ids = (links ?? []).filter((l) => l.professional_id === p.id).map((l) => l.service_id as string);

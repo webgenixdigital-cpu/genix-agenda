@@ -11,7 +11,13 @@ export const dynamic = "force-dynamic";
 // Calculadora de preço de venda (69): matriz e demonstração; Profissional e Equipe.
 export default async function PrecoPage() {
   const { business } = await requireRoles(["owner", "viewer"]);
-  const plan = await getPlanContext(business.id);
+  const supabase = createClient();
+  // plano e dados saem juntos (antes: 2 esperas em sequência); o plano só decide a tela
+  const [plan, { data: saved }, { data: sug }] = await Promise.all([
+    getPlanContext(business.id),
+    supabase.from("pricing_settings").select("*").eq("business_id", business.id).maybeSingle(),
+    supabase.rpc("pricing_suggestions", { p_business: business.id }),
+  ]);
   if (plan.tier === "gratis") return <LockedFeature feature="financeiro" />;
 
   const header = (
@@ -36,11 +42,6 @@ export default async function PrecoPage() {
     );
   }
 
-  const supabase = createClient();
-  const [{ data: saved }, { data: sug }] = await Promise.all([
-    supabase.from("pricing_settings").select("*").eq("business_id", business.id).maybeSingle(),
-    supabase.rpc("pricing_suggestions", { p_business: business.id }),
-  ]);
 
   const s = (sug ?? {}) as {
     expenses?: Record<string, number>;

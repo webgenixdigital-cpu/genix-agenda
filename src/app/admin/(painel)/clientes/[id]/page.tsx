@@ -155,36 +155,30 @@ export default async function ClientePage({ params }: Props) {
     id: string; name: string; phone: string; phone_country: string; email: string | null; notes: string | null; birth_date: string | null;
     created_at: string; profile: unknown; no_auto_reminders: boolean;
   };
-  let res = await loadCustomer(`${COLS}, birth_date`);
-  // 42703 = coluna não existe: a migration 41 ainda não rodou; a ficha abre sem a data de nascimento
-  if (res.error?.code === "42703") res = await loadCustomer(COLS);
-  const c = res.data ? ({ birth_date: null, ...(res.data as object) } as CustomerRow) : null;
-  if (!c) notFound();
-
   // 68: amount_paid só existe depois da migration; sem ela (42703), a mesma consulta sem a coluna
-  const bkRes = await supabase
-    .from("bookings")
-    .select("id, booking_date, start_time, service_name, professional_name, price, status, customer_package_id, auto_confirm_reason, payment_status, amount_paid, booking_items(price, paid_by_package, customer_package_item_id)")
-    .eq("customer_id", c.id)
-    .order("booking_date", { ascending: false })
-    .order("start_time", { ascending: false })
-    .limit(100);
-  let bookings = bkRes.data;
-  if (bkRes.error?.code === "42703") {
-    const old = await supabase
-    .from("bookings")
-    .select("id, booking_date, start_time, service_name, professional_name, price, status, customer_package_id, auto_confirm_reason, payment_status, booking_items(price, paid_by_package, customer_package_item_id)")
-    .eq("customer_id", c.id)
-    .order("booking_date", { ascending: false })
-    .order("start_time", { ascending: false })
-    .limit(100);
-    bookings = (old.data ?? []).map((b) => ({ ...b, amount_paid: 0 }));
-  }
+  const bookingsQuery = () =>
+    supabase
+      .from("bookings")
+      .select("id, booking_date, start_time, service_name, professional_name, price, status, customer_package_id, auto_confirm_reason, payment_status, amount_paid, booking_items(price, paid_by_package, customer_package_item_id)")
+      .eq("customer_id", params.id)
+      .order("booking_date", { ascending: false })
+      .order("start_time", { ascending: false })
+      .limit(100);
 
-  const list = bookings ?? [];
+  // 63: pets do tutor (só no nicho "Banho e tosa")
+  const isPet = business.subcategory === PET_NICHE_ID;
+  // pacotes do cliente (saldo calculado no banco) e modelos à venda
+  const canSell = role === "owner" || role === "reception";
 
-  // ficha técnica: campos ativos do nicho do espaço
-  const [{ data: fields }, { data: niche }] = await Promise.all([
+  // Tudo o que só depende do cliente e do espaço sai junto (antes: 5 esperas em sequência).
+  // O RLS continua decidindo o que volta; cliente de fora do espaço = notFound logo abaixo.
+  const [
+    res0, bkRes, { data: fields }, { data: niche }, [{ data: pets }, { data: tutorAddress }], { data: waStatus },
+    { data: pkgs }, { data: pkgItems }, sale, plan, { data: pkgModes },
+  ] = await Promise.all([
+    loadCustomer(`${COLS}, birth_date`),
+    bookingsQuery(),
+    // ficha técnica: campos ativos do nicho do espaço
     supabase
       .from("niche_profile_fields")
       .select("key, label, type, options, help")
@@ -192,22 +186,82 @@ export default async function ClientePage({ params }: Props) {
       .eq("active", true)
       .order("sort_order"),
     supabase.from("niches").select("name").eq("id", business.subcategory ?? "").maybeSingle(),
+    isPet
+      ? Promise.all([
+          supabase.from("pets").select(PET_COLUMNS).eq("customer_id", params.id).order("created_at"),
+          supabase.from("customers").select("address, address_ref, alt_contact").eq("id", params.id).maybeSingle(),
+        ])
+      : Promise.resolve([{ data: [] }, { data: null }] as const),
+    // WhatsApp automático liberado pela Genix (a função só responde para a matriz)
+    role === "owner" ? supabase.rpc("whatsapp_panel_status", { p_business: business.id }) : Promise.resolve({ data: null }),
+    supabase
+      .from("customer_package_balance")
+      .select("id, name, service_name, sessions_total, used, remaining, price, sold_at, expires_at, effective_status")
+      .eq("customer_id", params.id)
+      .order("sold_at", { ascending: false }),
+    // 37_plano_fechado: saldo por serviço do pacote
+    supabase
+      .from("customer_package_item_balance")
+      .select("id, customer_package_id, service_name, sessions_total, used, remaining, value_total, position")
+      .eq("customer_id", params.id)
+      .order("position"),
+    // modelos à venda e profissionais (regras de datas fixas)
+    canSell ? loadSaleOptions(supabase, business.id) : Promise.resolve({ templates: [], professionals: [], renewEnabled: false }),
+    getPlanContext(business.id),
+    // 39_pacote_datas_fixas: modo de agendamento de cada pacote
+    supabase.from("customer_packages").select("*") // 68: "*" lê amount_paid quando a coluna existe (antes da migration, segue sem ela)
+     .eq("customer_id", params.id),
   ]);
-  // 63: pets do tutor (só no nicho "Banho e tosa")
-  const isPet = business.subcategory === PET_NICHE_ID;
-  const [{ data: pets }, { data: tutorAddress }] = isPet
-    ? await Promise.all([
-        supabase.from("pets").select(PET_COLUMNS).eq("customer_id", c.id).order("created_at"),
-        supabase.from("customers").select("address, address_ref, alt_contact").eq("id", c.id).maybeSingle(),
-      ])
-    : [{ data: [] }, { data: null }];
-  const { data: events } = list.length
-    ? await supabase
-        .from("booking_events")
-        .select("booking_id, action, actor_role, details, created_at")
-        .in("booking_id", list.map((b) => b.id))
-        .order("created_at")
-    : { data: [] };
+
+  // 42703 = coluna não existe: a migration 41 ainda não rodou; a ficha abre sem a data de nascimento
+  const res = res0.error?.code === "42703" ? await loadCustomer(COLS) : res0;
+  const c = res.data ? ({ birth_date: null, ...(res.data as object) } as CustomerRow) : null;
+  if (!c) notFound();
+
+  let bookings = bkRes.data;
+  if (bkRes.error?.code === "42703") {
+    const old = await supabase
+      .from("bookings")
+      .select("id, booking_date, start_time, service_name, professional_name, price, status, customer_package_id, auto_confirm_reason, payment_status, booking_items(price, paid_by_package, customer_package_item_id)")
+      .eq("customer_id", params.id)
+      .order("booking_date", { ascending: false })
+      .order("start_time", { ascending: false })
+      .limit(100);
+    bookings = (old.data ?? []).map((b) => ({ ...b, amount_paid: 0 }));
+  }
+
+  const list = bookings ?? [];
+  const waEnabled = !!(waStatus as { genix_enabled?: boolean } | null)?.genix_enabled;
+
+  // histórico dos atendimentos, baixas manuais (74) e última edição (73) de cada pacote: juntos
+  const pkgIds = ((pkgModes ?? []) as { id: string }[]).map((m) => m.id);
+  const [{ data: events }, { data: us }, { data: evs }] = await Promise.all([
+    list.length
+      ? supabase
+          .from("booking_events")
+          .select("booking_id, action, actor_role, details, created_at")
+          .in("booking_id", list.map((b) => b.id))
+          .order("created_at")
+      : Promise.resolve({ data: [] }),
+    // 74: antes da migration, a tabela não existe e vem vazio
+    pkgIds.length
+      ? supabase
+          .from("customer_package_usages")
+          .select("id, customer_package_id, customer_package_item_id, used_on, note")
+          .in("customer_package_id", pkgIds)
+          .is("reverted_at", null)
+          .order("used_on")
+          .order("created_at")
+      : Promise.resolve({ data: [] }),
+    // 73: antes da migration, a tabela não existe e vem vazio
+    pkgIds.length
+      ? supabase
+          .from("customer_package_events")
+          .select("customer_package_id, created_at, actor_name")
+          .in("customer_package_id", pkgIds)
+          .order("created_at", { ascending: false })
+      : Promise.resolve({ data: [] }),
+  ]);
 
   const byBooking = new Map<string, { action: string; actor_role: string | null; details: Record<string, unknown>; created_at: string }[]>();
   for (const e of events ?? []) {
@@ -215,32 +269,6 @@ export default async function ClientePage({ params }: Props) {
     arr.push(e as never);
     byBooking.set(e.booking_id, arr);
   }
-
-  // pacotes do cliente (saldo calculado no banco) e modelos à venda
-  const canSell = role === "owner" || role === "reception";
-  // WhatsApp automático liberado pela Genix (a função só responde para a matriz)
-  const { data: waStatus } =
-    role === "owner" ? await supabase.rpc("whatsapp_panel_status", { p_business: business.id }) : { data: null };
-  const waEnabled = !!(waStatus as { genix_enabled?: boolean } | null)?.genix_enabled;
-  const [{ data: pkgs }, { data: pkgItems }, sale, plan, { data: pkgModes }] = await Promise.all([
-    supabase
-      .from("customer_package_balance")
-      .select("id, name, service_name, sessions_total, used, remaining, price, sold_at, expires_at, effective_status")
-      .eq("customer_id", c.id)
-      .order("sold_at", { ascending: false }),
-    // 37_plano_fechado: saldo por serviço do pacote
-    supabase
-      .from("customer_package_item_balance")
-      .select("id, customer_package_id, service_name, sessions_total, used, remaining, value_total, position")
-      .eq("customer_id", c.id)
-      .order("position"),
-    // modelos à venda e profissionais (regras de datas fixas)
-    canSell ? loadSaleOptions(supabase, business.id) : Promise.resolve({ templates: [], professionals: [], renewEnabled: false }),
-    getPlanContext(business.id),
-    // 39_pacote_datas_fixas: modo de agendamento de cada pacote
-    supabase.from("customer_packages").select("*") // 68: "*" lê amount_paid quando a coluna existe (antes da migration, segue sem ela)
-     .eq("customer_id", c.id),
-  ]);
   const modeById = new Map(((pkgModes ?? []) as { id: string; schedule_mode: string }[]).map((m) => [m.id, m.schedule_mode]));
   // 49_pagamento_depois: pacote vendido com "Escolher depois"
   const paymentById = new Map(((pkgModes ?? []) as { id: string; payment_status: string | null }[]).map((m) => [m.id, m.payment_status]));
@@ -263,26 +291,14 @@ export default async function ClientePage({ params }: Props) {
   // 74: baixas manuais ativas (antes da migration, a tabela não existe e vem vazio)
   type Usage = { id: string; customer_package_id: string; customer_package_item_id: string; used_on: string; note: string | null };
   const usagesByPkg = new Map<string, Usage[]>();
-  if (renewRows.length > 0) {
-    const { data: us } = await supabase
-      .from("customer_package_usages")
-      .select("id, customer_package_id, customer_package_item_id, used_on, note")
-      .in("customer_package_id", renewRows.map((m) => m.id))
-      .is("reverted_at", null)
-      .order("used_on")
-      .order("created_at");
+  {
     for (const u of (us ?? []) as Usage[]) {
       usagesByPkg.set(u.customer_package_id, [...(usagesByPkg.get(u.customer_package_id) ?? []), u]);
     }
   }
   // 73: última edição de cada pacote (antes da migration, a tabela não existe e vem vazio)
   const lastEditByPkg = new Map<string, { at: string; by: string | null }>();
-  if (renewRows.length > 0) {
-    const { data: evs } = await supabase
-      .from("customer_package_events")
-      .select("customer_package_id, created_at, actor_name")
-      .in("customer_package_id", renewRows.map((m) => m.id))
-      .order("created_at", { ascending: false });
+  {
     for (const e of (evs ?? []) as { customer_package_id: string; created_at: string; actor_name: string | null }[]) {
       if (!lastEditByPkg.has(e.customer_package_id)) {
         lastEditByPkg.set(e.customer_package_id, { at: e.created_at, by: e.actor_name });

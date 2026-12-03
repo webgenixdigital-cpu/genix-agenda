@@ -4,16 +4,18 @@ import { createClient } from "@/lib/supabase/server";
 import { requireRoles } from "@/lib/admin";
 import { getPlanContext, PLAN_NAMES, recommendedKind } from "@/lib/plan";
 import {
-  cycleOfPlanId, isLegacyPlanId, isSoloKind, kindOfPlanId, PAID_KINDS, PAID_PLAN_IDS, paidRank, planIdFor, type PaidKind, type PaidPlanId,
+  cycleOfBilling, cycleOfPlanId, isLegacyPlanId, kindOfPlanId, PAID_KINDS, paidRank, type Cycle, type PaidKind,
 } from "@/lib/plan-ids";
 import { brl } from "@/lib/format";
-import { availablePaidPlans, getLaunchOffer, getPublicPlans, plansPreview } from "@/lib/plans-server";
-import { offerEndLabel, offerOpen } from "@/lib/plans-public";
+import { getPlanOffer, getPricing, plansPreview } from "@/lib/plans-server";
+import { hasListPrice, offerEndLabel, offerOpen, type OfferPlan } from "@/lib/plans-public";
 import { FREE_MONTHS, LAUNCH_TEXT, PLAN_PROMISE } from "@/content/planos";
 import { PlansComparison } from "@/components/plans-comparison";
 import { Button } from "@/components/ui/button";
 import { PanelCard } from "@/components/ui/panel-card";
-import { SubscribeForm, type Discounts, type Quotes } from "@/components/admin/assinatura/subscribe-form";
+import {
+  SubscribeForm, type Discounts, type PlanIds, type PlanLimits, type Quotes,
+} from "@/components/admin/assinatura/subscribe-form";
 import { CancelSubscriptionButton } from "@/components/admin/assinatura/cancel-button";
 import { CancelPlanChangeButton, ChangePlanButton } from "@/components/admin/assinatura/change-plan";
 import { BillingSummary, type BillingChange } from "@/components/admin/assinatura/billing-summary";
@@ -33,6 +35,8 @@ type Quote = {
   discount_months: number | null;
   /** 1º vencimento sem desconto (null = ainda não assinou) */
   discount_ends_on: string | null;
+  /** preço cheio riscado + extras (78; null = sem lançamento travado) */
+  list_total?: number | null;
 };
 
 const br = (iso: string) =>
@@ -59,8 +63,12 @@ export default async function AssinaturaPage() {
   const plan = await getPlanContext(business.id);
   const supabase = createClient();
 
-  const ids: PaidPlanId[] = [...PAID_PLAN_IDS];
-  const [quoteRows, { data: sub }, available, { data: changes }, publicPlans, launchOffer, { data: referralsRaw }] = await Promise.all([
+  // oferta deste espaço (78): 1 linha por plano e ciclo (contas antigas: oferta 2026 até 31/12/2026)
+  const offerRows = await getPlanOffer(business.id);
+  const ids = offerRows.map((r) => r.id);
+  const row = (k: PaidKind, c: Cycle): OfferPlan | undefined =>
+    offerRows.find((r) => r.kind === k && cycleOfBilling(r.billing_cycle) === c);
+  const [quoteRows, { data: sub }, { data: changes }, pricing, { data: referralsRaw }] = await Promise.all([
     Promise.all(ids.map((id) => supabase.rpc("subscription_quote", { bid: business.id, p_plan: id }))),
     supabase
       .from("subscriptions")
@@ -69,7 +77,6 @@ export default async function AssinaturaPage() {
       )
       .eq("business_id", business.id)
       .maybeSingle(),
-    availablePaidPlans(),
     // histórico da cobrança do profissional extra (29; a RLS mostra só para a matriz)
     supabase
       .from("subscription_billing_changes")
@@ -77,10 +84,8 @@ export default async function AssinaturaPage() {
       .eq("business_id", business.id)
       .order("created_at", { ascending: false })
       .limit(12),
-    // preços da tabela comparativa (planos ativos; todos no modo de prévia)
-    getPublicPlans(),
-    // cupom de lançamento no prazo (53)
-    getLaunchOffer(),
+    // tabela comparativa com a oferta deste espaço (preço riscado: lançamento 2027 ou cupom da 53)
+    getPricing(business.id),
     // Indique e ganhe (56): só a matriz (a função devolve null para os outros papéis)
     role === "owner" ? supabase.rpc("my_referrals") : Promise.resolve({ data: null }),
   ]);
@@ -93,34 +98,57 @@ export default async function AssinaturaPage() {
     ? await supabase.rpc("subscription_quote", { bid: business.id, p_plan: renewalPlan })
     : { data: null };
   const rq = renewalQuote as (Quote & { included: number }) | null;
+  const launchOffer = pricing.offer;
   const offer = offerOpen(launchOffer) ? launchOffer : null;
-  const q = Object.fromEntries(ids.map((id, i) => [id, quoteRows[i].data as Quote | null])) as Record<PaidPlanId, Quote | null>;
-  // o Básico só aparece ativo depois da 52b (ou no modo de prévia local)
-  const quotesOk = ids.every((id) => q[id] && available.has(id));
+  const q: Record<string, Quote | null> = Object.fromEntries(ids.map((id, i) => [id, quoteRows[i].data as Quote | null]));
+  const qOf = (k: PaidKind, c: Cycle) => {
+    const r = row(k, c);
+    return r ? q[r.id] ?? null : null;
+  };
+  // a oferta precisa ter os 3 planos nos 2 ciclos (antes da 52b/78b, ou no modo de prévia local)
+  const quotesOk = PAID_KINDS.every((k) => qOf(k, "mensal") && qOf(k, "anual"));
   const preview = plansPreview();
   const quotes: Quotes | null = quotesOk
     ? (Object.fromEntries(
-        PAID_KINDS.map((k) => [k, { mensal: Number(q[planIdFor(k, "mensal")]!.total), anual: Number(q[planIdFor(k, "anual")]!.total) }])
+        PAID_KINDS.map((k) => [k, { mensal: Number(qOf(k, "mensal")!.total), anual: Number(qOf(k, "anual")!.total) }])
       ) as Quotes)
     : null;
-  // cupom de lançamento (53): preço cheio e o aviso de cada plano com desconto
+  const planIds: PlanIds | null = quotesOk
+    ? (Object.fromEntries(PAID_KINDS.map((k) => [k, { mensal: row(k, "mensal")!.id, anual: row(k, "anual")!.id }])) as PlanIds)
+    : null;
+  const limits: PlanLimits | null = quotesOk
+    ? (Object.fromEntries(
+        PAID_KINDS.map((k) => [k, { max: row(k, "mensal")!.max_professionals, included: row(k, "mensal")!.included_professionals }])
+      ) as PlanLimits)
+    : null;
+  // preço riscado: cupom da 53 (oferta 2026) ou lançamento travado da 78 (linha com list_price)
   const discountNote = (x: Quote) =>
     x.discount_ends_on
       ? LAUNCH_TEXT.subscribed(br(dayBefore(x.discount_ends_on)), brl(Number(x.full_total)))
-      : offer
+      : offer && offer.duration_months != null
         ? `${LAUNCH_TEXT.until(x.coupon_label ?? offer.label, offerEndLabel(offer))} · ${LAUNCH_TEXT.forMonths(x.discount_months ?? offer.duration_months)}`
         : LAUNCH_TEXT.forMonths(x.discount_months ?? 12);
-  const discountOf = (x: Quote | null) =>
-    x && x.discounted && Number(x.full_total) > Number(x.total) ? { full: Number(x.full_total), note: discountNote(x) } : null;
+  const discountOf = (x: Quote | null, r: OfferPlan | undefined): Discounts[PaidKind][Cycle] => {
+    if (!x) return null;
+    if (x.discounted && Number(x.full_total) > Number(x.total)) return { full: Number(x.full_total), note: discountNote(x) };
+    if (r && hasListPrice(r) && x.list_total != null && Number(x.list_total) > Number(x.total)) {
+      const until = r.sell_until ? ` · para quem assinar até ${br(r.sell_until)}` : "";
+      return { full: Number(x.list_total), note: `${LAUNCH_TEXT.locked}${until}`, locked: true };
+    }
+    return null;
+  };
   const discounts: Discounts | null = quotesOk
     ? (Object.fromEntries(
-        PAID_KINDS.map((k) => [k, { mensal: discountOf(q[planIdFor(k, "mensal")]), anual: discountOf(q[planIdFor(k, "anual")]) }])
+        PAID_KINDS.map((k) => [
+          k,
+          { mensal: discountOf(qOf(k, "mensal"), row(k, "mensal")), anual: discountOf(qOf(k, "anual"), row(k, "anual")) },
+        ])
       ) as Discounts)
     : null;
-  // a tabela comparativa só mostra o preço de lançamento para quem ainda pode usar
-  const tableOffer = q.profissional_mensal?.discounted ? offer : null;
+  // tabela comparativa: lançamento 2027 sempre; cupom da 53 só para quem ainda pode usar
+  const tableOffer = offer && (offer.duration_months == null || qOf("profissional", "mensal")?.discounted) ? offer : null;
 
-  const activePros = q.equipe_mensal?.professionals ?? 1;
+  const activePros = Number(qOf("equipe", "mensal")?.professionals ?? 1);
   // fim do teste: 1 profissional → Profissional; Grátis: 1 profissional → Básico; 2+ → Equipe
   const recommended: PaidKind = plan.trialDaysLeft !== null ? recommendedKind(activePros) : activePros <= 1 ? "basico" : "equipe";
   const freeEnd = plan.freeEndsAt ? br(plan.freeEndsAt) : null;
@@ -220,15 +248,27 @@ export default async function AssinaturaPage() {
     });
   }
 
+  // lançamento 2027 (78): preço travado na linha enquanto mantiver a assinatura
+  if ((isActive || hasPending) && rq?.list_total != null && Number(rq.list_total) > Number(rq.total)) {
+    facts.push({
+      label: "Preço de lançamento",
+      value: `travado enquanto mantiver a assinatura (normal ${brl(Number(rq.list_total))})`,
+      testid: "status-preco-travado",
+    });
+  }
+
   // troca entre Básico, Profissional e Equipe (mesmo ciclo)
+  // 78: o destino é a linha da oferta de hoje; plano atual fora da oferta = perde o preço ao trocar
+  const leavesCurrentPrice = !!sub?.plan_id && !ids.includes(sub.plan_id);
   const changeTargets = PAID_KINDS.filter((k) => k !== currentKind)
     .map((k) => ({
       kind: k,
-      id: planIdFor(k, currentCycle),
+      id: row(k, currentCycle)?.id ?? null,
+      max: row(k, currentCycle)?.max_professionals ?? null,
       price: quotes ? quotes[k][currentCycle] : null,
       discount: discounts ? discounts[k][currentCycle] : null,
     }))
-    .filter((t) => t.price !== null && available.has(t.id));
+    .filter((t): t is typeof t & { id: string } => t.price !== null && t.id !== null);
 
   // -------------------------------------------------------------------
   // PARTE 3 — Página
@@ -375,10 +415,11 @@ export default async function AssinaturaPage() {
                   discountNote={t.discount?.note}
                   cycle={currentCycle}
                   blockedReason={
-                    isSoloKind(t.kind) && activePros > 1
-                      ? `Você tem ${activePros} profissionais ativos. Para o ${PLAN_NAMES[t.kind]}, deixe só 1 ativo.`
+                    t.max != null && activePros > t.max
+                      ? `Você tem ${activePros} profissionais ativos. Para o ${PLAN_NAMES[t.kind]}, deixe ${t.max === 1 ? "só 1 ativo" : `até ${t.max} ativos`}.`
                       : undefined
                   }
+                  leavesCurrentPrice={leavesCurrentPrice}
                 />
               ))}
             </div>
@@ -409,12 +450,14 @@ export default async function AssinaturaPage() {
           {/* Cupom de lançamento (53): automático; o preço com desconto já vem nos valores abaixo */}
           {/* Indicação (56): card "Indique e ganhe" mais abaixo, para todos os estados */}
 
-          {quotes ? (
+          {quotes && planIds && limits ? (
             <SubscribeForm
               quotes={quotes}
+              planIds={planIds}
+              limits={limits}
               discounts={discounts}
               activePros={activePros}
-              equipeExtras={q.equipe_mensal?.extra_professionals ?? 0}
+              equipeExtras={Number(qOf("equipe", "mensal")?.extra_professionals ?? 0)}
               recommended={recommended}
               firstDueLabel={firstDueLabel}
             />
@@ -443,7 +486,7 @@ export default async function AssinaturaPage() {
       {/* Tabela comparativa dos 4 planos (o que inclui e o que NÃO inclui) */}
       <section className="space-y-3" data-testid="comparar-planos">
         <h2 className="text-2xl">Compare os planos</h2>
-        <PlansComparison plans={publicPlans} current={plan.internal && !plan.grant ? null : plan.kind} offer={tableOffer} />
+        <PlansComparison plans={pricing.plans} current={plan.internal && !plan.grant ? null : plan.kind} offer={tableOffer} />
       </section>
     </main>
   );

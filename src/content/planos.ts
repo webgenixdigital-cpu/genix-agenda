@@ -61,6 +61,7 @@ export type FeatureKey =
   | "metas"
   | "whatsapp"
   | "equipe"
+  | "recepcao"
   | "acessos"
   | "comissoes"
   | "parceiro"
@@ -101,7 +102,9 @@ export const FEATURES: Record<FeatureKey, Feature> = {
   calculadora: { label: "Calculadora de preço de venda e lucro estimado", min: "profissional" },
   whatsapp: { label: "WhatsApp automático (ativação assistida)", min: "profissional" },
   equipe: { label: "Mais de 1 profissional", min: "equipe" },
-  acessos: { label: "Acessos da equipe e “Meus ganhos”", min: "equipe" },
+  // 78: recepção a partir do Profissional; acesso de profissional continua no Equipe
+  recepcao: { label: "Acesso de recepção", min: "profissional" },
+  acessos: { label: "Acessos de profissional e “Meus ganhos”", min: "equipe" },
   comissoes: { label: "Comissões por profissional", min: "equipe" },
   parceiro: { label: "Salão-parceiro no faturamento", min: "equipe" },
   nix: { label: "Nix, assistente que tira dúvidas do sistema", min: "equipe" },
@@ -158,8 +161,10 @@ export const PLAN_MICRO: string[] = ["Sem cartão", PLAN_PROMISE.trialShort, PLA
 export const LAUNCH_TEXT = {
   /** "Preço de lançamento até 31/12/2026" */
   until: (label: string, end: string) => `${label} até ${end}`,
-  /** "por 12 meses" */
-  forMonths: (n: number) => `por ${n} meses`,
+  /** "por 12 meses"; null = preço travado da 78 */
+  forMonths: (n: number | null) => (n ? `por ${n} meses` : "travado enquanto mantiver a assinatura"),
+  /** quem assinou com o preço travado (78) */
+  locked: "Preço de lançamento travado enquanto mantiver a assinatura",
   /** "depois R$ 62,70/mês" */
   then: (full: string, per: string) => `depois ${full}${per}`,
   /** quem já assinou: "Desconto até 09/12/2027; depois R$ 62,70" */

@@ -11,7 +11,8 @@ import { PLAN_NAMES } from "@/lib/plan-features";
 import { availablePaidPlans } from "@/lib/plans-server";
 import { getPlanContext } from "@/lib/plan";
 import {
-  applySubscriptionValues, billingQuote, claimDiscount, daysLeftOf, logPlanChangeDiscount, voidDiscount, type BillingQuote,
+  applySubscriptionValues, billingQuote, claimDiscount, daysLeftOf, logPlanChangeDiscount, MANUAL_BILLING, voidDiscount,
+  type BillingQuote,
 } from "@/lib/billing";
 
 type Result = { ok: true; invoiceUrl?: string; message?: string } | { ok: false; error: string };
@@ -34,6 +35,7 @@ const description = (planId: string, businessName: string) =>
 
 function friendly(e: unknown) {
   if (e instanceof AsaasError) return `Asaas: ${e.message}`;
+  if (e instanceof Error && e.message === MANUAL_BILLING) return MANUAL_BILLING;
   return "Não foi possível falar com o sistema de pagamentos. Tente de novo em instantes.";
 }
 
@@ -241,9 +243,11 @@ export async function changePlan(target: PaidPlanId): Promise<Result> {
   const biz = ctx.business;
   const { data: sub } = await admin
     .from("subscriptions")
-    .select("status, plan_id, amount, billing_type, current_period_end, asaas_customer_id, asaas_subscription_id, upgrade_payment_id")
+    .select("status, plan_id, amount, billing_type, current_period_end, asaas_customer_id, asaas_subscription_id, upgrade_payment_id, billing_auto")
     .eq("business_id", biz.id)
     .maybeSingle();
+  // cobrança manual (billing_auto = false): a troca é feita pela Genix
+  if (sub?.billing_auto === false) return { ok: false, error: MANUAL_BILLING };
   if (!sub?.asaas_subscription_id || sub.status !== "active") {
     return { ok: false, error: "A troca de plano é feita com a assinatura ativa e em dia." };
   }

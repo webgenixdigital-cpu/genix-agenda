@@ -116,11 +116,14 @@ export async function applyReferralRewards(businessId: string, reason: string): 
   const admin = createAdminClient();
   const { data: sub } = await admin
     .from("subscriptions")
-    .select("status, plan_id, asaas_subscription_id, asaas_customer_id, current_period_end, upgrade_payment_id")
+    .select("status, plan_id, asaas_subscription_id, asaas_customer_id, current_period_end, upgrade_payment_id, billing_auto")
     .eq("business_id", businessId)
-    .maybeSingle<ReferrerSub>();
-  // troca anual aguardando pagamento: espera (a renovação ainda vai mudar)
-  if (!sub?.asaas_subscription_id || sub.status !== "active" || sub.upgrade_payment_id) return { applied: 0, credits: 0 };
+    .maybeSingle<ReferrerSub & { billing_auto: boolean | null }>();
+  // troca anual aguardando pagamento: espera (a renovação ainda vai mudar).
+  // Cobrança manual (billing_auto = false): o prêmio fica guardado; nada muda no Asaas.
+  if (!sub?.asaas_subscription_id || sub.status !== "active" || sub.upgrade_payment_id || sub.billing_auto === false) {
+    return { applied: 0, credits: 0 };
+  }
 
   const months = await applyMonthRewards(admin, businessId, sub, reason);
   const credits = months.failed ? { applied: 0, credits: 0 } : await applyCreditRewards(admin, businessId, sub, reason);

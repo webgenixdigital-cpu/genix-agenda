@@ -25,6 +25,7 @@ export async function syncBillingNow(businessId: string): Promise<Result> {
 
   const r = await syncSubscriptionBilling(businessId, { reason: "genix" });
   revalidatePath("/genix");
+  if (r.status === "manual") return { ok: false, error: r.error ?? "Cobrança manual: sincronia desligada." };
   if (r.status === "pendente") return { ok: false, error: r.error ?? "Outra sincronia está em andamento. Tente de novo em instantes." };
   return { ok: true };
 }

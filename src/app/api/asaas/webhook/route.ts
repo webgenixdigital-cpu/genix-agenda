@@ -4,8 +4,10 @@
 import { timingSafeEqual } from "crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { asaas, type AsaasSubscription } from "@/lib/asaas";
-import { applySubscriptionValues, billingQuote, referralCreditsFor, syncSubscriptionBilling } from "@/lib/billing";
+import { asaas, type AsaasPayment, type AsaasSubscription } from "@/lib/asaas";
+import {
+  applySubscriptionValues, billingQuote, MANUAL_BILLING, referralCreditsFor, syncSubscriptionBilling,
+} from "@/lib/billing";
 import { applyReferralRewards, cancelReferralByPayment, onReferredPaid } from "@/lib/referral";
 import { expectedPaymentValue } from "@/lib/referral-credit";
 
@@ -51,6 +53,46 @@ const referralSummary = (u: { applied: number; credits: number }) =>
 const PAID = ["PAYMENT_CONFIRMED", "PAYMENT_RECEIVED", "PAYMENT_RECEIVED_IN_CASH"];
 // estorno ou remoção de uma cobrança paga (indicação, 56)
 const REVERSED = ["PAYMENT_REFUNDED", "PAYMENT_DELETED", "PAYMENT_CHARGEBACK_REQUESTED", "PAYMENT_REFUND_IN_PROGRESS"];
+// estorno/chargeback de cobrança que já estava paga: tira o acesso pago daquele período
+// (PAYMENT_DELETED fica de fora: o Asaas só remove cobrança que não foi paga)
+const CUTS_ACCESS = ["PAYMENT_REFUNDED", "PAYMENT_REFUND_IN_PROGRESS", "PAYMENT_CHARGEBACK_REQUESTED"];
+// status de cobrança paga no Asaas
+const PAID_STATUS = ["RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH"];
+
+/**
+ * Estorno de uma cobrança paga da assinatura. Se outra cobrança PAGA com vencimento
+ * posterior cobre o período, nada muda. Senão o acesso pago termina no vencimento da
+ * cobrança estornada: status 'past_due' e current_period_end = esse dia 23:59 (SP).
+ * access_tier (38) dá os 5 dias de tolerância a partir daí; depois, Grátis.
+ * Nunca estende o período, nunca mexe em assinatura cancelada e não toca no Asaas.
+ */
+async function cutAccessOnReversal(
+  sub: { business_id: string; status: string; current_period_end: string | null },
+  subscriptionId: string,
+  payment: { id: string; dueDate?: string }
+): Promise<string> {
+  if (sub.status !== "active" && sub.status !== "past_due") return `estorno sem efeito no acesso (assinatura ${sub.status})`;
+  if (!payment.dueDate) return "estorno sem vencimento: acesso não alterado (conferir no /genix)";
+
+  const list = await asaas<{ data: AsaasPayment[] }>(`/subscriptions/${subscriptionId}/payments?limit=100`);
+  const covered = (list.data ?? []).some(
+    (p) => p.id !== payment.id && PAID_STATUS.includes(p.status) && (p.dueDate ?? "") > payment.dueDate!
+  );
+  if (covered) return "estorno sem efeito no acesso (outra cobrança paga cobre o período)";
+
+  const end = new Date(`${payment.dueDate}T23:59:59-03:00`);
+  const current = sub.current_period_end ? new Date(sub.current_period_end) : null;
+  if (current && current <= end && sub.status === "past_due") return `acesso já encerrado em ${payment.dueDate}`;
+
+  await createAdminClient()
+    .from("subscriptions")
+    .update({
+      status: "past_due",
+      current_period_end: current && current < end ? current.toISOString() : end.toISOString(),
+    })
+    .eq("business_id", sub.business_id);
+  return `acesso pago encerrado em ${payment.dueDate} (estorno)`;
+}
 
 // ---------------------------------------------------------------------
 // PARTE 2 — Recebimento
@@ -142,6 +184,10 @@ export async function POST(request: NextRequest) {
         .eq("business_id", up.business_id);
       return finish(`mudou para ${up.upgrade_plan_id}`, up.business_id);
     } catch (e) {
+      // cobrança manual (billing_auto = false): não repete; a Genix trata à mão
+      if (e instanceof Error && e.message === MANUAL_BILLING) {
+        return finish("ignorado: cobrança manual (troca de plano não aplicada)", up.business_id);
+      }
       await admin.from("asaas_webhook_events").delete().eq("id", eventId);
       console.error("Webhook Asaas (troca de plano) falhou", e);
       return NextResponse.json({ error: "retry" }, { status: 500 });
@@ -261,7 +307,7 @@ export async function POST(request: NextRequest) {
         }
         if (differs || sub.billing_sync_status === "pendente") {
           const r = await syncSubscriptionBilling(sub.business_id, { reason: "webhook" });
-          result = `fatura registrada; valor ${r.status === "ok" ? "corrigido" : "a sincronizar"}`;
+          result = `fatura registrada; valor ${r.status === "ok" ? "corrigido" : r.status === "manual" ? "não alterado (cobrança manual)" : "a sincronizar"}`;
         }
       }
 
@@ -292,10 +338,17 @@ export async function POST(request: NextRequest) {
       return finish("ignorado: não estava ativa", sub.business_id);
     }
 
-    // Indique e ganhe (56): 1ª cobrança do indicado estornada/removida → cancela o prêmio não usado
+    // Estorno/remoção de uma cobrança da assinatura
     if (REVERSED.includes(body.event) && body.payment?.id) {
+      const notes: string[] = [];
+      // Indique e ganhe (56): 1ª cobrança do indicado estornada/removida → cancela o prêmio não usado
       const n = await cancelReferralByPayment(body.payment.id);
-      if (n > 0) return finish(`prêmio de indicação cancelado (${body.event})`, sub.business_id);
+      if (n > 0) notes.push("prêmio de indicação cancelado");
+      // Estorno/chargeback de cobrança PAGA → o acesso pago acaba (só avisos novos; nada é reprocessado)
+      if (CUTS_ACCESS.includes(body.event)) {
+        notes.push(await cutAccessOnReversal(sub, subscriptionId, body.payment));
+      }
+      if (notes.length) return finish(`${notes.join("; ")} (${body.event})`, sub.business_id);
     }
 
     // qualquer outro aviso da assinatura: nova tentativa se estiver "a sincronizar"

@@ -381,3 +381,23 @@ export async function cancelPlanChange(): Promise<Result> {
   refresh();
   return { ok: true };
 }
+
+// ---------------------------------------------------------------------
+// Teste do Equipe pelo botão (79): 1 vez por espaço, só a matriz.
+// A regra (conta sem teste, nunca assinou, sem cortesia) mora no banco: start_trial.
+// ---------------------------------------------------------------------
+export async function startTrial(): Promise<Result> {
+  const ctx = await getEditorContext();
+  if (ctx.role !== "owner") return { ok: false, error: "Somente o dono do espaço pode liberar o teste." };
+
+  const { error } = await createClient().rpc("start_trial", { p_business: ctx.business.id });
+  if (error) {
+    if (error.message.includes("TESTE_INDISPONIVEL"))
+      return { ok: false, error: "O teste grátis já foi usado neste espaço." };
+    if (error.message.includes("SEM_PERMISSAO"))
+      return { ok: false, error: "Somente o dono do espaço pode liberar o teste." };
+    return { ok: false, error: "Não foi possível liberar o teste agora. Tente de novo em instantes." };
+  }
+  refresh();
+  return { ok: true };
+}

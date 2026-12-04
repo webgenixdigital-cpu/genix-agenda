@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AlertTriangle, Gift, Sparkles } from "lucide-react";
 import { PLAN_NAMES, recommendedKind, type PlanContext } from "@/lib/plan";
 import { PLAN_PROMISE } from "@/content/planos";
+import { StartTrialButton } from "@/components/admin/assinatura/start-trial-button";
 import { cn } from "@/lib/utils";
 
 export function PlanBanner({
@@ -57,6 +58,7 @@ export function PlanBanner({
         <Link href="/admin/assinatura" className="font-semibold text-primary underline" data-testid="link-faixa-assinar-basico">
           Assinar o Básico
         </Link>
+        {plan.trialAvailable && <StartTrialButton size="sm" testid="btn-comecar-teste-faixa" />}
       </div>
     );
   }
@@ -75,13 +77,17 @@ export function PlanBanner({
         <p className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 shrink-0 text-primary" />
           <span>
-            <strong>Plano Grátis:</strong> agenda interna e cartão de visita, 1 profissional
+            <strong>Plano Grátis:</strong> {plan.linkOn ? "agenda interna e cartão de visita" : "agenda e clientes"}, 1 profissional
             {plan.freeDaysLeft !== null ? ` · ${plan.freeDaysLeft === 1 ? "falta 1 dia" : `faltam ${plan.freeDaysLeft} dias`}` : ""}.
           </span>
         </p>
-        <Link href="/admin/assinatura" className="font-semibold text-primary underline" data-testid="link-faixa-liberar">
-          {soon ? "Assinar o Básico" : "Ver planos pagos"}
-        </Link>
+        {plan.trialAvailable ? (
+          <StartTrialButton size="sm" testid="btn-comecar-teste-faixa" />
+        ) : (
+          <Link href="/admin/assinatura" className="font-semibold text-primary underline" data-testid="link-faixa-liberar">
+            {soon ? "Assinar o Básico" : "Ver planos pagos"}
+          </Link>
+        )}
       </div>
     );
   }

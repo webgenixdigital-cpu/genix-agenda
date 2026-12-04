@@ -102,11 +102,11 @@ export default async function ConfiguracoesPage() {
       id: "link",
       help: "link-vitrine",
       title: "Link da vitrine",
-      summary: `${vitrineLabel(b.slug)} · ${b.is_published ? "publicada" : "não publicada"}${vitrineOnline ? "" : " · cartão de visita"}`,
+      summary: `${vitrineLabel(b.slug)} · ${b.is_published ? "publicada" : "não publicada"}${!plan.linkOn ? " · link desligado no Grátis" : vitrineOnline ? "" : " · cartão de visita"}`,
       description: "O endereço que você divulga no Instagram e no WhatsApp.",
       content: (
         <>
-          {!vitrineOnline && <VitrinePlanNote className="mb-4" />}
+          {!vitrineOnline && <VitrinePlanNote className="mb-4" linkOff={!plan.linkOn} />}
           <LinkForm key={`l-${b.slug}`} initial={{ slug: b.slug, custom_domain: b.custom_domain, is_published: b.is_published }} />
         </>
       ),

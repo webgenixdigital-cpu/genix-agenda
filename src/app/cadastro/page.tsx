@@ -1,4 +1,4 @@
-import { FREE_MONTHS, PLAN_PROMISE, TRIAL_DAYS } from "@/content/planos";
+import { FREE_DAYS, PLAN_PROMISE, TRIAL_DAYS } from "@/content/planos";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
 import { redirect } from "next/navigation";
@@ -10,11 +10,12 @@ import { getActiveNiches } from "@/lib/niches";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Criar conta grátis | Genix Agenda" };
 
+// 79: a conta nasce no Grátis (90 dias); o teste do Equipe começa pelo botão no painel
 const PERKS = [
-  `${TRIAL_DAYS} dias do plano Equipe com tudo liberado, inclusive a vitrine de agendamento online`,
+  `Agenda e clientes grátis por ${FREE_DAYS} dias`,
   "Sem cartão de crédito",
+  `Quando quiser, ${TRIAL_DAYS} dias do plano Equipe com tudo liberado, inclusive a vitrine de agendamento online`,
   "Passo a passo guiado para deixar tudo pronto",
-  `Depois, assine seu plano ou siga no Grátis: agenda interna e cartão de visita por ${FREE_MONTHS} meses`,
   `${PLAN_PROMISE.vitrineFrom}`,
 ];
 
@@ -40,7 +41,7 @@ export default async function CadastroPage({ searchParams }: { searchParams: { n
         </Link>
 
         <div className="mx-auto max-w-md text-center">
-          <h1 className="text-5xl leading-[1.08]">Em 2 minutos sua vitrine está no ar.</h1>
+          <h1 className="text-5xl leading-[1.08]">Em 2 minutos sua agenda está pronta.</h1>
           <ul className="mx-auto mt-12 w-fit space-y-5 text-left">
             {PERKS.map((p) => (
               <li key={p} className="flex gap-3 text-lg text-stone-200">
@@ -66,7 +67,7 @@ export default async function CadastroPage({ searchParams }: { searchParams: { n
           <h2 className="text-center text-3xl">{mode === "full" ? "Criar conta grátis" : "Falta pouco"}</h2>
           <p className="mb-10 mt-3 text-center leading-relaxed text-muted-foreground">
             {mode === "full"
-              ? `${TRIAL_DAYS} dias do plano Equipe com tudo liberado, sem cartão.`
+              ? `Agenda grátis por ${FREE_DAYS} dias, sem cartão. Teste o plano Equipe quando quiser.`
               : "Sua conta foi criada. Agora conte sobre o seu espaço para concluir."}
           </p>
 

@@ -58,6 +58,8 @@ async function loadVitrine(slug: string) {
     /** 59: Grátis e Básico = cartão de visita (sem agendamento online) */
     card_only?: boolean;
     show_badge?: boolean;
+    /** 79: Grátis sem link público — página neutra */
+    link_off?: boolean;
   } | null;
   // extras com cobrança vencida há 15+ dias (29): fora do agendamento online
   const blocked = plan?.blocked_professional_ids ?? [];
@@ -90,6 +92,7 @@ async function loadVitrine(slug: string) {
     onlineClosed: !!plan?.online_closed,
     cardOnly: !!plan?.card_only,
     showBadge: !!plan?.show_badge,
+    linkOff: !!plan?.link_off,
   };
 }
 
@@ -112,6 +115,8 @@ async function hiddenFromSearch(slug: string) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const [data, hidden] = await Promise.all([loadVitrine(params.slug), hiddenFromSearch(params.slug)]);
   if (!data) return { title: "Página não encontrada" };
+  // 79: link desligado (Grátis) — nada do espaço e fora dos buscadores
+  if (data.linkOff) return { title: "Página indisponível | Genix Agenda", robots: { index: false, follow: false } };
   const title = `${data.business.name} | ${data.cardOnly ? "Agende pelo WhatsApp" : "Agende online"}`;
   const description = data.business.tagline ?? data.business.description ?? undefined;
   // link curto: um só endereço oficial (subdomínio), igual em /v/slug e no subdomínio
@@ -134,11 +139,39 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 // ---------------------------------------------------------------------
-// PARTE 2 — Página
+// PARTE 2 — Página neutra (79): espaço no Grátis, sem link público.
+// Não mostra nada do espaço (nem nome, contato ou serviços).
+// ---------------------------------------------------------------------
+function LinkOffPage() {
+  // no subdomínio "/" é a própria vitrine: o link vai para o site principal
+  const host = headers().get("host");
+  const home = subdomainOf(host) ? mainOrigin(host) : "";
+  return (
+    <main className="grid min-h-svh place-items-center bg-[#FAF7F2] p-4" data-testid="pagina-link-desligado">
+      <div className="max-w-md rounded-2xl border bg-white p-8 text-center">
+        <h1 className="font-heading text-2xl">Página indisponível no momento</h1>
+        <p className="copy mt-2 text-muted-foreground">
+          Este link não está ativo agora. Se você é cliente, fale com o espaço pelo contato que você já tem.
+        </p>
+        <a
+          href={`${home}/`}
+          className="tap-target mt-4 inline-flex items-center text-sm text-muted-foreground underline-offset-4 hover:underline"
+          data-testid="link-genix-pagina-neutra"
+        >
+          Feito com Genix Agenda
+        </a>
+      </div>
+    </main>
+  );
+}
+
+// ---------------------------------------------------------------------
+// PARTE 3 — Página
 // ---------------------------------------------------------------------
 export default async function VitrinePage({ params }: Props) {
   const data = await loadVitrine(params.slug);
   if (!data) notFound();
+  if (data.linkOff) return <LinkOffPage />;
 
   const { business: b, services: all, professionals, hours, reviews, blocked, onlineClosed, cardOnly, showBadge } = data;
   const wa = whatsappLink(b.whatsapp, b.whatsapp_message ?? undefined);

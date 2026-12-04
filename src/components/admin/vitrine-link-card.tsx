@@ -2,15 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { Check, Copy, QrCode } from "lucide-react";
+import Link from "next/link";
+import { Check, Copy, Lock, QrCode } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { PanelCard } from "@/components/ui/panel-card";
 import { vitrineUrl } from "@/lib/vitrine-url";
 import { VitrinePlanNote } from "@/components/admin/vitrine-plan-note";
+import { PLAN_PROMISE } from "@/content/planos";
 
-/** cardOnly (59): Grátis e Básico — o link é um cartão de visita */
-export function VitrineLinkCard({ slug, cardOnly = false }: { slug: string; cardOnly?: boolean }) {
+/** cardOnly (59): Básico — o link é um cartão de visita; linkOff (79): Grátis — sem link público */
+export function VitrineLinkCard({ slug, cardOnly = false, linkOff = false }: { slug: string; cardOnly?: boolean; linkOff?: boolean }) {
   const [url, setUrl] = useState(() => vitrineUrl(slug));
   const [copied, setCopied] = useState(false);
 
@@ -23,6 +25,21 @@ export function VitrineLinkCard({ slug, cardOnly = false }: { slug: string; card
     setCopied(true);
     toast.success("Link copiado");
     setTimeout(() => setCopied(false), 2000);
+  }
+
+  if (linkOff) {
+    return (
+      <PanelCard as="div" title="Seu link público" icon={Lock} data-testid="card-link-desligado">
+        <p className="copy text-sm text-muted-foreground">{PLAN_PROMISE.linkOff}</p>
+        <Link
+          href="/admin/assinatura"
+          className="tap-target mt-2 inline-flex items-center font-semibold text-primary underline-offset-4 hover:underline"
+          data-testid="link-ligar-link-publico"
+        >
+          Ver planos
+        </Link>
+      </PanelCard>
+    );
   }
 
   return (

@@ -30,8 +30,18 @@ export const PLAN_RANK: Record<PlanKind, number> = { gratis: 0, basico: 1, profi
 
 /** Duração do Grátis (meses a partir do cadastro) */
 export const FREE_MONTHS = 6;
-/** Teste do Equipe de toda conta nova */
+/** Teste do Equipe (79: começa pelo botão, 1 vez por espaço) */
 export const TRIAL_DAYS = 15;
+/** Grátis a partir da 79: 90 dias do cadastro (contas que já existiam: 90 dias a partir da 79b) */
+export const FREE_DAYS = 90;
+
+/** Botão do teste do Equipe (79): faixa do painel, Início e Assinatura */
+export const TRIAL_CTA = {
+  button: `Acessar todas as funções grátis por ${TRIAL_DAYS} dias`,
+  note: "Plano Equipe completo, inclusive a vitrine de agendamento online e o link público. Sem cartão; 1 vez por espaço.",
+  confirm: `Começar agora o teste de ${TRIAL_DAYS} dias do plano Equipe? Ele conta a partir de hoje e só pode ser usado 1 vez.`,
+  started: (end: string) => `Pronto! Todas as funções liberadas até ${end}.`,
+} as const;
 
 // ---------------------------------------------------------------------
 // Catálogo de recursos: plano mínimo de cada um
@@ -150,6 +160,8 @@ export const PLAN_PROMISE = {
   card: "Seu link funciona como cartão de visita: serviços, preços, endereço, horários, avaliações e o botão “Agendar pelo WhatsApp”.",
   /** oferta da vitrine completa */
   vitrineUpsell: "Com o Profissional, o cliente vê os horários livres e agenda sozinho, 24 horas, e seu espaço aparece no diretório.",
+  /** Grátis sem link público (79): o que o dono vê no painel */
+  linkOff: "No Grátis, seu link público fica desligado: quem abrir vê só uma página neutra. Ele volta no Básico (cartão de visita), no Profissional (agendamento online) ou durante o teste do Equipe.",
   /** frase do fim do teste */
   afterTrial: `No fim do teste, escolha o seu plano ou siga no Grátis, que vale ${FREE_MONTHS} meses a partir do cadastro.`,
 } as const;

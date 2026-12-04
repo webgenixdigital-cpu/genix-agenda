@@ -133,7 +133,7 @@ export function SignupForm({
       }
     }
 
-    // 2) cria o espaço com 15 dias do plano Equipe
+    // 2) cria o espaço no Grátis (79: o teste do Equipe começa pelo botão no painel)
     const { error: rpcError } = await supabase.rpc("create_business_for_user", {
       p_owner_name: ownerName.trim(),
       p_business_name: businessName.trim(),
@@ -287,7 +287,7 @@ export function SignupForm({
       {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-destructive" data-testid="erro-cadastro">{error}</p>}
 
       <Button type="submit" className="h-12 w-full text-base active:scale-95" disabled={!valid || loading} data-testid="btn-criar-conta">
-        {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : mode === "full" ? "Criar conta e começar 15 dias grátis" : "Concluir cadastro"}
+        {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : mode === "full" ? "Criar conta grátis" : "Concluir cadastro"}
       </Button>
     </form>
   );

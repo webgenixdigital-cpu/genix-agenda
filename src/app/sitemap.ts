@@ -19,8 +19,13 @@ async function loadNiches() {
   return (data ?? []) as { id: string; updated_at: string | null }[];
 }
 
-/** Vitrines publicadas, fora a demonstração e as ocultas pela Genix (search_hidden, migration 30) */
+/** Vitrines publicadas, fora a demonstração, as ocultas pela Genix (search_hidden, migration 30)
+ *  e as sem link público (Grátis, migration 79: sitemap_vitrines) */
 async function loadVitrines() {
+  const rpc = await createPublicClient().rpc("sitemap_vitrines");
+  if (!rpc.error) return (rpc.data ?? []) as { slug: string; updated_at: string | null }[];
+
+  // sem a função (migration 79a ainda não aplicada): o filtro de antes
   const { data, error } = await createPublicClient()
     .from("businesses")
     .select("slug, updated_at")

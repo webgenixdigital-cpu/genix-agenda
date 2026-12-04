@@ -102,7 +102,7 @@ export default async function ConfiguracoesPage() {
       id: "link",
       help: "link-vitrine",
       title: "Link da vitrine",
-      summary: `${vitrineLabel(b.slug)} · ${b.is_published ? "publicada" : "não publicada"}${!plan.linkOn ? " · link desligado no Grátis" : vitrineOnline ? "" : " · cartão de visita"}`,
+      summary: `${vitrineLabel(b.slug)} · ${b.is_published ? "publicada" : "não publicada"}${!plan.linkOn ? " · link desligado" : vitrineOnline ? "" : " · cartão de visita"}`,
       description: "O endereço que você divulga no Instagram e no WhatsApp.",
       content: (
         <>

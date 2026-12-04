@@ -3,6 +3,7 @@
 import { AJUDA } from "@/content/ajuda";
 import { brl } from "@/lib/format";
 import { PLAN_NAMES, type PlanKind } from "@/lib/plan-features";
+import { FREE_DAYS, TRIAL_DAYS } from "@/content/planos";
 import type { Plan } from "@/lib/plans-public";
 
 const ROLE: Record<string, string> = { owner: "a matriz (dona do espaço)", reception: "a recepção" };
@@ -27,12 +28,16 @@ function planosTexto(plans: Plan[]) {
       const prices = rows
         .map((p) => `${brl(p.base_price)}/${p.billing_cycle === "YEARLY" ? "ano" : "mês"}`)
         .join(" ou ");
-      const extra = kind === "equipe" && rows[0].extra_professional_price > 0
-        ? `; até ${rows[0].included_professionals} profissionais inclusos, extra ${rows
+      const extra = (kind === "profissional" || kind === "equipe") && rows[0].extra_professional_price > 0
+        ? `; ${rows[0].included_professionals} profissionais incluídos, extra ${rows
             .map((p) => `${brl(p.extra_professional_price)}/${p.billing_cycle === "YEARLY" ? "ano" : "mês"}`)
             .join(" ou ")}`
         : "";
-      return `- ${PLAN_NAMES[kind]}: ${kind === "gratis" ? "sem custo" : prices}${extra}`;
+      return `- ${PLAN_NAMES[kind]}: ${
+        kind === "gratis"
+          ? `sem custo por ${FREE_DAYS} dias do cadastro, com as mesmas funções do Básico; depois, painel só consulta até assinar. O teste de ${TRIAL_DAYS} dias do Equipe começa pelo botão e conta dentro desse prazo`
+          : prices
+      }${extra}`;
     })
     .filter(Boolean)
     .join("\n");

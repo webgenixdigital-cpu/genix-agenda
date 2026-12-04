@@ -114,7 +114,7 @@ export default async function PainelLayout({ children }: { children: React.React
           businessName={ctx.business.name}
           slug={ctx.business.slug}
           email={isDemo ? "Conta de demonstração" : ctx.email}
-          lockedHrefs={lockedHrefsFor(plan.kind)}
+          lockedHrefs={lockedHrefsFor(plan.accessKind)}
           role={ctx.role}
           petMode={ctx.business.subcategory === PET_NICHE_ID}
           initialCollapsed={sidebarCollapsed}

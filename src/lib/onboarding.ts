@@ -2,7 +2,7 @@
 import { createClient } from "@/lib/supabase/server";
 import type { PlanContext } from "@/lib/plan";
 import { planAllows } from "@/lib/plan-features";
-import { FREE_MONTHS, PLAN_PROMISE, TRIAL_CTA } from "@/content/planos";
+import { PLAN_PROMISE, TRIAL_CTA } from "@/content/planos";
 import { vitrineLabel } from "@/lib/vitrine-url";
 
 export type OnboardingAction = "link" | "confirm" | "suggest" | "solo" | "copy";
@@ -137,7 +137,7 @@ export function buildOnboarding(business: BusinessLike, plan: PlanContext, count
       title: "Escolha seu plano",
       why:
         plan.trialDaysLeft !== null
-          ? `Seu teste do plano Equipe termina em ${plan.trialDaysLeft} ${plan.trialDaysLeft === 1 ? "dia" : "dias"}. Depois, você pode seguir no Grátis por ${FREE_MONTHS} meses (agenda interna e cartão de visita).`
+          ? `Seu teste do plano Equipe termina em ${plan.trialDaysLeft} ${plan.trialDaysLeft === 1 ? "dia" : "dias"}. Depois, você volta ao Grátis, com as funções do Básico, até o fim do prazo grátis.`
           : plan.trialAvailable
             ? TRIAL_CTA.note
             : `Básico: agenda sem prazo, link público, fila de véspera e financeiro. ${PLAN_PROMISE.vitrineFrom}.`,

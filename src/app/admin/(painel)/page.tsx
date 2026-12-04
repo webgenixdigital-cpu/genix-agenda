@@ -8,7 +8,6 @@ import {
   CalendarCheck,
   CalendarDays,
   CalendarOff,
-  Gift,
   HandCoins,
   ListChecks,
   MessageCircle,
@@ -26,8 +25,9 @@ import { brl, longDate } from "@/lib/format";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { VitrineLinkCard } from "@/components/admin/vitrine-link-card";
 import { ConfirmIntroCard } from "@/components/admin/confirm-intro-card";
-import { StartTrialButton } from "@/components/admin/assinatura/start-trial-button";
-import { TRIAL_CTA } from "@/content/planos";
+import { UpgradeCard } from "@/components/admin/assinatura/upgrade-card";
+import { FREE_WARN_DAYS, includedFrom } from "@/content/planos";
+import { getPlanOffer } from "@/lib/plans-server";
 import { HomeTile, type HomeTileTone } from "@/components/admin/inicio/home-tile";
 import { ReferralHomeCard } from "@/components/admin/inicio/referral-home-card";
 import { Button } from "@/components/ui/button";
@@ -290,12 +290,12 @@ function buildTiles(role: AdminContext["role"], plan: PlanContext, d: HomeData):
       tiles.push(tile(plural(plan.trialDaysLeft, "dia", "dias"), "de teste do plano Equipe", plan.trialDaysLeft <= 3 ? "alerta" : "normal"));
     } else if (plan.status === "past_due") {
       tiles.push(tile(name, "pagamento da assinatura em atraso", "alerta"));
-    } else if (plan.tier === "gratis" && plan.freeOver) {
-      tiles.push(tile("Só consulta", "Grátis encerrado · assine o Básico para agendar", "alerta"));
-    } else if (plan.tier === "gratis") {
+    } else if (plan.billing === "gratis" && plan.freeOver) {
+      tiles.push(tile("Só consulta", "Grátis encerrado · ative o Básico para agendar", "alerta"));
+    } else if (plan.billing === "gratis") {
       tiles.push(
         plan.freeDaysLeft !== null
-          ? tile(plural(plan.freeDaysLeft, "dia", "dias"), "restantes do Grátis · agenda interna", plan.freeDaysLeft <= 15 ? "alerta" : "normal")
+          ? tile(plural(plan.freeDaysLeft, "dia", "dias"), "restantes do Grátis · funções do Básico", plan.freeDaysLeft <= FREE_WARN_DAYS ? "alerta" : "normal")
           : tile("Grátis", "conheça os planos pagos")
       );
     } else if (plan.status === "active") {
@@ -348,6 +348,10 @@ export default async function Dashboard({ searchParams }: Props) {
   const referralCode = isOwner ? (business as unknown as { referral_code?: string | null }).referral_code : null;
 
   const tiles = buildTiles(role, plan, d);
+
+  // 81: card de upgrade no Grátis e no Básico (o que o Profissional e o Equipe acrescentam)
+  const showUpgrade = isOwner && !plan.internal && !allows(plan, "profissional");
+  const upgradeInc = showUpgrade ? includedFrom(await getPlanOffer(business.id)) : {};
   const greeting = role === "staff" && d.meName ? firstName(d.meName) : business.name;
 
   return (
@@ -369,13 +373,8 @@ export default async function Dashboard({ searchParams }: Props) {
         />
       )}
 
-      {/* 79: conta nova no Grátis pode liberar o teste do Equipe (1 vez) */}
-      {isOwner && plan.trialAvailable && (
-        <PanelCard title="Teste grátis do plano Equipe" icon={Gift} bodyClassName="p-5" data-testid="card-comecar-teste">
-          <p className="copy text-sm text-muted-foreground">{TRIAL_CTA.note}</p>
-          <StartTrialButton className="mt-4 w-full sm:w-auto" testid="btn-comecar-teste-inicio" />
-        </PanelCard>
-      )}
+      {/* 81: Grátis/Básico — o que o Profissional e o Equipe acrescentam + teste do Equipe (1 vez) */}
+      {showUpgrade && <UpgradeCard plan={plan} inc={upgradeInc} isOwner={isOwner} where="inicio" />}
 
       {showConfirmIntro && <ConfirmIntroCard />}
 

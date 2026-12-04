@@ -1,7 +1,7 @@
 // Tabela comparativa dos 4 planos (Assinatura). Textos em src/content/planos.ts;
 // preços da tabela plans. Rola só dentro da tabela no celular (.scroll-shadow-x).
 import { Check, Minus } from "lucide-react";
-import { FREE_MONTHS, LAUNCH_TEXT, PLAN_ORDER, planFeatureRows, type PlanCell } from "@/content/planos";
+import { FREE_DAYS, LAUNCH_TEXT, PLAN_ORDER, planFeatureRows, yearlyBonus, type PlanCell } from "@/content/planos";
 import { PLAN_NAMES, type PlanKind } from "@/content/planos";
 import { brl } from "@/lib/format";
 import { offerEndLabel, offerOpen, type LaunchOffer, type Plan } from "@/lib/plans-public";
@@ -26,8 +26,11 @@ export function PlansComparison({
   const offer = offerOpen(rawOffer) ? rawOffer : null;
   const teamM = plans.find((p) => p.kind === "equipe" && p.billing_cycle === "MONTHLY");
   const teamY = plans.find((p) => p.kind === "equipe" && p.billing_cycle === "YEARLY");
-  const included = teamM?.included_professionals ?? 3;
-  const rows = planFeatureRows(included);
+  const proM = plans.find((p) => p.kind === "profissional" && p.billing_cycle === "MONTHLY");
+  const proY = plans.find((p) => p.kind === "profissional" && p.billing_cycle === "YEARLY");
+  const included = teamM?.included_professionals ?? 1;
+  const rows = planFeatureRows({ profissional: proM?.included_professionals ?? 1, equipe: included });
+  const bonus = yearlyBonus(proM?.base_price, proY?.base_price);
   const plan = (k: PlanKind, c: Plan["billing_cycle"]) => plans.find((p) => p.kind === k && p.billing_cycle === c);
   const price = (k: PlanKind, c: Plan["billing_cycle"]) => plan(k, c)?.base_price;
   const promo = (k: PlanKind, c: Plan["billing_cycle"]) => {
@@ -76,7 +79,7 @@ export function PlansComparison({
                   {k === "gratis" ? "R$ 0" : priceText(k, "MONTHLY", "/mês") ?? "—"}
                 </span>
                 <span className="block text-xs font-normal text-muted-foreground">
-                  {k === "gratis" ? `por ${FREE_MONTHS} meses` : price(k, "YEARLY") != null ? <>ou {priceText(k, "YEARLY", "/ano")}</> : ""}
+                  {k === "gratis" ? `por ${FREE_DAYS} dias` : price(k, "YEARLY") != null ? <>ou {priceText(k, "YEARLY", "/ano")}</> : ""}
                 </span>
               </th>
             ))}
@@ -97,8 +100,9 @@ export function PlansComparison({
       </table>
       {teamM && (
         <p className="border-t p-3 text-xs text-muted-foreground">
-          Equipe: até {included} profissionais inclusos. Cada profissional ativo a mais soma {brl(teamM.extra_professional_price)}/mês
-          {teamY ? ` (ou ${brl(teamY.extra_professional_price)}/ano no anual)` : ""}. Anual = 2 meses grátis.
+          {proM && proM.extra_professional_price > 0 ? `Profissional: ${proM.included_professionals} profissionais incluídos. ` : ""}
+          Equipe: {included} profissionais incluídos. Cada profissional ativo a mais soma {brl(teamM.extra_professional_price)}/mês
+          {teamY ? ` (ou ${brl(teamY.extra_professional_price)}/ano no anual)` : ""}.{bonus ? ` Anual com ${bonus}.` : ""}
           {offer &&
             (offer.duration_months
               ? ` Profissional e Equipe: ${LAUNCH_TEXT.until(offer.label, offerEndLabel(offer)).toLowerCase()} para quem assinar, ${LAUNCH_TEXT.forMonths(offer.duration_months)}; depois, o preço normal. O profissional extra não tem desconto.`

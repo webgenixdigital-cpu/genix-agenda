@@ -73,18 +73,27 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
 
 ## 4. Decisões de produto (respeitar sempre)
 
-- **Freemium — 4 planos** (migrations 28a/28b e **52a/52b**): toda conta nova ganha **15 dias do Equipe**; no fim do teste
-  a oferta segue a equipe ativa (1 profissional → Profissional; 2+ → Equipe); sem pagamento, cai no **Grátis** (nada é apagado).
+- **Freemium — 4 planos** (migrations 28a/28b, 52a/52b, 79 e **81**): toda conta nova nasce no **Grátis de 45 dias com as
+  funções do Básico** e pode, 1 vez, começar o **teste de 15 dias do Equipe pelo botão** (`start_trial`; termina no máximo
+  no fim do Grátis — `least`; recusado faltando < 3 dias). No fim do teste a conta volta ao Grátis-Básico até o fim dos
+  45 dias; a oferta segue a equipe ativa (1 profissional → Profissional; 2+ → Equipe). Nada é apagado.
+  - **Cobrança × acesso (81):** `billing_tier` = situação de cobrança (corpo antigo do `access_tier`: pago/teste/cortesia
+    × grátis); `access_tier` = acesso (Grátis com `free_ends_at > now()` = `completo`). `plan_kind` segue `gratis`
+    (selo, nome, teto, Nix) e `plan_allows` trata o Grátis no prazo como Básico (`free_period_active`). Faixas e textos
+    do Grátis: `plan.billing`; travas: `allows(plan, …)` (usa `plan.accessKind`). Link público: Básico em diante e
+    Grátis até 7 dias depois do fim (`public_link_allowed`, modo consulta); depois, página neutra. E-mails D-7/D-3/D-0:
+    etapa A2 (separada).
   Ordem: Grátis < Básico < Profissional < Equipe (`plan_rank`/`plan_allows` no banco; `planAllows`/`allows` no código).
   - **Vitrine só a partir do Profissional (59):** o teste de 15 dias libera tudo, **inclusive a vitrine de agendamento
     online**. No Grátis e no Básico o link `/v/[slug]` é um **cartão de visita** (serviços e preços sem combos/pacotes,
     endereço, horários, avaliações já recebidas, botão “Agendar pelo WhatsApp”; `public_plan_info.card_only`), fora do
     diretório (`/espacos`, `/explorar`) e dentro do sitemap. Regra única no banco: `vitrine_online_allowed(bid)`
     (= `plan_allows(bid, 'profissional')`; cortesia e teste liberam). O limite de 6/dia do Grátis deixou de existir.
-  - **Grátis** (**6 meses**, `subscriptions.free_ends_at`): contas novas = cadastro + 6 meses (o teste fica dentro);
-    contas que existiam antes da 52b = publicação + 6 meses. Agenda interna, clientes/ficha, remarcar, editar e trocar
-    serviço, **1 profissional**, cartão de visita com o selo "Feito com Genix Agenda", avaliações (moderação em todos os
-    planos). **Fim dos 6 meses** (`free_period_over`): painel **SÓ CONSULTA** — vê agenda, clientes e histórico e pode
+  - **Grátis** (**45 dias**, `subscriptions.free_ends_at`, 81): contas novas = cadastro + 45 dias (o teste fica dentro);
+    contas anteriores mantêm a data gravada. **Mesmas funções do Básico** (caixa, fila de véspera, custo/margem, link em
+    cartão de visita), **1 profissional**, com o selo "Feito com Genix Agenda". Painel: mensagem fixa “O plano Básico mantém
+    exatamente as mesmas funções…” + “Ativar o Básico” (`/admin/assinatura?plano=basico`) e card de upgrade
+    (`upgradeFromBasic`). **Fim do prazo** (`free_period_over`): painel **SÓ CONSULTA** — vê agenda, clientes e histórico e pode
     **cancelar**; não cria, edita, remarca, confirma nem conclui agendamentos, nem cria/edita clientes (gatilho
     `guard_free_read_only`, erro `PLANO_CONSULTA`; na tela `usePlanFlags().readOnly`). Nada é apagado.
   - **Básico** (R$ 28,70/mês | R$ 287,00/ano): Grátis sem prazo e sem selo + **fila manual de véspera** e financeiro

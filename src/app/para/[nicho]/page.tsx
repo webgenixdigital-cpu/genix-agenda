@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { brl, duration } from "@/lib/format";
 import { getActiveNiches } from "@/lib/niches";
 import { getLaunchOffer, getPublicPlans } from "@/lib/plans-server";
-import { FREE_MONTHS, PLAN_PROMISE, TRIAL_DAYS } from "@/content/planos";
+import { FREE_DAYS, PLAN_PROMISE, TRIAL_DAYS } from "@/content/planos";
 
 export const revalidate = 3600;
 
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!n) return { title: "Página não encontrada" };
   return {
     title: `Agenda online para ${n.name} | Genix Agenda`,
-    description: `Vitrine digital e agenda online para ${n.name.toLowerCase()}. Teste ${PLAN_PROMISE.trial}, sem cartão. Grátis por ${FREE_MONTHS} meses com agenda interna e cartão de visita.`,
+    description: `Vitrine digital e agenda online para ${n.name.toLowerCase()}. ${PLAN_PROMISE.free}, sem cartão. Teste ${PLAN_PROMISE.trial}.`,
   };
 }
 
@@ -43,7 +43,7 @@ const STEPS = [
 ];
 
 
-const TRUST = [`${TRIAL_DAYS} dias com tudo liberado`, `${FREE_MONTHS} meses no plano Grátis`, "Sem cartão"];
+const TRUST = [`${FREE_DAYS} dias grátis com as funções do Básico`, `Teste de ${TRIAL_DAYS} dias com tudo liberado`, "Sem cartão"];
 
 // ---------------------------------------------------------------------
 // PARTE 2 — Página
@@ -199,7 +199,7 @@ export default async function NichoPage({ params }: Props) {
             <div className="text-center">
               <h2 className="text-3xl md:text-[42px]">Comece grátis. Cresça no seu ritmo.</h2>
               <p className="copy mt-4 text-muted-foreground">
-                Toda conta nova ganha {PLAN_PROMISE.trial}. {PLAN_PROMISE.afterTrial} {PLAN_PROMISE.vitrineFrom}.
+                {PLAN_PROMISE.free}. Teste o plano Equipe quando quiser: {PLAN_PROMISE.trial}. {PLAN_PROMISE.afterTrial} {PLAN_PROMISE.vitrineFrom}.
               </p>
             </div>
             <div className="mt-12">

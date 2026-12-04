@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Eye, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PLAN_PROMISE, TRIAL_DAYS } from "@/content/planos";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 // Os links usam <a> (e não <Link>) para garantir uma requisição real ao servidor,
@@ -49,7 +50,7 @@ export function DemoBanner() {
             </span>
             <DialogTitle className="font-heading text-2xl">Disponível na sua conta</DialogTitle>
             <DialogDescription>
-              Na demonstração nada é salvo. Crie sua conta grátis e use tudo por 15 dias, sem cartão.
+              Na demonstração nada é salvo. Crie sua conta grátis: {PLAN_PROMISE.free}, sem cartão, e teste tudo por {TRIAL_DAYS} dias quando quiser.
             </DialogDescription>
           </DialogHeader>
           <Button asChild className="h-12 text-base" data-testid="btn-demo-modal-criar">

@@ -235,7 +235,7 @@ export function ReceptionSection({ members, canInvite }: { members: AccessInfo[]
         ) : (
           <Button asChild variant="outline" className="h-11">
             <Link href="/admin/assinatura">
-              <Lock className="mr-1.5 h-4 w-4" /> Recepção no plano Equipe
+              <Lock className="mr-1.5 h-4 w-4" /> Recepção a partir do Profissional
             </Link>
           </Button>
         )}

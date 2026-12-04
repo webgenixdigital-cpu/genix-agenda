@@ -26,10 +26,15 @@ export type PlanContext = {
   freeDaysLeft: number | null;
   /** Grátis vencido: a vitrine não aceita agendamento online */
   freeOver: boolean;
+  /** teto de profissionais ativos (plan_max_professionals; null = sem teto, extras cobrados) */
+  maxProfessionals: number | null;
 };
 
-/** Recursos de equipe (acessos individuais, comissões, salão-parceiro) */
+/** Recursos de equipe (acesso de profissional, comissões, salão-parceiro) */
 export const hasTeamFeatures = (plan: Pick<PlanContext, "kind">) => plan.kind === "equipe";
+
+/** Acesso de recepção: a partir do Profissional (78; antes só no Equipe) */
+export const hasReceptionAccess = (plan: Pick<PlanContext, "kind">) => planAllows(plan.kind, "profissional");
 
 const daysUntil = (iso: string | null | undefined) => {
   if (!iso) return null;
@@ -40,7 +45,7 @@ const daysUntil = (iso: string | null | undefined) => {
 export const getPlanContext = cache(async (businessId: string): Promise<PlanContext> => {
   const supabase = createClient();
 
-  const [{ data: tier }, { data: kind, error: kindError }, subRes, { data: g }] = await Promise.all([
+  const [{ data: tier }, { data: kind, error: kindError }, subRes, { data: g }, maxRes] = await Promise.all([
     supabase.rpc("access_tier", { bid: businessId }),
     supabase.rpc("plan_kind", { bid: businessId }),
     supabase
@@ -50,6 +55,7 @@ export const getPlanContext = cache(async (businessId: string): Promise<PlanCont
       .maybeSingle(),
     // sem a tabela (migration 38 ainda não aplicada) vem erro → sem cortesia
     supabase.from("plan_grants").select("kind, expires_at").eq("business_id", businessId).maybeSingle(),
+    supabase.rpc("plan_max_professionals", { bid: businessId }),
   ]);
 
   // sem a coluna free_ends_at (migration 52a ainda não aplicada): lê sem ela
@@ -96,6 +102,10 @@ export const getPlanContext = cache(async (businessId: string): Promise<PlanCont
     freeEndsAt,
     freeDaysLeft: t === "gratis" && !freeOver ? daysUntil(freeEndsAt) : null,
     freeOver,
+    // sem a função (erro): Equipe sem teto, os outros 1 (regra de antes da 78)
+    maxProfessionals: maxRes.error
+      ? k === "equipe" ? null : 1
+      : maxRes.data == null ? null : Number(maxRes.data),
   };
 });
 

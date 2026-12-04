@@ -20,7 +20,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { asaas, AsaasError, type AsaasPayment, type AsaasSubscription } from "@/lib/asaas";
 import { todayISO } from "@/lib/dates";
 import { brl } from "@/lib/format";
-import { isSoloKind, kindOfPlanId } from "@/lib/plan-ids";
 import { expectedPaymentValue } from "@/lib/referral-credit";
 
 /** menor cobrança avulsa aceita pelo Asaas (R$) */
@@ -28,8 +27,22 @@ export const MIN_CHARGE = 5;
 
 export const EXTRA_OVERDUE =
   "Há uma cobrança de profissional extra em aberto. Pague a fatura na Assinatura para ativar novos profissionais.";
+/** cobrança manual: subscriptions.billing_auto = false (29). A Genix ajusta o Asaas à mão. */
+export const MANUAL_BILLING =
+  "Este espaço tem cobrança manual (sincronia automática desligada). Nada foi alterado no Asaas; fale com a Genix.";
+
+/** billing_auto = false: nenhum caminho automático mexe na assinatura nem nas cobranças do Asaas */
+export async function isManualBilling(businessId: string): Promise<boolean> {
+  const { data } = await createAdminClient()
+    .from("subscriptions")
+    .select("billing_auto")
+    .eq("business_id", businessId)
+    .maybeSingle();
+  return data?.billing_auto === false;
+}
+
 export const SCHEDULED_DOWNGRADE =
-  "Você agendou a troca para um plano de 1 profissional (Básico ou Profissional). Para ativar mais alguém, desfaça a troca agendada na Assinatura.";
+  "Você agendou a troca para um plano com limite de profissionais. Para ativar mais alguém, desfaça a troca agendada na Assinatura.";
 
 export type BillingQuote = {
   plan: string;
@@ -52,6 +65,10 @@ export type BillingQuote = {
   discount_ends_on: string | null;
   /** vencimento usado na conta */
   ref_date: string;
+  /** preço cheio riscado + extras (78; null = linha sem lançamento travado) */
+  list_total: number | null;
+  /** teto de profissionais da linha (78; null = sem teto, extras cobrados) */
+  max_professionals: number | null;
 };
 
 type Sub = {
@@ -126,6 +143,11 @@ export async function billingQuote(
     discount_months: q.discount_months == null ? null : Number(q.discount_months),
     discount_ends_on: (q.discount_ends_on as string | null) ?? null,
     ref_date: String(q.ref_date ?? ""),
+    list_total: q.list_total == null ? null : Number(q.list_total),
+    // sem a 78 o campo não vem: Equipe sem teto, os outros 1 (regra de antes)
+    max_professionals: "max_professionals" in q
+      ? (q.max_professionals == null ? null : Number(q.max_professionals))
+      : q.kind === "equipe" ? null : 1,
   };
 }
 
@@ -145,11 +167,13 @@ export async function applySubscriptionValues(
   const admin = createAdminClient();
   const { data: sub } = await admin
     .from("subscriptions")
-    .select("asaas_subscription_id")
+    .select("asaas_subscription_id, billing_auto")
     .eq("business_id", businessId)
     .maybeSingle();
   const id = sub?.asaas_subscription_id as string | undefined;
   if (!id) return null;
+  // cobrança manual: nunca muda o valor no Asaas (quem chama trata o erro)
+  if (sub?.billing_auto === false) throw new Error(MANUAL_BILLING);
 
   const s = await asaas<AsaasSubscription>(`/subscriptions/${id}`);
   const next = await billingQuote(businessId, { plan: opts.plan, ref: s.nextDueDate });
@@ -319,8 +343,10 @@ export async function previewTeamChange(businessId: string, delta: 1 | -1): Prom
   if (delta > 0) {
     const { data: overdue } = await admin.rpc("billing_extra_overdue", { bid: businessId });
     if (overdue) return { ok: false, error: EXTRA_OVERDUE };
-    if (now >= 1 && sub.scheduled_plan_id && isSoloKind(kindOfPlanId(sub.scheduled_plan_id))) {
-      return { ok: false, error: SCHEDULED_DOWNGRADE };
+    // troca agendada para uma linha com teto (78: o teto vem da linha, não do tipo)
+    if (sub.scheduled_plan_id) {
+      const { data: sp } = await admin.from("plans").select("max_professionals").eq("id", sub.scheduled_plan_id).maybeSingle();
+      if (sp?.max_professionals != null && now >= Number(sp.max_professionals)) return { ok: false, error: SCHEDULED_DOWNGRADE };
     }
   }
 
@@ -328,10 +354,18 @@ export async function previewTeamChange(businessId: string, delta: 1 | -1): Prom
   if (!sub.asaas_subscription_id) {
     // cancelada, Grátis ou teste vencido: sem cobrança e sem aviso
     if (sub.status !== "trialing" || !sub.trial_ends_at || new Date(sub.trial_ends_at).getTime() <= Date.now()) return NONE;
+    // linhas do Equipe que este espaço pode assinar hoje (oferta, 78)
+    const { data: offer } = await admin.rpc("plan_offer", { p_bid: businessId });
+    const team = (c: "MONTHLY" | "YEARLY", fallback: string) =>
+      ((offer ?? []) as { id: string; kind: string; billing_cycle: string }[]).find(
+        (p) => p.kind === "equipe" && p.billing_cycle === c
+      )?.id ?? fallback;
+    const teamM = team("MONTHLY", "equipe_mensal");
+    const teamY = team("YEARLY", "equipe_anual");
     const [m0, m1, a1] = await Promise.all([
-      billingQuote(businessId, { plan: "equipe_mensal", professionals: now }),
-      billingQuote(businessId, { plan: "equipe_mensal", professionals: next }),
-      billingQuote(businessId, { plan: "equipe_anual", professionals: next }),
+      billingQuote(businessId, { plan: teamM, professionals: now }),
+      billingQuote(businessId, { plan: teamM, professionals: next }),
+      billingQuote(businessId, { plan: teamY, professionals: next }),
     ]);
     if (!m0 || !m1 || !a1 || sameValue(m0.total, m1.total)) return NONE;
     return {
@@ -376,7 +410,7 @@ export async function previewTeamChange(businessId: string, delta: 1 | -1): Prom
 // Sempre lê o valor real no Asaas (assinatura e cobranças em aberto) e corrige
 // o que estiver diferente do esperado para cada vencimento.
 // ---------------------------------------------------------------------
-export type SyncResult = { status: "ok" | "pendente" | "sem-assinatura"; error?: string };
+export type SyncResult = { status: "ok" | "pendente" | "sem-assinatura" | "manual"; error?: string };
 
 export async function syncSubscriptionBilling(
   businessId: string,
@@ -385,8 +419,15 @@ export async function syncSubscriptionBilling(
   const admin = createAdminClient();
   const subscriptions = () => admin.from("subscriptions");
 
-  const { data: head } = await subscriptions().select("asaas_subscription_id").eq("business_id", businessId).maybeSingle();
+  const { data: head } = await subscriptions()
+    .select("asaas_subscription_id, billing_auto")
+    .eq("business_id", businessId)
+    .maybeSingle();
   if (!head?.asaas_subscription_id) return { status: "sem-assinatura" };
+  // cobrança manual (billing_auto = false): nem avulsa de extra nem ajuste de valor.
+  // Vale para todos os caminhos: equipe (gatilho → pendente → syncIfPending), webhook e /genix.
+  // O "pendente" que o gatilho grava fica, como lembrete no /genix.
+  if (head.billing_auto === false) return { status: "manual", error: MANUAL_BILLING };
 
   // trava por assinatura: quem não pega deixa "pendente"; quem tem a trava
   // recalcula no fim e repete se a equipe mudou no meio do caminho

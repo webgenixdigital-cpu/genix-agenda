@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { brl } from "@/lib/format";
 import { isValidCpfCnpj, maskCpfCnpj } from "@/lib/cpf-cnpj";
-import { isSoloKind, planIdFor, type Cycle, type PaidKind } from "@/lib/plan-ids";
+import { type Cycle, type PaidKind } from "@/lib/plan-ids";
 import { PLAN_NAMES } from "@/lib/plan-features";
 import { cn } from "@/lib/utils";
 
@@ -16,14 +16,22 @@ import { cn } from "@/lib/utils";
 export type Quotes = Record<PaidKind, Record<Cycle, number>>;
 
 /** cupom de lançamento (53): preço cheio e aviso ("Preço de lançamento até 31/12/2026 · por 12 meses"); null = sem desconto */
-export type Discounts = Record<PaidKind, Record<Cycle, { full: number; note: string } | null>>;
+/** locked = preço de lançamento travado enquanto mantiver a assinatura (78), sem "depois" */
+export type Discounts = Record<PaidKind, Record<Cycle, { full: number; note: string; locked?: boolean } | null>>;
+
+/** linha da oferta de cada plano e ciclo (plan_offer, 78) */
+export type PlanIds = Record<PaidKind, Record<Cycle, string>>;
+/** teto de profissionais de cada plano (null = sem teto, extras cobrados) e quantos estão inclusos */
+export type PlanLimits = Record<PaidKind, { max: number | null; included: number }>;
 
 type Props = {
   quotes: Quotes;
+  planIds: PlanIds;
+  limits: PlanLimits;
   discounts?: Discounts | null;
-  /** profissionais ativos (Básico e Profissional são para 1) */
+  /** profissionais ativos (o teto vem da linha do plano) */
   activePros: number;
-  /** extras cobrados no Equipe (além dos 3 inclusos) */
+  /** extras cobrados no Equipe (além dos inclusos) */
   equipeExtras: number;
   /** plano sugerido (destaque "Indicado para você") */
   recommended: PaidKind;
@@ -35,16 +43,21 @@ const METHODS = [
   { value: "CREDIT_CARD", label: "Cartão", icon: CreditCard, hint: "Renova sozinho" },
 ] as const;
 
-const KINDS: { id: PaidKind; title: string; text: string }[] = [
-  { id: "basico", title: "Básico", text: "Agenda sem prazo, lembretes da véspera e financeiro para 1 profissional." },
-  { id: "profissional", title: "Profissional", text: "Tudo do Básico + vitrine online, encaixe, bloqueios, recorrência, retornos, pacotes, combos e WhatsApp automático." },
-  { id: "equipe", title: "Equipe", text: "Para salões e equipes: até 3 profissionais, acessos da equipe e comissões." },
+const KINDS: { id: PaidKind; title: string; text: (included: number) => string }[] = [
+  { id: "basico", title: "Básico", text: () => "Agenda sem prazo, lembretes da véspera e financeiro para 1 profissional." },
+  {
+    id: "profissional",
+    title: "Profissional",
+    text: () => "Tudo do Básico + vitrine online, encaixe, bloqueios, recorrência, retornos, pacotes, combos e WhatsApp automático.",
+  },
+  { id: "equipe", title: "Equipe", text: (n) => `Para salões e equipes: até ${n} profissionais inclusos, acessos da equipe e comissões.` },
 ];
 
-export function SubscribeForm({ quotes, discounts, activePros, equipeExtras, recommended, firstDueLabel }: Props) {
+export function SubscribeForm({ quotes, planIds, limits, discounts, activePros, equipeExtras, recommended, firstDueLabel }: Props) {
   const [pending, start] = useTransition();
-  const soloBlocked = activePros > 1;
-  const [kind, setKind] = useState<PaidKind>(soloBlocked ? "equipe" : recommended);
+  /** o plano tem teto e há mais profissionais ativos do que ele permite */
+  const blocked = (k: PaidKind) => limits[k].max != null && activePros > (limits[k].max ?? 0);
+  const [kind, setKind] = useState<PaidKind>(blocked(recommended) ? "equipe" : recommended);
   const [cycle, setCycle] = useState<Cycle>("anual");
   const [method, setMethod] = useState<(typeof METHODS)[number]["value"]>("PIX");
   const [name, setName] = useState("");
@@ -52,7 +65,7 @@ export function SubscribeForm({ quotes, discounts, activePros, equipeExtras, rec
   const [error, setError] = useState<string | null>(null);
 
   const docOk = isValidCpfCnpj(doc);
-  const valid = name.trim().length >= 3 && docOk && !(isSoloKind(kind) && soloBlocked);
+  const valid = name.trim().length >= 3 && docOk && !blocked(kind);
   const total = quotes[kind][cycle];
   const discount = discounts?.[kind][cycle] ?? null;
   const per = cycle === "anual" ? "/ano" : "/mês";
@@ -60,7 +73,7 @@ export function SubscribeForm({ quotes, discounts, activePros, equipeExtras, rec
   function submit() {
     setError(null);
     start(async () => {
-      const r = await startSubscription({ planId: planIdFor(kind, cycle), billingType: method, holderName: name, cpfCnpj: doc });
+      const r = await startSubscription({ planId: planIds[kind][cycle], billingType: method, holderName: name, cpfCnpj: doc });
       if (!r) return; // demonstração: o servidor redirecionou
       if (!r.ok) {
         setError(r.error);
@@ -83,7 +96,7 @@ export function SubscribeForm({ quotes, discounts, activePros, equipeExtras, rec
         <legend className="mb-3 text-sm font-semibold text-primary">1. Escolha o plano</legend>
         <div className="grid gap-3 md:grid-cols-3">
           {KINDS.map((k) => {
-            const disabled = isSoloKind(k.id) && soloBlocked;
+            const disabled = blocked(k.id);
             const d = discounts?.[k.id][cycle] ?? null;
             return (
               <button
@@ -128,7 +141,9 @@ export function SubscribeForm({ quotes, discounts, activePros, equipeExtras, rec
                   </p>
                 )}
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {disabled ? `Você tem ${activePros} profissionais ativos. O ${k.title} é para 1.` : k.text}
+                  {disabled
+                    ? `Você tem ${activePros} profissionais ativos. O ${k.title} é para ${limits[k.id].max === 1 ? "1" : `até ${limits[k.id].max}`}.`
+                    : k.text(limits[k.id].included)}
                 </p>
                 {k.id === "equipe" && equipeExtras > 0 && (
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -216,9 +231,11 @@ export function SubscribeForm({ quotes, discounts, activePros, equipeExtras, rec
         </p>
         {discount && (
           <p className="mt-1" data-testid="resumo-desconto">
-            {discount.note.includes("depois")
-              ? `${discount.note}, sem precisar fazer nada.`
-              : `${discount.note}. Depois, ${brl(discount.full)}${per}, sem precisar fazer nada.`}
+            {discount.locked
+              ? `${discount.note}. O preço normal é ${brl(discount.full)}${per}.`
+              : discount.note.includes("depois")
+                ? `${discount.note}, sem precisar fazer nada.`
+                : `${discount.note}. Depois, ${brl(discount.full)}${per}, sem precisar fazer nada.`}
           </p>
         )}
       </div>

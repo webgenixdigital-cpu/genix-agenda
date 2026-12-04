@@ -6,12 +6,13 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getEditorContext } from "@/lib/admin";
 import { asaas, AsaasError, type AsaasBillingType, type AsaasCustomer, type AsaasPayment, type AsaasSubscription } from "@/lib/asaas";
 import { isValidCpfCnpj, onlyDigits } from "@/lib/cpf-cnpj";
-import { cycleOfPlanId, isPaidPlanId, isSoloKind, kindOfPlanId, paidRank, type PaidPlanId } from "@/lib/plan-ids";
+import { cycleOfPlanId, isPaidPlanId, kindOfPlanId, paidRank, type PaidPlanId } from "@/lib/plan-ids";
 import { PLAN_NAMES } from "@/lib/plan-features";
 import { availablePaidPlans } from "@/lib/plans-server";
 import { getPlanContext } from "@/lib/plan";
 import {
-  applySubscriptionValues, billingQuote, claimDiscount, daysLeftOf, logPlanChangeDiscount, voidDiscount, type BillingQuote,
+  applySubscriptionValues, billingQuote, claimDiscount, daysLeftOf, logPlanChangeDiscount, MANUAL_BILLING, voidDiscount,
+  type BillingQuote,
 } from "@/lib/billing";
 
 type Result = { ok: true; invoiceUrl?: string; message?: string } | { ok: false; error: string };
@@ -19,8 +20,11 @@ type Result = { ok: true; invoiceUrl?: string; message?: string } | { ok: false;
 // Boleto desativado por enquanto (expõe o documento do recebedor)
 const BILLING: AsaasBillingType[] = ["PIX", "CREDIT_CARD"];
 const ONLY_OWNER = "Somente o dono do espaço pode alterar a assinatura.";
-const soloOnly = (id: string) =>
-  `O plano ${kindLabel(id)} é para 1 profissional ativo. Desative os outros na Equipe ou escolha o plano Equipe.`;
+/** teto de profissionais da linha (78): Básico 1; Profissional antigo 1; 2027 sem teto (extras) */
+const overLimit = (id: string, max: number) =>
+  `O plano ${kindLabel(id)} é para ${max === 1 ? "1 profissional ativo" : `até ${max} profissionais ativos`}. ` +
+  "Desative os outros na Equipe ou escolha outro plano.";
+const exceeds = (q: BillingQuote) => q.max_professionals != null && q.professionals > q.max_professionals;
 const MIN_CHARGE = 5; // menor cobrança avulsa aceita pelo Asaas (R$)
 const UNAVAILABLE = "Este plano ainda não está disponível. Tente de novo em instantes.";
 const GRANTED = "Este espaço tem cortesia da Genix: não há assinatura para contratar ou trocar.";
@@ -34,6 +38,7 @@ const description = (planId: string, businessName: string) =>
 
 function friendly(e: unknown) {
   if (e instanceof AsaasError) return `Asaas: ${e.message}`;
+  if (e instanceof Error && e.message === MANUAL_BILLING) return MANUAL_BILLING;
   return "Não foi possível falar com o sistema de pagamentos. Tente de novo em instantes.";
 }
 
@@ -70,7 +75,8 @@ export async function startSubscription(input: {
 
   if (!isPaidPlanId(input.planId)) return { ok: false, error: "Escolha o plano." };
   // só planos ativos no banco (ou todos, no modo de prévia local)
-  if (!(await availablePaidPlans()).has(input.planId)) return { ok: false, error: UNAVAILABLE };
+  // só linhas da oferta deste espaço (78: período de venda e contas antigas; prévia local inclui 2027)
+  if (!(await availablePaidPlans(ctx.business.id)).has(input.planId)) return { ok: false, error: UNAVAILABLE };
   if (!BILLING.includes(input.billingType)) return { ok: false, error: "Escolha a forma de pagamento." };
   if (input.holderName.trim().length < 3) return { ok: false, error: "Informe o nome de quem vai pagar." };
   if (!isValidCpfCnpj(input.cpfCnpj)) return { ok: false, error: "CPF ou CNPJ inválido." };
@@ -95,7 +101,7 @@ export async function startSubscription(input: {
 
   const q = await quoteFor(biz.id, input.planId, nextDueDate);
   if (!q) return { ok: false, error: "Não foi possível calcular o valor do plano." };
-  if (isSoloKind(kindOfPlanId(input.planId)) && q.professionals > 1) return { ok: false, error: soloOnly(input.planId) };
+  if (exceeds(q)) return { ok: false, error: overLimit(input.planId, q.max_professionals!) };
 
   try {
     // 1) cliente no Asaas (reaproveita se já existir)
@@ -235,15 +241,17 @@ export async function changePlan(target: PaidPlanId): Promise<Result> {
   if (ctx.role !== "owner") return { ok: false, error: ONLY_OWNER };
   if ((await getPlanContext(ctx.business.id)).grant) return { ok: false, error: GRANTED };
   if (!isPaidPlanId(target)) return { ok: false, error: "Plano inválido." };
-  if (!(await availablePaidPlans()).has(target)) return { ok: false, error: UNAVAILABLE };
+  if (!(await availablePaidPlans(ctx.business.id)).has(target)) return { ok: false, error: UNAVAILABLE };
 
   const admin = createAdminClient();
   const biz = ctx.business;
   const { data: sub } = await admin
     .from("subscriptions")
-    .select("status, plan_id, amount, billing_type, current_period_end, asaas_customer_id, asaas_subscription_id, upgrade_payment_id")
+    .select("status, plan_id, amount, billing_type, current_period_end, asaas_customer_id, asaas_subscription_id, upgrade_payment_id, billing_auto")
     .eq("business_id", biz.id)
     .maybeSingle();
+  // cobrança manual (billing_auto = false): a troca é feita pela Genix
+  if (sub?.billing_auto === false) return { ok: false, error: MANUAL_BILLING };
   if (!sub?.asaas_subscription_id || sub.status !== "active") {
     return { ok: false, error: "A troca de plano é feita com a assinatura ativa e em dia." };
   }
@@ -260,7 +268,7 @@ export async function changePlan(target: PaidPlanId): Promise<Result> {
   const nextDue = sub.current_period_end ? dateSP(sub.current_period_end) : todayISO();
   const q = await quoteFor(biz.id, target, nextDue);
   if (!q) return { ok: false, error: "Não foi possível calcular o valor do plano." };
-  if (paidRank(to) < paidRank(from) && isSoloKind(to) && q.professionals > 1) return { ok: false, error: soloOnly(target) };
+  if (exceeds(q)) return { ok: false, error: overLimit(target, q.max_professionals!) };
 
   // valor da assinatura e de cada cobrança em aberto, pelo vencimento
   const updateRenewal = () =>

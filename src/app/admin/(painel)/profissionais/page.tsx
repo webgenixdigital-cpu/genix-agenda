@@ -1,7 +1,7 @@
 import { Ajuda } from "@/components/ajuda";
 import { createClient } from "@/lib/supabase/server";
 import { requireRoles } from "@/lib/admin";
-import { getPlanContext, hasTeamFeatures } from "@/lib/plan";
+import { getPlanContext, hasReceptionAccess, hasTeamFeatures } from "@/lib/plan";
 import { TeamManager } from "@/components/admin/profissionais/team-manager";
 import { ReceptionSection, type AccessInfo } from "@/components/admin/profissionais/team-access";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -76,9 +76,13 @@ export default async function ProfissionaisPage() {
       }
     }
   }
-  // acessos individuais, comissão e salão-parceiro: só no plano Equipe
+  // acesso de profissional, comissão e salão-parceiro: só no plano Equipe;
+  // recepção a partir do Profissional (78); teto de profissionais pela linha do plano
   const teamPlan = hasTeamFeatures(plan);
   const canInvite = isOwner && teamPlan;
+  const canInviteReception = isOwner && hasReceptionAccess(plan);
+  const activeCount = team.filter((p) => p.active).length;
+  const canAddMore = plan.maxProfessionals === null || activeCount < plan.maxProfessionals;
 
   return (
     <main className="mx-auto max-w-5xl space-y-8 p-4 md:p-8">
@@ -91,7 +95,7 @@ export default async function ProfissionaisPage() {
       <TeamManager
         team={team}
         services={services ?? []}
-        canAddMore={teamPlan || !team.some((p) => p.active)}
+        canAddMore={canAddMore}
         access={access}
         ownerUserId={isOwner ? userId : undefined}
         canInvite={canInvite}
@@ -100,7 +104,7 @@ export default async function ProfissionaisPage() {
         businessId={business.id}
         readOnly={!isOwner}
       />
-      {isOwner && <ReceptionSection members={reception} canInvite={canInvite} />}
+      {isOwner && <ReceptionSection members={reception} canInvite={canInviteReception} />}
     </main>
   );
 }

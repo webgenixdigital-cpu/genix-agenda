@@ -8,6 +8,7 @@ import {
   CalendarCheck,
   CalendarDays,
   CalendarOff,
+  Gift,
   HandCoins,
   ListChecks,
   MessageCircle,
@@ -25,6 +26,8 @@ import { brl, longDate } from "@/lib/format";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { VitrineLinkCard } from "@/components/admin/vitrine-link-card";
 import { ConfirmIntroCard } from "@/components/admin/confirm-intro-card";
+import { StartTrialButton } from "@/components/admin/assinatura/start-trial-button";
+import { TRIAL_CTA } from "@/content/planos";
 import { HomeTile, type HomeTileTone } from "@/components/admin/inicio/home-tile";
 import { ReferralHomeCard } from "@/components/admin/inicio/referral-home-card";
 import { Button } from "@/components/ui/button";
@@ -366,6 +369,14 @@ export default async function Dashboard({ searchParams }: Props) {
         />
       )}
 
+      {/* 79: conta nova no Grátis pode liberar o teste do Equipe (1 vez) */}
+      {isOwner && plan.trialAvailable && (
+        <PanelCard title="Teste grátis do plano Equipe" icon={Gift} bodyClassName="p-5" data-testid="card-comecar-teste">
+          <p className="copy text-sm text-muted-foreground">{TRIAL_CTA.note}</p>
+          <StartTrialButton className="mt-4 w-full sm:w-auto" testid="btn-comecar-teste-inicio" />
+        </PanelCard>
+      )}
+
       {showConfirmIntro && <ConfirmIntroCard />}
 
       {d.autoConfirmed > 0 && (
@@ -436,7 +447,7 @@ export default async function Dashboard({ searchParams }: Props) {
           )}
         </PanelCard>
 
-        <VitrineLinkCard slug={business.slug} cardOnly={!allows(plan, "profissional")} />
+        <VitrineLinkCard slug={business.slug} cardOnly={!allows(plan, "profissional")} linkOff={!plan.linkOn} />
       </div>
     </main>
   );

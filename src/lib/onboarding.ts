@@ -2,7 +2,7 @@
 import { createClient } from "@/lib/supabase/server";
 import type { PlanContext } from "@/lib/plan";
 import { planAllows } from "@/lib/plan-features";
-import { FREE_MONTHS, PLAN_PROMISE } from "@/content/planos";
+import { FREE_MONTHS, PLAN_PROMISE, TRIAL_CTA } from "@/content/planos";
 import { vitrineLabel } from "@/lib/vitrine-url";
 
 export type OnboardingAction = "link" | "confirm" | "suggest" | "solo" | "copy";
@@ -138,7 +138,9 @@ export function buildOnboarding(business: BusinessLike, plan: PlanContext, count
       why:
         plan.trialDaysLeft !== null
           ? `Seu teste do plano Equipe termina em ${plan.trialDaysLeft} ${plan.trialDaysLeft === 1 ? "dia" : "dias"}. Depois, você pode seguir no Grátis por ${FREE_MONTHS} meses (agenda interna e cartão de visita).`
-          : `Básico: agenda sem prazo, encaixe, bloqueios e financeiro. ${PLAN_PROMISE.vitrineFrom}.`,
+          : plan.trialAvailable
+            ? TRIAL_CTA.note
+            : `Básico: agenda sem prazo, link público, fila de véspera e financeiro. ${PLAN_PROMISE.vitrineFrom}.`,
       done: plan.status === "active",
       optional: true,
       href: "/admin/assinatura",
@@ -146,9 +148,11 @@ export function buildOnboarding(business: BusinessLike, plan: PlanContext, count
     },
   ];
 
-  const required = items.filter((i) => !i.optional);
+  // 79: Grátis sem link público — os passos do link saem da lista (voltam com o teste ou o Básico)
+  const shown = plan.linkOn ? items : items.filter((i) => i.key !== "link" && i.key !== "test" && i.key !== "share");
+  const required = shown.filter((i) => !i.optional);
   return {
-    items,
+    items: shown,
     doneCount: required.filter((i) => i.done).length,
     total: required.length,
   };

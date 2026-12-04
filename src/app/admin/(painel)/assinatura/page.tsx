@@ -1,5 +1,5 @@
 import { Ajuda } from "@/components/ajuda";
-import { Check, Clock, CreditCard, ExternalLink, Sparkles, XCircle } from "lucide-react";
+import { Check, Clock, CreditCard, ExternalLink, Gift, Sparkles, XCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireRoles } from "@/lib/admin";
 import { getPlanContext, PLAN_NAMES, recommendedKind } from "@/lib/plan";
@@ -9,7 +9,8 @@ import {
 import { brl } from "@/lib/format";
 import { getPlanOffer, getPricing, plansPreview } from "@/lib/plans-server";
 import { hasListPrice, offerEndLabel, offerOpen, type OfferPlan } from "@/lib/plans-public";
-import { FREE_MONTHS, LAUNCH_TEXT, PLAN_PROMISE } from "@/content/planos";
+import { LAUNCH_TEXT, PLAN_PROMISE, TRIAL_CTA } from "@/content/planos";
+import { StartTrialButton } from "@/components/admin/assinatura/start-trial-button";
 import { PlansComparison } from "@/components/plans-comparison";
 import { Button } from "@/components/ui/button";
 import { PanelCard } from "@/components/ui/panel-card";
@@ -208,7 +209,8 @@ export default async function AssinaturaPage() {
     StatusIcon = XCircle;
   } else if (plan.tier === "gratis") {
     statusTitle = "Plano Grátis";
-    statusText = `Agenda interna e cartão de visita com botão do WhatsApp, para 1 profissional, por ${FREE_MONTHS} meses.${
+    // 79: Grátis sem link público (página neutra); o prazo vem da data gravada (90 dias)
+    statusText = `${plan.linkOn ? "Agenda interna e cartão de visita com botão do WhatsApp" : "Agenda e clientes, sem link público"}, para 1 profissional.${
       freeEnd && plan.freeDaysLeft !== null
         ? ` Vale até ${freeEnd} (${daysLabel(plan.freeDaysLeft)}). Depois, o painel fica só para consulta até você assinar.`
         : ""
@@ -306,6 +308,14 @@ export default async function AssinaturaPage() {
           )}
         </div>
       </PanelCard>
+
+      {/* 79: teste do Equipe pelo botão (1 vez por espaço) */}
+      {role === "owner" && plan.trialAvailable && (
+        <PanelCard title="Teste grátis do plano Equipe" icon={Gift} bodyClassName="p-5" data-testid="card-comecar-teste-assinatura">
+          <p className="copy text-sm text-muted-foreground">{TRIAL_CTA.note}</p>
+          <StartTrialButton className="mt-4 w-full sm:w-auto" testid="btn-comecar-teste-assinatura" />
+        </PanelCard>
+      )}
 
       {role !== "owner" && !plan.internal && (
         <p className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">

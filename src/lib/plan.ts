@@ -28,6 +28,10 @@ export type PlanContext = {
   freeOver: boolean;
   /** teto de profissionais ativos (plan_max_professionals; null = sem teto, extras cobrados) */
   maxProfessionals: number | null;
+  /** link público (/v/slug) no ar: a partir do Básico (public_link_allowed, 79); o Grátis vê a página neutra */
+  linkOn: boolean;
+  /** pode começar o teste do Equipe pelo botão (trial_available, 79): 1 vez, conta que nasceu sem teste */
+  trialAvailable: boolean;
 };
 
 /** Recursos de equipe (acesso de profissional, comissões, salão-parceiro) */
@@ -45,7 +49,7 @@ const daysUntil = (iso: string | null | undefined) => {
 export const getPlanContext = cache(async (businessId: string): Promise<PlanContext> => {
   const supabase = createClient();
 
-  const [{ data: tier }, { data: kind, error: kindError }, subRes, { data: g }, maxRes] = await Promise.all([
+  const [{ data: tier }, { data: kind, error: kindError }, subRes, { data: g }, maxRes, linkRes, trialRes] = await Promise.all([
     supabase.rpc("access_tier", { bid: businessId }),
     supabase.rpc("plan_kind", { bid: businessId }),
     supabase
@@ -56,6 +60,9 @@ export const getPlanContext = cache(async (businessId: string): Promise<PlanCont
     // sem a tabela (migration 38 ainda não aplicada) vem erro → sem cortesia
     supabase.from("plan_grants").select("kind, expires_at").eq("business_id", businessId).maybeSingle(),
     supabase.rpc("plan_max_professionals", { bid: businessId }),
+    // sem as funções (migration 79a ainda não aplicada): link no ar e sem botão do teste
+    supabase.rpc("public_link_allowed", { bid: businessId }),
+    supabase.rpc("trial_available", { bid: businessId }),
   ]);
 
   // sem a coluna free_ends_at (migration 52a ainda não aplicada): lê sem ela
@@ -106,6 +113,8 @@ export const getPlanContext = cache(async (businessId: string): Promise<PlanCont
     maxProfessionals: maxRes.error
       ? k === "equipe" ? null : 1
       : maxRes.data == null ? null : Number(maxRes.data),
+    linkOn: linkRes.error ? true : linkRes.data !== false,
+    trialAvailable: !trialRes.error && trialRes.data === true,
   };
 });
 

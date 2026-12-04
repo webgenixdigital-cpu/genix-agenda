@@ -69,11 +69,14 @@ export function Pricing({ plans, offer: serverOffer = null }: { plans: Plan[]; o
   const teamTotal = team.base_price + extras * team.extra_professional_price;
   const equiv = (v: number) => (yearly ? `Equivale a ${brl(v / 12)}/mês.` : "Sem fidelidade. Cancele quando quiser.");
   // cupom de lançamento: extra do Equipe sem desconto
+  const basicPromo = offerPrice(offer, basic);
   const proPromo = offerPrice(offer, pro);
   const teamPromo = offerPrice(offer, team);
   const teamPromoTotal = teamPromo != null ? teamPromo + extras * team.extra_professional_price : null;
   const promoNote = (full: number, promo: number) =>
-    `${yearly ? `Equivale a ${brl(promo / 12)}/mês; ` : ""}${LAUNCH_TEXT.then(brl(full), per)}.`;
+    `${yearly ? `Equivale a ${brl(promo / 12)}/mês; ` : ""}${
+      offer && offer.duration_months == null ? LAUNCH_TEXT.forMonths(null) : LAUNCH_TEXT.then(brl(full), per)
+    }.`;
 
   return (
     <div className="mx-auto max-w-5xl text-center">
@@ -122,8 +125,16 @@ export function Pricing({ plans, offer: serverOffer = null }: { plans: Plan[]; o
         {basic && (
           <div className="rounded-3xl border bg-card p-6 md:p-8" data-testid="card-plano-basico">
             <p className="text-sm font-semibold text-muted-foreground">Básico</p>
-            <PriceLine value={brl(basic.base_price)} per={per} testid="preco-basico" />
-            <p className="mt-2 text-sm text-muted-foreground">{equiv(basic.base_price)}</p>
+            {offer && basicPromo != null && <LaunchBadge offer={offer} />}
+            <PriceLine
+              value={brl(basicPromo ?? basic.base_price)}
+              per={per}
+              testid="preco-basico"
+              was={basicPromo != null ? brl(basic.base_price) : undefined}
+            />
+            <p className="mt-2 text-sm text-muted-foreground">
+              {basicPromo != null ? promoNote(basic.base_price, basicPromo) : equiv(basic.base_price)}
+            </p>
             <ul className="mx-auto mt-8 w-fit space-y-3">
               <Item strong>{PLAN_CARDS.basico.items(included)[0]}, mais:</Item>
               {PLAN_CARDS.basico.items(included).slice(1).map((f) => (

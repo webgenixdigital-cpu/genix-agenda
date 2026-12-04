@@ -100,7 +100,9 @@ export function PlansComparison({
           Equipe: até {included} profissionais inclusos. Cada profissional ativo a mais soma {brl(teamM.extra_professional_price)}/mês
           {teamY ? ` (ou ${brl(teamY.extra_professional_price)}/ano no anual)` : ""}. Anual = 2 meses grátis.
           {offer &&
-            ` Profissional e Equipe: ${LAUNCH_TEXT.until(offer.label, offerEndLabel(offer)).toLowerCase()} para quem assinar, ${LAUNCH_TEXT.forMonths(offer.duration_months)}; depois, o preço normal. O profissional extra não tem desconto.`}
+            (offer.duration_months
+              ? ` Profissional e Equipe: ${LAUNCH_TEXT.until(offer.label, offerEndLabel(offer)).toLowerCase()} para quem assinar, ${LAUNCH_TEXT.forMonths(offer.duration_months)}; depois, o preço normal. O profissional extra não tem desconto.`
+              : ` ${LAUNCH_TEXT.until(offer.label, offerEndLabel(offer))} para quem assinar, ${LAUNCH_TEXT.forMonths(null)}.`)}
         </p>
       )}
     </div>

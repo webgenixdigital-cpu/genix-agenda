@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/admin/actions";
 import { Button } from "@/components/ui/button";
 import { getAdminContext } from "@/lib/admin";
-import { getPlanContext, hasTeamFeatures, allows } from "@/lib/plan";
+import { getPlanContext, hasReceptionAccess, hasTeamFeatures, allows } from "@/lib/plan";
 import { lockedHrefsFor } from "@/lib/plan-features";
 import { SIDEBAR_COOKIE } from "@/lib/ui-prefs";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
@@ -81,9 +81,11 @@ export default async function PainelLayout({ children }: { children: React.React
   const overdueExtra: { invoice_url: string | null } | null =
     isOwner && !plan.internal && overdue ? overdue.data : null;
 
-  // Sem o plano Equipe (Grátis, Básico ou Profissional) só a matriz usa o painel: os acessos da
-  // equipe ficam pausados (nunca apagados) e voltam quando o espaço assina o Equipe
-  if (isTeam && !hasTeamFeatures(plan)) {
+  // Acessos fora do plano ficam pausados (nunca apagados) e voltam quando o espaço assina:
+  // recepção a partir do Profissional (78); profissional (staff) só no Equipe
+  const accessPaused =
+    (ctx.role === "staff" && !hasTeamFeatures(plan)) || (ctx.role === "reception" && !hasReceptionAccess(plan));
+  if (isTeam && accessPaused) {
     return (
       <main className="grid min-h-svh place-items-center bg-secondary/50 p-4">
         <div className="max-w-md rounded-2xl border bg-card p-8 text-center" data-testid="acesso-pausado">

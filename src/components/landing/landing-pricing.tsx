@@ -62,6 +62,7 @@ export function LandingPricing({ plans, offer: serverOffer = null }: { plans: Pl
   if (!pro || !team) return null;
 
   const per = yearly ? t.perYear : t.perMonth;
+  const basicPromo = offerPrice(offer, basic);
   const proPromo = offerPrice(offer, pro);
   const teamPromo = offerPrice(offer, team);
   const signup = LANDING_NAV.signup.href;
@@ -119,8 +120,12 @@ export function LandingPricing({ plans, offer: serverOffer = null }: { plans: Pl
           <div className={cn(lpCard, "lp-reveal flex flex-col")} data-testid="card-plano-basico">
             <h3 className="text-[21px] font-bold">{PLAN_NAMES.basico}</h3>
             <p className="mt-2 text-muted-foreground">{PLAN_CARDS.basico.tagline}</p>
-            <Price value={money(basic.base_price)} per={per} />
-            <p className={cn(perLine, "text-muted-foreground")}>{perText(basic.base_price, null)}</p>
+            <Price
+              value={money(basicPromo ?? basic.base_price)}
+              per={per}
+              was={basicPromo != null ? money(basic.base_price) : undefined}
+            />
+            <p className={cn(perLine, "text-muted-foreground")}>{perText(basic.base_price, basicPromo)}</p>
             <Features items={PLAN_CARDS.basico.items(team.included_professionals)} />
             <Link href={signup} className={lpBtnOutline} data-testid="btn-plano-basico">{t.cta}</Link>
           </div>

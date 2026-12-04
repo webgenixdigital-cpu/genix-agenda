@@ -3,13 +3,14 @@
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { getEditorContext } from "@/lib/admin";
-import { getPlanContext, hasTeamFeatures } from "@/lib/plan";
+import { getPlanContext, hasReceptionAccess, hasTeamFeatures } from "@/lib/plan";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 type Result = { ok: true; message?: string } | { ok: false; error: string };
 
 const ONLY_OWNER = "Somente a matriz pode gerenciar acessos.";
-const FULL_ONLY = "Acessos individuais da equipe são um recurso do plano Equipe.";
+const FULL_ONLY = "Acesso individual de profissional é um recurso do plano Equipe.";
+const RECEPTION_ONLY = "Acesso de recepção é um recurso a partir do plano Profissional.";
 
 function siteOrigin() {
   const h = headers();
@@ -32,7 +33,9 @@ export async function inviteMember(input: {
   const ctx = await getEditorContext();
   if (ctx.role !== "owner") return { ok: false, error: ONLY_OWNER };
   const plan = await getPlanContext(ctx.business.id);
-  if (!hasTeamFeatures(plan)) return { ok: false, error: FULL_ONLY };
+  // 78: recepção a partir do Profissional; profissional (staff) só no Equipe
+  if (input.role === "reception" && !hasReceptionAccess(plan)) return { ok: false, error: RECEPTION_ONLY };
+  if (input.role !== "reception" && !hasTeamFeatures(plan)) return { ok: false, error: FULL_ONLY };
 
   const email = input.email.trim().toLowerCase();
   const name = input.name.trim();
@@ -80,8 +83,9 @@ export async function inviteMember(input: {
   });
   if (memErr) {
     await admin.auth.admin.deleteUser(userId);
-    // gatilho da 28a: acessos da equipe só no plano Equipe
+    // gatilho da 28a/78: staff só no Equipe; recepção a partir do Profissional
     if (memErr.message.includes("PLANO_EQUIPE")) return { ok: false, error: FULL_ONLY };
+    if (memErr.message.includes("PLANO_PROFISSIONAL")) return { ok: false, error: RECEPTION_ONLY };
     return { ok: false, error: "Não foi possível vincular o acesso. Tente de novo." };
   }
 

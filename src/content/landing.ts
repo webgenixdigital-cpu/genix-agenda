@@ -211,10 +211,13 @@ export const LANDING_PLANS = {
   kicker: "Planos",
   title: "Comece grátis. Cresça quando quiser.",
   /** aviso do topo (some quando o prazo do cupom passa) */
-  launchNotice: (end: string, months: number) =>
-    `Preço de lançamento no Profissional e no Equipe para quem assinar até ${end}, por ${months} meses.`,
-  /** linha abaixo do preço com desconto */
-  launchPer: (months: number) => `preço de lançamento por ${months} meses`,
+  launchNotice: (end: string, months: number | null) =>
+    months
+      ? `Preço de lançamento no Profissional e no Equipe para quem assinar até ${end}, por ${months} meses.`
+      : `Preço de lançamento para quem assinar até ${end}, travado enquanto mantiver a assinatura.`,
+  /** linha abaixo do preço com desconto (null = travado, 78) */
+  launchPer: (months: number | null) =>
+    months ? `preço de lançamento por ${months} meses` : "preço de lançamento travado",
   toggleLabel: "Forma de pagamento",
   monthly: "Mensal",
   yearly: "Anual",
@@ -241,9 +244,11 @@ export const LANDING_PLANS = {
 };
 
 /** Pergunta do preço de lançamento: só entra no FAQ enquanto o cupom está no prazo */
-export const LANDING_FAQ_LAUNCH = (end: string, months: number) => ({
+export const LANDING_FAQ_LAUNCH = (end: string, months: number | null) => ({
   q: "Como funciona o preço de lançamento?",
-  a: `Quem assinar o Profissional ou o Equipe até ${end} paga o preço de lançamento por ${months} meses. O desconto entra sozinho, sem cupom para digitar.`,
+  a: months
+    ? `Quem assinar o Profissional ou o Equipe até ${end} paga o preço de lançamento por ${months} meses. O desconto entra sozinho, sem cupom para digitar.`
+    : `Quem assinar até ${end} paga o preço de lançamento enquanto mantiver a assinatura. Entra sozinho, sem cupom para digitar.`,
 });
 
 export const LANDING_FAQ = {

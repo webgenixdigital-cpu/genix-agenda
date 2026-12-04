@@ -9,6 +9,7 @@ import { montarInstrucao } from "@/lib/agente/instrucao";
 import { todayInZone } from "@/lib/dates";
 import { getPlanContext } from "@/lib/plan";
 import { normalizePlans, PLAN_COLUMNS } from "@/lib/plans-public";
+import { getPlanOffer } from "@/lib/plans-server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -79,13 +80,20 @@ export async function POST(req: Request) {
     return fail(503, "Não foi possível falar com a Nix agora. Tente de novo em instantes.");
   }
 
-  const { data: planRows } = await supabase.from("plans").select(PLAN_COLUMNS).eq("active", true);
+  // planos: o Grátis + a oferta deste espaço (78), com o preço cobrado de fato
+  const [{ data: freeRows }, offerRows] = await Promise.all([
+    supabase.from("plans").select(PLAN_COLUMNS).eq("id", "gratis").eq("active", true),
+    getPlanOffer(ctx.business.id),
+  ]);
   const systemInstruction = montarInstrucao({
     businessName: ctx.business.name,
     today: todayInZone(ctx.business.timezone),
     role: ctx.role as "owner" | "reception",
     plan: plan.kind,
-    plans: normalizePlans(planRows as Record<string, unknown>[] | null),
+    plans: [
+      ...normalizePlans(freeRows as Record<string, unknown>[] | null),
+      ...offerRows.map((r) => ({ ...r, online_daily_limit: null })),
+    ],
   });
 
   const contents: Content[] = [

@@ -12,7 +12,82 @@ export type Plan = {
   extra_professional_price: number;
   kind: "gratis" | "basico" | "profissional" | "equipe";
   online_daily_limit: number | null;
+  /** preço cheio riscado (78); null = sem lançamento */
+  list_price?: number | null;
+  /** teto de profissionais da linha (null = sem teto, extras cobrados) */
+  max_professionals?: number | null;
 };
+
+/** linha da oferta do espaço (plan_offer, 78): 1 por tipo e ciclo */
+export type OfferPlan = {
+  id: string;
+  name: string;
+  kind: "basico" | "profissional" | "equipe";
+  billing_cycle: "MONTHLY" | "YEARLY";
+  base_price: number;
+  list_price: number | null;
+  included_professionals: number;
+  extra_professional_price: number;
+  max_professionals: number | null;
+  /** fim da venda desta linha (ISO); null = sem fim */
+  sell_until: string | null;
+  version: number | null;
+  /** linha das contas antigas (oferta 2026) */
+  legacy: boolean;
+};
+
+export function normalizeOfferPlans(raw: unknown): OfferPlan[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map((r) => {
+    const o = r as Record<string, unknown>;
+    return {
+      ...(o as unknown as OfferPlan),
+      base_price: Number(o.base_price),
+      list_price: o.list_price == null ? null : Number(o.list_price),
+      included_professionals: Number(o.included_professionals),
+      extra_professional_price: Number(o.extra_professional_price),
+      max_professionals: o.max_professionals == null ? null : Number(o.max_professionals),
+      sell_until: (o.sell_until as string | null) ?? null,
+      legacy: !!o.legacy,
+    };
+  });
+}
+
+/** linha com preço de lançamento travado (78): cheio maior que o cobrado */
+export const hasListPrice = (r: Pick<OfferPlan, "list_price" | "base_price">) => r.list_price != null && r.list_price > r.base_price;
+
+/**
+ * Oferta → tabela pública: com preço de lançamento travado (78), o cheio vira o base_price (riscado)
+ * e o de lançamento entra como "oferta" (mesmo formato do cupom da 53, sem prazo em meses).
+ * Sem linha de lançamento, offer = null (quem chama usa o cupom da 53, se houver).
+ */
+export function offerToPublic(rows: OfferPlan[]): { plans: Plan[]; offer: LaunchOffer | null } {
+  const launch = rows.filter(hasListPrice);
+  const plans: Plan[] = rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    billing_cycle: r.billing_cycle,
+    base_price: hasListPrice(r) ? r.list_price! : r.base_price,
+    included_professionals: r.included_professionals,
+    extra_professional_price: r.extra_professional_price,
+    kind: r.kind,
+    online_daily_limit: null,
+    list_price: r.list_price,
+    max_professionals: r.max_professionals,
+  }));
+  const ends = launch.map((r) => r.sell_until).filter((x): x is string => !!x).sort();
+  const offer: LaunchOffer | null =
+    launch.length && ends.length
+      ? {
+          code: "LANCAMENTO2027",
+          label: "Preço de lançamento",
+          ends_at: ends[0],
+          duration_months: null,
+          prices: Object.fromEntries(launch.map((r) => [r.id, r.base_price])),
+        }
+      : null;
+  return { plans, offer };
+}
 
 /** colunas lidas da tabela plans */
 export const PLAN_COLUMNS =
@@ -38,8 +113,9 @@ export type LaunchOffer = {
   label: string;
   /** fim do prazo para assinar (ISO) */
   ends_at: string;
-  duration_months: number;
-  /** preço base com desconto por id de plano (só Profissional e Equipe) */
+  /** meses com o preço de lançamento; null = travado enquanto mantiver a assinatura (78) */
+  duration_months: number | null;
+  /** preço base com desconto por id de plano */
   prices: Record<string, number>;
 };
 
@@ -51,7 +127,7 @@ export function normalizeOffer(raw: unknown): LaunchOffer | null {
     code: String(o.code),
     label: String(o.label),
     ends_at: String(o.ends_at),
-    duration_months: Number(o.duration_months),
+    duration_months: o.duration_months == null ? null : Number(o.duration_months),
     prices,
   };
 }

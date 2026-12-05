@@ -6,7 +6,7 @@
 // e o preço de lançamento de launch_offer() (getLaunchOffer, migration 53).
 // =====================================================================
 
-import { FREE_MONTHS, PLAN_MICRO, PLAN_PROMISE, REFERRAL_TEXT, TRIAL_DAYS, planTag } from "@/content/planos";
+import { FREE_DAYS, PLAN_MICRO, PLAN_PROMISE, REFERRAL_TEXT, TRIAL_DAYS, planTag } from "@/content/planos";
 
 /** Trecho de título com palavra grifada em dourado: [antes, grifo, depois] */
 export type Marked = readonly [string, string, string];
@@ -14,7 +14,7 @@ export type Marked = readonly [string, string, string];
 export const LANDING_SEO = {
   title: "Genix Agenda | Agenda online e WhatsApp automático para quem atende com hora marcada",
   description:
-    `Vitrine digital, agenda online e WhatsApp automático para salões, barbearias, estética e outros profissionais. Comece grátis: ${PLAN_PROMISE.trial}, sem cartão. Depois, agenda interna grátis por ${FREE_MONTHS} meses.`,
+    `Vitrine digital, agenda online e WhatsApp automático para salões, barbearias, estética e outros profissionais. Comece grátis: ${PLAN_PROMISE.free}, sem cartão, e teste ${PLAN_PROMISE.trial}.`,
 };
 
 export const LANDING_NAV = {
@@ -221,14 +221,13 @@ export const LANDING_PLANS = {
   toggleLabel: "Forma de pagamento",
   monthly: "Mensal",
   yearly: "Anual",
-  yearlyBonus: "2 meses grátis",
   perMonth: "/mês",
   perYear: "/ano",
   cta: "Começar grátis",
   yearlyEquivalent: (perMonth: string) => `equivale a ${perMonth}/mês`,
   free: {
     price: "R$ 0",
-    per: `por ${FREE_MONTHS} meses · depois só consulta`,
+    per: `por ${FREE_DAYS} dias · depois só consulta`,
   },
   pro: {
     badge: "Mais escolhido",
@@ -237,7 +236,7 @@ export const LANDING_PLANS = {
     extra: (price: string, per: string) => `+ ${price}${per} por profissional extra`,
   },
   /** linha abaixo dos cartões */
-  trialNote: `Toda conta nova tem ${PLAN_PROMISE.trial}, sem cartão. ${PLAN_PROMISE.afterTrial}`,
+  trialNote: `${PLAN_PROMISE.free}, sem cartão. Quando quiser, teste o plano Equipe: ${PLAN_PROMISE.trial}. ${PLAN_PROMISE.afterTrial}`,
   /** [negrito, resto] */
   referral: ["Indique e ganhe:", REFERRAL_TEXT.landing] as const,
   roi: ["Uma única falta evitada por mês ", "já paga o plano Básico", "."] as Marked,
@@ -263,12 +262,12 @@ export const LANDING_FAQ = {
       a: "Confirmação do agendamento, lembrete na véspera, lembrete antes do horário (1h, 1h30 ou 2h) e parabéns no aniversário. Você liga só as que quiser. O envio sai do seu número, num ritmo seguro, e a ativação é feita junto com a nossa equipe.",
     },
     {
-      q: `O que acontece depois dos ${FREE_MONTHS} meses grátis?`,
+      q: `O que acontece depois dos ${FREE_DAYS} dias grátis?`,
       a: `Você escolhe um plano. ${PLAN_PROMISE.freeOver}`,
     },
     {
       q: "O cliente consegue agendar sozinho no plano Grátis?",
-      a: `No Grátis e no Básico, seu link é um cartão de visita: o cliente vê serviços, preços e avaliações e chama você pelo botão do WhatsApp. A vitrine com agendamento online 24h vem no Profissional e no Equipe. No teste de ${TRIAL_DAYS} dias ela fica liberada.`,
+      a: `No Grátis e no Básico, seu link é um cartão de visita: o cliente vê serviços, preços e avaliações e chama você pelo botão do WhatsApp. A vitrine com agendamento online 24h vem no Profissional e no Equipe. No teste de ${TRIAL_DAYS} dias do Equipe (pelo botão no painel) ela fica liberada.`,
     },
     {
       q: "É difícil começar?",

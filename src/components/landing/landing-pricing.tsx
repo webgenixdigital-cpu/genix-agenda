@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { LANDING_NAV, LANDING_PLANS } from "@/content/landing";
-import { LAUNCH_TEXT, PLAN_CARDS, PLAN_NAMES } from "@/content/planos";
+import { LAUNCH_TEXT, PLAN_CARDS, PLAN_NAMES, yearlyBonus } from "@/content/planos";
 import { useOfferOpen } from "@/components/use-offer-open";
 import { brl } from "@/lib/format";
 import { offerEndLabel, offerPrice, type LaunchOffer, type Plan } from "@/lib/plans-public";
@@ -59,6 +59,10 @@ export function LandingPricing({ plans, offer: serverOffer = null }: { plans: Pl
   const basic = find("basico");
   const pro = find("profissional");
   const team = find("equipe");
+  const inc = { profissional: pro?.included_professionals ?? 1, equipe: team?.included_professionals ?? 1 };
+  const proM = plans.find((p) => p.kind === "profissional" && p.billing_cycle === "MONTHLY");
+  const proY = plans.find((p) => p.kind === "profissional" && p.billing_cycle === "YEARLY");
+  const bonus = yearlyBonus(proM?.base_price, proY?.base_price);
   if (!pro || !team) return null;
 
   const per = yearly ? t.perYear : t.perMonth;
@@ -98,7 +102,7 @@ export function LandingPricing({ plans, offer: serverOffer = null }: { plans: Pl
               data-testid={`toggle-${c === "MONTHLY" ? "mensal" : "anual"}`}
             >
               {c === "MONTHLY" ? t.monthly : t.yearly}
-              {c === "YEARLY" && <em className="ml-1 text-xs font-bold not-italic text-[#C47B47]">{t.yearlyBonus}</em>}
+              {c === "YEARLY" && bonus && <em className="ml-1 text-xs font-bold not-italic text-[#C47B47]">{bonus}</em>}
             </button>
           ))}
         </div>
@@ -111,7 +115,7 @@ export function LandingPricing({ plans, offer: serverOffer = null }: { plans: Pl
           <p className="mt-2 text-muted-foreground">{PLAN_CARDS.gratis.tagline}</p>
           <Price value={t.free.price} />
           <p className={cn(perLine, "text-muted-foreground")}>{t.free.per}</p>
-          <Features items={PLAN_CARDS.gratis.items(team.included_professionals)} />
+          <Features items={PLAN_CARDS.gratis.items(inc)} />
           <Link href={signup} className={lpBtnOutline} data-testid="btn-plano-gratis">{t.cta}</Link>
         </div>
 
@@ -126,7 +130,7 @@ export function LandingPricing({ plans, offer: serverOffer = null }: { plans: Pl
               was={basicPromo != null ? money(basic.base_price) : undefined}
             />
             <p className={cn(perLine, "text-muted-foreground")}>{perText(basic.base_price, basicPromo)}</p>
-            <Features items={PLAN_CARDS.basico.items(team.included_professionals)} />
+            <Features items={PLAN_CARDS.basico.items(inc)} />
             <Link href={signup} className={lpBtnOutline} data-testid="btn-plano-basico">{t.cta}</Link>
           </div>
         )}
@@ -155,7 +159,7 @@ export function LandingPricing({ plans, offer: serverOffer = null }: { plans: Pl
             <p className={cn(perLine, "text-stone-300")} data-testid={proPromo != null ? "selo-preco-lancamento" : undefined}>
               {perText(pro.base_price, proPromo)}
             </p>
-            <Features items={PLAN_CARDS.profissional.items(team.included_professionals)} dark />
+            <Features items={PLAN_CARDS.profissional.items(inc)} dark />
             <Link href={signup} className={lpBtnGold} data-testid="btn-plano-profissional">{t.cta}</Link>
           </div>
         </div>
@@ -171,7 +175,7 @@ export function LandingPricing({ plans, offer: serverOffer = null }: { plans: Pl
           />
           {teamPromo != null && <p className={cn(perLine, "text-muted-foreground")}>{perText(team.base_price, teamPromo)}</p>}
           <p className={cn(perLine, "text-muted-foreground")}>{t.team.extra(money(team.extra_professional_price), per)}</p>
-          <Features items={PLAN_CARDS.equipe.items(team.included_professionals)} />
+          <Features items={PLAN_CARDS.equipe.items(inc)} />
           <Link href={signup} className={lpBtnOutline} data-testid="btn-plano-equipe">{t.cta}</Link>
         </div>
       </div>

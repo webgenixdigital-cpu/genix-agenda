@@ -2,14 +2,19 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { planAllows, type PlanKind } from "@/lib/plan-features";
+import { FREE_LINK_GRACE_DAYS } from "@/content/planos";
 
 export { planAllows, PLAN_NAMES, type PlanKind } from "@/lib/plan-features";
 
 export type PlanContext = {
-  /** pago/teste/cortesia × grátis (access_tier). Recursos do Básico em diante = "completo" */
+  /** ACESSO (access_tier): "completo" = recursos do Básico em diante. Grátis no prazo = "completo" (81) */
   tier: "completo" | "gratis";
-  /** qual plano (plan_kind): use planAllows(plan, "basico" | "profissional" | "equipe") */
+  /** COBRANÇA (billing_tier, 81): pago/teste/cortesia × Grátis. Use para faixas e textos do Grátis */
+  billing: "completo" | "gratis";
+  /** qual plano (plan_kind): nome, selo, teto. Para travas use allows(plan, ...) */
   kind: PlanKind;
+  /** nível de acesso (81): Grátis dentro do prazo = Básico; senão = kind */
+  accessKind: PlanKind;
   status: "trialing" | "active" | "past_due" | "canceled" | "expired" | null;
   planId: string | null;
   trialEndsAt: string | null;
@@ -20,12 +25,14 @@ export type PlanContext = {
   internal: boolean;
   /** cortesia concedida pela Genix (plan_grants, migration 38); expiresAt null = vitalícia */
   grant: { kind: "profissional" | "equipe"; expiresAt: string | null } | null;
-  /** fim dos 6 meses do Grátis (subscriptions.free_ends_at, migration 52); null = sem data */
+  /** fim do Grátis (subscriptions.free_ends_at; 45 dias desde a 81); null = sem data */
   freeEndsAt: string | null;
   /** dias restantes do Grátis (só no Grátis, enquanto vale) */
   freeDaysLeft: number | null;
-  /** Grátis vencido: a vitrine não aceita agendamento online */
+  /** Grátis vencido: painel só consulta */
   freeOver: boolean;
+  /** Grátis vencido: link no ar em modo consulta até esta data (fim + 7 dias, 81) */
+  freeLinkUntil: string | null;
   /** teto de profissionais ativos (plan_max_professionals; null = sem teto, extras cobrados) */
   maxProfessionals: number | null;
   /** link público (/v/slug) no ar: a partir do Básico (public_link_allowed, 79); o Grátis vê a página neutra */
@@ -49,7 +56,7 @@ const daysUntil = (iso: string | null | undefined) => {
 export const getPlanContext = cache(async (businessId: string): Promise<PlanContext> => {
   const supabase = createClient();
 
-  const [{ data: tier }, { data: kind, error: kindError }, subRes, { data: g }, maxRes, linkRes, trialRes] = await Promise.all([
+  const [{ data: tier }, { data: kind, error: kindError }, subRes, { data: g }, maxRes, linkRes, trialRes, billRes] = await Promise.all([
     supabase.rpc("access_tier", { bid: businessId }),
     supabase.rpc("plan_kind", { bid: businessId }),
     supabase
@@ -63,6 +70,8 @@ export const getPlanContext = cache(async (businessId: string): Promise<PlanCont
     // sem as funções (migration 79a ainda não aplicada): link no ar e sem botão do teste
     supabase.rpc("public_link_allowed", { bid: businessId }),
     supabase.rpc("trial_available", { bid: businessId }),
+    // sem a função (migration 81 ainda não aplicada): cobrança = acesso
+    supabase.rpc("billing_tier", { bid: businessId }),
   ]);
 
   // sem a coluna free_ends_at (migration 52a ainda não aplicada): lê sem ela
@@ -93,12 +102,17 @@ export const getPlanContext = cache(async (businessId: string): Promise<PlanCont
     ? kind
     : t === "gratis" ? "gratis" : "equipe";
 
+  const b: PlanContext["billing"] = billRes.error ? t : billRes.data === "gratis" ? "gratis" : "completo";
   const freeEndsAt = sub?.free_ends_at ?? null;
-  const freeOver = t === "gratis" && !!freeEndsAt && new Date(freeEndsAt).getTime() <= Date.now();
+  const freeOver = b === "gratis" && !!freeEndsAt && new Date(freeEndsAt).getTime() <= Date.now();
+  // 81: Grátis no prazo tem os acessos do Básico (antes da 81 o banco ainda devolve "gratis" no tier)
+  const accessKind: PlanKind = k === "gratis" && b === "gratis" && !freeOver && t === "completo" ? "basico" : k;
 
   return {
     tier: t,
+    billing: b,
     kind: k,
+    accessKind,
     status: (sub?.status as PlanContext["status"]) ?? null,
     planId: sub?.plan_id ?? null,
     trialEndsAt: sub?.trial_ends_at ?? null,
@@ -107,8 +121,11 @@ export const getPlanContext = cache(async (businessId: string): Promise<PlanCont
     internal: !sub || !!grant,
     grant,
     freeEndsAt,
-    freeDaysLeft: t === "gratis" && !freeOver ? daysUntil(freeEndsAt) : null,
+    freeDaysLeft: b === "gratis" && !freeOver ? daysUntil(freeEndsAt) : null,
     freeOver,
+    freeLinkUntil: freeOver && freeEndsAt
+      ? new Date(new Date(freeEndsAt).getTime() + FREE_LINK_GRACE_DAYS * 86_400_000).toISOString()
+      : null,
     // sem a função (erro): Equipe sem teto, os outros 1 (regra de antes da 78)
     maxProfessionals: maxRes.error
       ? k === "equipe" ? null : 1
@@ -118,8 +135,9 @@ export const getPlanContext = cache(async (businessId: string): Promise<PlanCont
   };
 });
 
-/** Atalho: o plano do espaço chega ao mínimo? */
-export const allows = (plan: Pick<PlanContext, "kind">, min: Exclude<PlanKind, "gratis">) => planAllows(plan.kind, min);
+/** Atalho: o acesso do espaço chega ao mínimo? (Grátis no prazo = Básico, 81) */
+export const allows = (plan: Pick<PlanContext, "accessKind">, min: Exclude<PlanKind, "gratis">) =>
+  planAllows(plan.accessKind, min);
 
 /** Plano recomendado no fim do teste: 1 profissional ativo → Profissional; 2+ → Equipe */
 export const recommendedKind = (activeProfessionals: number): "profissional" | "equipe" =>

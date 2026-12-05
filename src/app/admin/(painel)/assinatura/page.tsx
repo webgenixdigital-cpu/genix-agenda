@@ -1,16 +1,16 @@
 import { Ajuda } from "@/components/ajuda";
-import { Check, Clock, CreditCard, ExternalLink, Gift, Sparkles, XCircle } from "lucide-react";
+import { Check, Clock, CreditCard, ExternalLink, Sparkles, XCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireRoles } from "@/lib/admin";
-import { getPlanContext, PLAN_NAMES, recommendedKind } from "@/lib/plan";
+import { allows, getPlanContext, PLAN_NAMES, recommendedKind } from "@/lib/plan";
 import {
   cycleOfBilling, cycleOfPlanId, isLegacyPlanId, kindOfPlanId, PAID_KINDS, paidRank, type Cycle, type PaidKind,
 } from "@/lib/plan-ids";
 import { brl } from "@/lib/format";
 import { getPlanOffer, getPricing, plansPreview } from "@/lib/plans-server";
 import { hasListPrice, offerEndLabel, offerOpen, type OfferPlan } from "@/lib/plans-public";
-import { LAUNCH_TEXT, PLAN_PROMISE, TRIAL_CTA } from "@/content/planos";
-import { StartTrialButton } from "@/components/admin/assinatura/start-trial-button";
+import { includedFrom, LAUNCH_TEXT, PLAN_PROMISE, yearlyBonus } from "@/content/planos";
+import { UpgradeCard } from "@/components/admin/assinatura/upgrade-card";
 import { PlansComparison } from "@/components/plans-comparison";
 import { Button } from "@/components/ui/button";
 import { PanelCard } from "@/components/ui/panel-card";
@@ -59,7 +59,7 @@ const dayBefore = (ymd: string) => {
 // ---------------------------------------------------------------------
 // PARTE 1 — Dados
 // ---------------------------------------------------------------------
-export default async function AssinaturaPage() {
+export default async function AssinaturaPage({ searchParams }: { searchParams: { plano?: string } }) {
   const { business, role } = await requireRoles(["owner", "viewer"]);
   const plan = await getPlanContext(business.id);
   const supabase = createClient();
@@ -151,13 +151,18 @@ export default async function AssinaturaPage() {
 
   const activePros = Number(qOf("equipe", "mensal")?.professionals ?? 1);
   // fim do teste: 1 profissional → Profissional; Grátis: 1 profissional → Básico; 2+ → Equipe
-  const recommended: PaidKind = plan.trialDaysLeft !== null ? recommendedKind(activePros) : activePros <= 1 ? "basico" : "equipe";
+  const autoKind: PaidKind = plan.trialDaysLeft !== null ? recommendedKind(activePros) : activePros <= 1 ? "basico" : "equipe";
+  // 81: "Ativar o Básico" (faixa do Grátis) chega com ?plano=basico
+  const asked = searchParams.plano;
+  const recommended: PaidKind = asked === "basico" || asked === "profissional" || asked === "equipe" ? asked : autoKind;
+  // anual: "7% de desconto" (2027) ou "2 meses grátis" (oferta 2026), pela conta dos preços
+  const yearlyLabel = yearlyBonus(row("profissional", "mensal")?.base_price, row("profissional", "anual")?.base_price);
   const freeEnd = plan.freeEndsAt ? br(plan.freeEndsAt) : null;
 
   // cortesia (migration 38): sem cobrança, então nada de assinar, trocar ou pagar
   const hasPending = !plan.grant && !!sub?.asaas_subscription_id && plan.status !== "active" && plan.status !== "past_due";
   const isActive = !plan.grant && (plan.status === "active" || plan.status === "past_due");
-  const isCanceledWithAccess = plan.status === "canceled" && plan.tier === "completo";
+  const isCanceledWithAccess = plan.status === "canceled" && plan.billing === "completo";
 
   const trialEnd = plan.trialEndsAt && plan.trialDaysLeft !== null ? br(plan.trialEndsAt) : null;
   const firstDueLabel = trialEnd ? `em ${trialEnd} (fim do teste)` : "hoje";
@@ -201,20 +206,23 @@ export default async function AssinaturaPage() {
     StatusIcon = XCircle;
   } else if (plan.trialDaysLeft !== null) {
     statusTitle = "Teste grátis do plano Equipe";
-    statusText = `Termina em ${trialEnd} (${daysLabel(plan.trialDaysLeft)}). Para continuar com tudo, inclusive a vitrine de agendamento online, assine o ${PLAN_NAMES[recommended]}. Sem assinatura, sua conta passa para o Grátis (agenda interna e cartão de visita), sem perder nada${freeEnd ? `; o Grátis vale até ${freeEnd}` : ""}.`;
+    statusText = `Termina em ${trialEnd} (${daysLabel(plan.trialDaysLeft)}). Para continuar com tudo, inclusive a vitrine de agendamento online, assine o ${PLAN_NAMES[recommended]}. Sem assinatura, sua conta volta ao Grátis, com as funções do Básico, sem perder nada${freeEnd ? `; o Grátis vale até ${freeEnd}` : ""}.`;
     StatusIcon = Clock;
-  } else if (plan.tier === "gratis" && plan.freeOver) {
+  } else if (plan.billing === "gratis" && plan.freeOver) {
     statusTitle = "Painel só para consulta";
-    statusText = `Seu Grátis terminou${freeEnd ? ` em ${freeEnd}` : ""}. ${PLAN_PROMISE.freeOverPanel} Nada foi apagado.`;
+    const graceOn = !!plan.freeLinkUntil && new Date(plan.freeLinkUntil).getTime() > Date.now();
+    statusText = `Seu Grátis terminou${freeEnd ? ` em ${freeEnd}` : ""}. ${PLAN_PROMISE.freeOverPanel} ${
+      graceOn && plan.freeLinkUntil ? PLAN_PROMISE.linkGrace(br(plan.freeLinkUntil)) : PLAN_PROMISE.linkOff
+    } Nada foi apagado.`;
     StatusIcon = XCircle;
-  } else if (plan.tier === "gratis") {
+  } else if (plan.billing === "gratis") {
     statusTitle = "Plano Grátis";
-    // 79: Grátis sem link público (página neutra); o prazo vem da data gravada (90 dias)
-    statusText = `${plan.linkOn ? "Agenda interna e cartão de visita com botão do WhatsApp" : "Agenda e clientes, sem link público"}, para 1 profissional.${
+    // 81: 45 dias com as funções do Básico (contas antigas: a data gravada)
+    statusText = `${PLAN_PROMISE.basicSame}${
       freeEnd && plan.freeDaysLeft !== null
-        ? ` Vale até ${freeEnd} (${daysLabel(plan.freeDaysLeft)}). Depois, o painel fica só para consulta até você assinar.`
+        ? ` O Grátis vale até ${freeEnd} (${daysLabel(plan.freeDaysLeft)}); depois, o painel fica só para consulta até você assinar.`
         : ""
-    } ${PLAN_PROMISE.vitrineFrom}.`;
+    }`;
     StatusIcon = Sparkles;
   }
 
@@ -225,7 +233,7 @@ export default async function AssinaturaPage() {
   if (plan.trialDaysLeft !== null && trialEnd) {
     facts.push({ label: "Teste do Equipe", value: `até ${trialEnd} (${daysLabel(plan.trialDaysLeft)})`, testid: "status-dias-teste" });
   }
-  if (plan.tier === "gratis" && freeEnd) {
+  if (plan.billing === "gratis" && freeEnd) {
     facts.push({
       label: "Grátis",
       value: plan.freeOver
@@ -309,12 +317,9 @@ export default async function AssinaturaPage() {
         </div>
       </PanelCard>
 
-      {/* 79: teste do Equipe pelo botão (1 vez por espaço) */}
-      {role === "owner" && plan.trialAvailable && (
-        <PanelCard title="Teste grátis do plano Equipe" icon={Gift} bodyClassName="p-5" data-testid="card-comecar-teste-assinatura">
-          <p className="copy text-sm text-muted-foreground">{TRIAL_CTA.note}</p>
-          <StartTrialButton className="mt-4 w-full sm:w-auto" testid="btn-comecar-teste-assinatura" />
-        </PanelCard>
+      {/* 81: Grátis/Básico — o que o Profissional e o Equipe acrescentam + teste do Equipe (1 vez) */}
+      {role === "owner" && !plan.internal && !allows(plan, "profissional") && (
+        <UpgradeCard plan={plan} inc={includedFrom(offerRows)} isOwner where="assinatura" />
       )}
 
       {role !== "owner" && !plan.internal && (
@@ -452,9 +457,11 @@ export default async function AssinaturaPage() {
           help={discounts && PAID_KINDS.some((k) => discounts[k].mensal || discounts[k].anual) ? "preco-lancamento" : undefined}
           bodyClassName="space-y-5 p-5 md:p-6"
           data-testid="escolha-plano"
+          id="assinar"
         >
           <p className="text-sm text-muted-foreground">
-            Você tem {activePros} {activePros === 1 ? "profissional ativo" : "profissionais ativos"}. Anual = 2 meses grátis.
+            Você tem {activePros} {activePros === 1 ? "profissional ativo" : "profissionais ativos"}.
+            {yearlyLabel ? ` Anual com ${yearlyLabel}.` : ""} {PLAN_PROMISE.pixHint}
           </p>
 
           {/* Cupom de lançamento (53): automático; o preço com desconto já vem nos valores abaixo */}
@@ -470,6 +477,7 @@ export default async function AssinaturaPage() {
               equipeExtras={Number(qOf("equipe", "mensal")?.extra_professionals ?? 0)}
               recommended={recommended}
               firstDueLabel={firstDueLabel}
+              yearlyLabel={yearlyLabel}
             />
           ) : (
             <p className="text-sm text-muted-foreground">Os planos ainda não estão disponíveis para assinatura. Tente de novo em instantes.</p>

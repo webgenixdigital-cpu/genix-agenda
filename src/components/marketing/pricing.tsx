@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Check, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FREE_MONTHS, LAUNCH_TEXT, PLAN_CARDS, PLAN_PROMISE, TRIAL_DAYS } from "@/content/planos";
+import { FREE_DAYS, LAUNCH_TEXT, PLAN_CARDS, PLAN_PROMISE, TRIAL_DAYS, yearlyBonus } from "@/content/planos";
 import { useOfferOpen } from "@/components/use-offer-open";
 import { brl } from "@/lib/format";
 import { offerEndLabel, offerPrice, type LaunchOffer, type Plan } from "@/lib/plans-public";
@@ -65,6 +65,8 @@ export function Pricing({ plans, offer: serverOffer = null }: { plans: Plan[]; o
   const yearly = cycle === "YEARLY";
   const per = yearly ? "/ano" : "/mês";
   const included = team.included_professionals;
+  const inc = { profissional: pro.included_professionals, equipe: included };
+  const bonus = yearlyBonus(find("profissional", "MONTHLY")?.base_price, find("profissional", "YEARLY")?.base_price);
   const extras = Math.max(pros - included, 0);
   const teamTotal = team.base_price + extras * team.extra_professional_price;
   const equiv = (v: number) => (yearly ? `Equivale a ${brl(v / 12)}/mês.` : "Sem fidelidade. Cancele quando quiser.");
@@ -99,17 +101,17 @@ export function Pricing({ plans, offer: serverOffer = null }: { plans: Plan[]; o
             </button>
           ))}
         </div>
-        <p className="text-sm font-semibold text-green-700">2 meses grátis no plano anual</p>
+        {bonus && <p className="text-sm font-semibold text-green-700">{bonus} no plano anual</p>}
       </div>
 
       <div className="mt-10 grid items-start gap-8 md:grid-cols-2">
         {/* ---------- GRÁTIS ---------- */}
         <div className="rounded-3xl border bg-card p-6 md:p-8" data-testid="card-plano-gratis">
           <p className="text-sm font-semibold text-muted-foreground">Grátis</p>
-          <PriceLine value="R$ 0" per={`por ${FREE_MONTHS} meses`} />
+          <PriceLine value="R$ 0" per={`por ${FREE_DAYS} dias`} />
           <p className="mt-2 text-sm text-muted-foreground">{PLAN_CARDS.gratis.tagline}</p>
           <ul className="mx-auto mt-8 w-fit space-y-3">
-            {PLAN_CARDS.gratis.items(included).map((f) => (
+            {PLAN_CARDS.gratis.items(inc).map((f) => (
               <Item key={f}>{f}</Item>
             ))}
           </ul>
@@ -136,8 +138,8 @@ export function Pricing({ plans, offer: serverOffer = null }: { plans: Plan[]; o
               {basicPromo != null ? promoNote(basic.base_price, basicPromo) : equiv(basic.base_price)}
             </p>
             <ul className="mx-auto mt-8 w-fit space-y-3">
-              <Item strong>{PLAN_CARDS.basico.items(included)[0]}, mais:</Item>
-              {PLAN_CARDS.basico.items(included).slice(1).map((f) => (
+              <Item strong>{PLAN_CARDS.basico.items(inc)[0]}, mais:</Item>
+              {PLAN_CARDS.basico.items(inc).slice(1).map((f) => (
                 <Item key={f}>{f}</Item>
               ))}
             </ul>
@@ -166,7 +168,7 @@ export function Pricing({ plans, offer: serverOffer = null }: { plans: Plan[]; o
           </p>
           <p className="mt-2 text-sm font-semibold">{PLAN_CARDS.profissional.tagline}</p>
           <ul className="mx-auto mt-8 w-fit space-y-3">
-            {PLAN_CARDS.profissional.items(included).map((f, i) => (
+            {PLAN_CARDS.profissional.items(inc).map((f, i) => (
               <Item key={f} strong={i === 0}>{f}</Item>
             ))}
           </ul>
@@ -193,7 +195,7 @@ export function Pricing({ plans, offer: serverOffer = null }: { plans: Plan[]; o
             {teamPromoTotal != null ? promoNote(teamTotal, teamPromoTotal) : equiv(teamTotal)}
           </p>
           <ul className="mx-auto mt-8 w-fit space-y-3">
-            {PLAN_CARDS.equipe.items(included).map((f, i) => (
+            {PLAN_CARDS.equipe.items(inc).map((f, i) => (
               <Item key={f} strong={i === 0}>{f}</Item>
             ))}
           </ul>
@@ -246,7 +248,7 @@ export function Pricing({ plans, offer: serverOffer = null }: { plans: Plan[]; o
       </div>
 
       <p className="copy mt-8 text-sm text-muted-foreground">
-        Toda conta nova tem {PLAN_PROMISE.trial}, sem cartão. {PLAN_PROMISE.afterTrial}
+        {PLAN_PROMISE.free}, sem cartão. Teste o plano Equipe por {TRIAL_DAYS} dias quando quiser: {PLAN_PROMISE.afterTrial}
       </p>
     </div>
   );

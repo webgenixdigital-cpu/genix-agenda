@@ -28,18 +28,25 @@ export const PLAN_NAMES: Record<PlanKind, string> = {
 /** Mesma ordem de plan_rank no banco (migration 52) */
 export const PLAN_RANK: Record<PlanKind, number> = { gratis: 0, basico: 1, profissional: 2, equipe: 3 };
 
-/** Duração do Grátis (meses a partir do cadastro) */
-export const FREE_MONTHS = 6;
-/** Teste do Equipe (79: começa pelo botão, 1 vez por espaço) */
+/** Teste do Equipe (79: começa pelo botão, 1 vez por espaço; 81: termina no máximo no fim do Grátis) */
 export const TRIAL_DAYS = 15;
-/** Grátis a partir da 79: 90 dias do cadastro (contas que já existiam: 90 dias a partir da 79b) */
-export const FREE_DAYS = 90;
+/** Grátis (81): 45 dias do cadastro com as funções do Básico (contas antigas mantêm a data delas) */
+export const FREE_DAYS = 45;
+/** Fim do Grátis (81): o link fica no ar em modo consulta por mais estes dias */
+export const FREE_LINK_GRACE_DAYS = 7;
+/** Aviso do fim do Grátis no painel a partir de X dias antes */
+export const FREE_WARN_DAYS = 7;
 
-/** Botão do teste do Equipe (79): faixa do painel, Início e Assinatura */
+/** Dias do teste que o botão oferece: 15 ou o que falta do Grátis, o que for menor (start_trial, 81) */
+export const trialDaysFor = (freeDaysLeft: number | null) =>
+  freeDaysLeft == null ? TRIAL_DAYS : Math.max(Math.min(TRIAL_DAYS, freeDaysLeft), 0);
+
+/** Botão do teste do Equipe (79/81): faixa do painel, Início e Assinatura */
 export const TRIAL_CTA = {
-  button: `Acessar todas as funções grátis por ${TRIAL_DAYS} dias`,
-  note: "Plano Equipe completo, inclusive a vitrine de agendamento online e o link público. Sem cartão; 1 vez por espaço.",
-  confirm: `Começar agora o teste de ${TRIAL_DAYS} dias do plano Equipe? Ele conta a partir de hoje e só pode ser usado 1 vez.`,
+  button: (days: number) => `Testar todas as funções por ${days} ${days === 1 ? "dia" : "dias"}`,
+  note: `Plano Equipe completo: vitrine com agendamento online, encaixe, bloqueios, pacotes, metas, equipe e mais. Sem cartão, 1 vez por espaço, dentro dos seus ${FREE_DAYS} dias grátis.`,
+  confirm: (days: number) =>
+    `Começar agora o teste de ${days} ${days === 1 ? "dia" : "dias"} do plano Equipe? Ele conta a partir de hoje e só pode ser usado 1 vez. No fim, você volta ao Grátis com as funções do Básico.`,
   started: (end: string) => `Pronto! Todas as funções liberadas até ${end}.`,
 } as const;
 
@@ -75,13 +82,16 @@ export type FeatureKey =
   | "acessos"
   | "comissoes"
   | "parceiro"
-  | "nix";
+  | "nix"
+  | "catalogo";
 
 export type Feature = {
   /** texto da tabela comparativa */
   label: string;
   /** plano mínimo (gratis = todos) */
   min: PlanKind;
+  /** fora das listas, tabelas e do card de upgrade (recurso anunciado como “em breve”) */
+  hidden?: boolean;
 };
 
 export const FEATURES: Record<FeatureKey, Feature> = {
@@ -118,6 +128,8 @@ export const FEATURES: Record<FeatureKey, Feature> = {
   comissoes: { label: "Comissões por profissional", min: "equipe" },
   parceiro: { label: "Salão-parceiro no faturamento", min: "equipe" },
   nix: { label: "Nix, assistente que tira dúvidas do sistema", min: "equipe" },
+  // em breve: só registrado aqui, sem aparecer em lista nenhuma
+  catalogo: { label: "Catálogo digital personalizado (em breve)", min: "profissional", hidden: true },
 };
 
 /** O plano inclui o recurso? (mesma regra de plan_allows) */
@@ -125,7 +137,7 @@ export const featureIn = (key: FeatureKey, kind: PlanKind) => PLAN_RANK[kind] >=
 
 /** "a partir do Básico" / "planos Profissional e Equipe" / "plano Equipe" (cadeados e ajuda) */
 export const scopeLabel = (min: MinPlan) =>
-  min === "equipe" ? "plano Equipe" : min === "profissional" ? "planos Profissional e Equipe" : "planos pagos, a partir do Básico";
+  min === "equipe" ? "plano Equipe" : min === "profissional" ? "planos Profissional e Equipe" : `planos a partir do Básico (e do Grátis, nos ${FREE_DAYS} dias)`;
 
 /** Etiqueta curta da landing: "Todos os planos" / "A partir do Básico" / "Profissional e Equipe" / "Equipe" */
 export const planTag = (key: FeatureKey) => {
@@ -146,13 +158,20 @@ export const PLAN_PROMISE = {
   /** "15 dias com tudo liberado, inclusive a vitrine de agendamento online" */
   trial: `${TRIAL_DAYS} dias com tudo liberado, inclusive a vitrine de agendamento online`,
   trialShort: `${TRIAL_DAYS} dias com tudo liberado`,
-  /** "Grátis por 6 meses: agenda interna e cartão de visita" */
-  free: `Grátis por ${FREE_MONTHS} meses: agenda interna e cartão de visita`,
-  freeShort: `${FREE_MONTHS} meses grátis`,
+  /** "Grátis por 45 dias com as funções do Básico" */
+  free: `Grátis por ${FREE_DAYS} dias com as funções do Básico`,
+  freeShort: `${FREE_DAYS} dias grátis`,
+  /** mensagem fixa do painel no Grátis (Briefing 04/12, seção 0) */
+  basicSame:
+    "O plano Básico mantém exatamente as mesmas funções que você usa agora. Se elas bastam para o seu espaço, é só ativar o Básico e tudo continua igual — sem perder nada.",
+  /** o Grátis tem o acesso do Básico; o resto, só no teste */
+  freeIsBasic: `O Grátis tem as mesmas funções do Básico. Para usar as funções do Profissional e do Equipe, comece o teste grátis de ${TRIAL_DAYS} dias pelo botão.`,
+  /** Pix libera na hora (boleto desligado) */
+  pixHint: "Pagando com Pix, a liberação é na hora.",
   /** vitrine com agendamento online: só a partir do Profissional */
   vitrineFrom: "Vitrine com agendamento online a partir do Profissional",
   /** o que acontece no fim do Grátis */
-  freeOver: `Depois dos ${FREE_MONTHS} meses, sem assinar, o painel fica só para consulta: você vê a agenda, os clientes e o histórico e pode cancelar horários, mas para agendar de novo é preciso assinar o Básico. Nada é apagado.`,
+  freeOver: `Depois dos ${FREE_DAYS} dias, sem assinar, o painel fica só para consulta: você vê a agenda, os clientes e o histórico e pode cancelar horários, e o seu link fica no ar em modo consulta por mais ${FREE_LINK_GRACE_DAYS} dias. Para agendar de novo, é só assinar o Básico. Nada é apagado.`,
   /** aviso do painel quando o Grátis acabou: [título, texto] */
   freeOverTitle: "Seu Grátis terminou.",
   freeOverPanel: "O painel está só para consulta: você vê tudo e pode cancelar horários. Assine o Básico para continuar agendando.",
@@ -160,10 +179,12 @@ export const PLAN_PROMISE = {
   card: "Seu link funciona como cartão de visita: serviços, preços, endereço, horários, avaliações e o botão “Agendar pelo WhatsApp”.",
   /** oferta da vitrine completa */
   vitrineUpsell: "Com o Profissional, o cliente vê os horários livres e agenda sozinho, 24 horas, e seu espaço aparece no diretório.",
-  /** Grátis sem link público (79): o que o dono vê no painel */
-  linkOff: "No Grátis, seu link público fica desligado: quem abrir vê só uma página neutra. Ele volta no Básico (cartão de visita), no Profissional (agendamento online) ou durante o teste do Equipe.",
+  /** link público desligado (81: Grátis vencido há mais de 7 dias) */
+  linkOff: "Seu Grátis terminou e o link público foi desligado: quem abrir vê só uma página neutra. Ele volta assim que você assinar o Básico (cartão de visita) ou o Profissional (agendamento online).",
+  /** link no ar em modo consulta depois do fim do Grátis (81) */
+  linkGrace: (until: string) => `Seu link fica no ar em modo consulta até ${until}. Depois, quem abrir verá só uma página neutra até você assinar.`,
   /** frase do fim do teste */
-  afterTrial: `No fim do teste, escolha o seu plano ou siga no Grátis, que vale ${FREE_MONTHS} meses a partir do cadastro.`,
+  afterTrial: `O teste conta dentro dos ${FREE_DAYS} dias grátis. No fim dele, escolha o seu plano ou siga no Grátis, com as funções do Básico, até completar os ${FREE_DAYS} dias.`,
 } as const;
 
 /** Microgarantias do hero e do fechamento da landing */
@@ -248,12 +269,24 @@ const TABLE_ORDER: FeatureKey[] = [
   "nix",
 ];
 
-/** included = profissionais inclusos no Equipe (plans.included_professionals) */
-export function planFeatureRows(included: number): PlanFeatureRow[] {
+/** profissionais inclusos por plano (plans.included_professionals) */
+export type Included = { profissional: number; equipe: number };
+
+/** Anual: "7% de desconto" (2027) ou "2 meses grátis" (oferta 2026), pela conta dos preços */
+export function yearlyBonus(monthly: number | null | undefined, yearly: number | null | undefined) {
+  if (!monthly || !yearly) return null;
+  const pct = 1 - yearly / (12 * monthly);
+  if (pct <= 0.005) return null;
+  if (Math.abs(pct - 1 / 6) < 0.01) return "2 meses grátis";
+  return `${Math.round(pct * 100)}% de desconto`;
+}
+
+export function planFeatureRows(inc: Included): PlanFeatureRow[] {
   const row = (key: FeatureKey): PlanFeatureRow => ({
     label: FEATURES[key].label,
     values: {
-      gratis: featureIn(key, "gratis"),
+      // 81: o Grátis tem o acesso do Básico (menos o “sem selo”)
+      gratis: key === "semSelo" ? false : featureIn(key, "basico"),
       basico: featureIn(key, "basico"),
       profissional: featureIn(key, "profissional"),
       equipe: featureIn(key, "equipe"),
@@ -267,9 +300,12 @@ export function planFeatureRows(included: number): PlanFeatureRow[] {
   return [
     {
       label: "Prazo",
-      values: { gratis: `${FREE_MONTHS} meses, depois só consulta`, basico: "Sem prazo", profissional: "Sem prazo", equipe: "Sem prazo" },
+      values: { gratis: `${FREE_DAYS} dias, depois só consulta`, basico: "Sem prazo", profissional: "Sem prazo", equipe: "Sem prazo" },
     },
-    { label: "Profissionais", values: { gratis: "1", basico: "1", profissional: "1", equipe: `Até ${included} + extra` } },
+    {
+      label: "Profissionais",
+      values: { gratis: "1", basico: "1", profissional: `${inc.profissional} + extra`, equipe: `${inc.equipe} + extra` },
+    },
     ...rows,
   ];
 }
@@ -277,14 +313,15 @@ export function planFeatureRows(included: number): PlanFeatureRow[] {
 // ---------------------------------------------------------------------
 // Cartões de preço (landing "/" e /para): mesmo conteúdo nos dois
 // ---------------------------------------------------------------------
-export const PLAN_CARDS: Record<PlanKind, { tagline: string; items: (included: number) => string[] }> = {
+export const PLAN_CARDS: Record<PlanKind, { tagline: string; items: (inc: Included) => string[] }> = {
   gratis: {
-    tagline: `Agenda interna por ${FREE_MONTHS} meses, sem pagar nada.`,
+    tagline: `As funções do Básico por ${FREE_DAYS} dias, sem pagar nada.`,
     items: () => [
+      `Tudo do Básico por ${FREE_DAYS} dias`,
       "Agenda, clientes, ficha e histórico",
+      "Lembretes da véspera, caixa e custo dos serviços",
       "Cartão de visita com botão do WhatsApp",
-      "Remarcar e editar agendamento",
-      "1 profissional",
+      `Teste do Equipe por ${TRIAL_DAYS} dias, quando quiser`,
     ],
   },
   basico: {
@@ -292,13 +329,15 @@ export const PLAN_CARDS: Record<PlanKind, { tagline: string; items: (included: n
     items: () => [
       "Tudo do Grátis, sem prazo e sem o selo",
       "Lembretes da véspera em um toque",
-      "Caixa, faturamento e contador",
+      "Caixa, faturamento, contador e custo dos serviços",
+      "1 profissional",
     ],
   },
   profissional: {
     tagline: "Vitrine completa: o cliente agenda sozinho, 24h.",
-    items: () => [
+    items: (inc) => [
       "Tudo do Básico",
+      `${inc.profissional} profissionais incluídos + acesso de recepção`,
       "Vitrine com agendamento online 24h",
       "Encaixe, bloqueios e recorrência",
       "Confirmação automática e diretório",
@@ -309,11 +348,34 @@ export const PLAN_CARDS: Record<PlanKind, { tagline: string; items: (included: n
   },
   equipe: {
     tagline: "Para salões e equipes.",
-    items: (included) => [
+    items: (inc) => [
       "Tudo do Profissional",
-      `Até ${included} profissionais inclusos`,
-      "Acessos para recepção e profissionais",
+      `Até ${inc.equipe} profissionais incluídos`,
+      "Acessos para profissionais e “Meus ganhos”",
       "Comissões, “Meus ganhos” e salão-parceiro",
     ],
   },
 };
+
+// ---------------------------------------------------------------------
+// Card de upgrade do Grátis/Básico (81): o que o Profissional e o Equipe acrescentam.
+// Gerado de FEATURES (sem os recursos ocultos, como o catálogo “em breve”).
+// ---------------------------------------------------------------------
+export function upgradeFromBasic(inc: Partial<Included>): Record<"profissional" | "equipe", string[]> {
+  const only = (min: PlanKind) =>
+    TABLE_ORDER.filter((k) => FEATURES[k].min === min && !FEATURES[k].hidden).map((k) => FEATURES[k].label);
+  return {
+    profissional: [...(inc.profissional ? [`${inc.profissional} profissionais incluídos + extra`] : []), ...only("profissional")],
+    equipe: [...(inc.equipe ? [`Até ${inc.equipe} profissionais incluídos + extra`] : []), ...only("equipe")],
+  };
+}
+
+/** Profissionais incluídos a partir das linhas da oferta/tabela (mensal) */
+export function includedFrom(
+  rows: { kind: string; billing_cycle: string; included_professionals: number }[]
+): Partial<Included> {
+  const n = (k: "profissional" | "equipe") =>
+    rows.find((r) => r.kind === k && r.billing_cycle === "MONTHLY")?.included_professionals ??
+    rows.find((r) => r.kind === k)?.included_professionals;
+  return { profissional: n("profissional"), equipe: n("equipe") };
+}

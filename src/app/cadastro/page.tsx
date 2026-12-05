@@ -10,11 +10,11 @@ import { getActiveNiches } from "@/lib/niches";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Criar conta grátis | Genix Agenda" };
 
-// 79: a conta nasce no Grátis (90 dias); o teste do Equipe começa pelo botão no painel
+// 81: a conta nasce no Grátis (45 dias com as funções do Básico); o teste do Equipe começa pelo botão no painel
 const PERKS = [
-  `Agenda e clientes grátis por ${FREE_DAYS} dias`,
+  `${FREE_DAYS} dias grátis com as funções do Básico: agenda, clientes, lembretes e caixa`,
   "Sem cartão de crédito",
-  `Quando quiser, ${TRIAL_DAYS} dias do plano Equipe com tudo liberado, inclusive a vitrine de agendamento online`,
+  `Quando quiser, ${TRIAL_DAYS} dias do plano Equipe com tudo liberado, inclusive a vitrine de agendamento online (dentro dos ${FREE_DAYS} dias)`,
   "Passo a passo guiado para deixar tudo pronto",
   `${PLAN_PROMISE.vitrineFrom}`,
 ];
@@ -67,7 +67,7 @@ export default async function CadastroPage({ searchParams }: { searchParams: { n
           <h2 className="text-center text-3xl">{mode === "full" ? "Criar conta grátis" : "Falta pouco"}</h2>
           <p className="mb-10 mt-3 text-center leading-relaxed text-muted-foreground">
             {mode === "full"
-              ? `Agenda grátis por ${FREE_DAYS} dias, sem cartão. Teste o plano Equipe quando quiser.`
+              ? `${PLAN_PROMISE.free}, sem cartão. Teste o plano Equipe quando quiser.`
               : "Sua conta foi criada. Agora conte sobre o seu espaço para concluir."}
           </p>
 

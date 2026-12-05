@@ -35,6 +35,8 @@ type Props = {
   equipeExtras: number;
   /** plano sugerido (destaque "Indicado para você") */
   recommended: PaidKind;
+  /** "7% de desconto" / "2 meses grátis" (yearlyBonus); null = só "Anual" */
+  yearlyLabel?: string | null;
   firstDueLabel: string; // "hoje" ou "em 03/11/2026 (fim do teste)"
 };
 
@@ -53,7 +55,7 @@ const KINDS: { id: PaidKind; title: string; text: (included: number) => string }
   { id: "equipe", title: "Equipe", text: (n) => `Para salões e equipes: até ${n} profissionais inclusos, acessos da equipe e comissões.` },
 ];
 
-export function SubscribeForm({ quotes, planIds, limits, discounts, activePros, equipeExtras, recommended, firstDueLabel }: Props) {
+export function SubscribeForm({ quotes, planIds, limits, discounts, activePros, equipeExtras, recommended, firstDueLabel, yearlyLabel }: Props) {
   const [pending, start] = useTransition();
   /** o plano tem teto e há mais profissionais ativos do que ele permite */
   const blocked = (k: PaidKind) => limits[k].max != null && activePros > (limits[k].max ?? 0);
@@ -170,7 +172,7 @@ export function SubscribeForm({ quotes, planIds, limits, discounts, activePros, 
               )}
               data-testid={`ciclo-${c}`}
             >
-              {c === "mensal" ? "Mensal" : "Anual · 2 meses grátis"}
+              {c === "mensal" ? "Mensal" : yearlyLabel ? `Anual · ${yearlyLabel}` : "Anual"}
             </button>
           ))}
         </div>

@@ -1,9 +1,25 @@
 import Link from "next/link";
 import { AlertTriangle, Gift, Sparkles } from "lucide-react";
 import { PLAN_NAMES, recommendedKind, type PlanContext } from "@/lib/plan";
-import { PLAN_PROMISE } from "@/content/planos";
+import { FREE_WARN_DAYS, PLAN_PROMISE, trialDaysFor } from "@/content/planos";
 import { StartTrialButton } from "@/components/admin/assinatura/start-trial-button";
 import { cn } from "@/lib/utils";
+
+const dm = (iso: string) =>
+  new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" }).format(new Date(iso));
+
+/** 81: "Ativar o Básico" abre a Assinatura com o Básico já escolhido */
+function ActivateBasic({ testid }: { testid: string }) {
+  return (
+    <Link
+      href="/admin/assinatura?plano=basico#assinar"
+      className="tap-target inline-flex items-center font-semibold text-primary underline"
+      data-testid={testid}
+    >
+      Ativar o Básico
+    </Link>
+  );
+}
 
 export function PlanBanner({
   plan,
@@ -32,7 +48,10 @@ export function PlanBanner({
           <Gift className="h-4 w-4 shrink-0 text-primary" />
           <span>
             <strong>Teste grátis do plano Equipe:</strong> {days}.
-            {urgent && ` Para continuar com tudo, inclusive a vitrine de agendamento online, assine o ${PLAN_NAMES[offer]}; senão, sua conta passa para o Grátis (agenda interna e cartão de visita).`}
+            {urgent &&
+              ` Para continuar com tudo, inclusive a vitrine de agendamento online, assine o ${PLAN_NAMES[offer]}; senão, sua conta volta ao Grátis, com as funções do Básico${
+                plan.freeEndsAt && new Date(plan.freeEndsAt).getTime() > Date.now() ? ` até ${dm(plan.freeEndsAt)}` : ""
+              }.`}
           </span>
         </p>
         <Link href="/admin/assinatura" className="font-semibold text-primary underline" data-testid="link-faixa-planos">
@@ -42,8 +61,9 @@ export function PlanBanner({
     );
   }
 
-  // Grátis vencido (59): painel só consulta
-  if (plan.tier === "gratis" && plan.freeOver) {
+  // Grátis vencido (59): painel só consulta; link em modo consulta por mais 7 dias (81)
+  if (plan.billing === "gratis" && plan.freeOver) {
+    const graceOn = !!plan.freeLinkUntil && new Date(plan.freeLinkUntil).getTime() > Date.now();
     return (
       <div
         className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-b border-amber-300 bg-amber-50 px-4 py-2.5 text-center text-sm text-amber-900 md:px-8"
@@ -52,20 +72,18 @@ export function PlanBanner({
         <p className="flex items-center gap-2">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           <span>
-            <strong>{PLAN_PROMISE.freeOverTitle}</strong> {PLAN_PROMISE.freeOverPanel}
+            <strong>{PLAN_PROMISE.freeOverTitle}</strong> {PLAN_PROMISE.freeOverPanel}{" "}
+            {graceOn && plan.freeLinkUntil ? PLAN_PROMISE.linkGrace(dm(plan.freeLinkUntil)) : ""} {PLAN_PROMISE.pixHint}
           </span>
         </p>
-        <Link href="/admin/assinatura" className="font-semibold text-primary underline" data-testid="link-faixa-assinar-basico">
-          Assinar o Básico
-        </Link>
-        {plan.trialAvailable && <StartTrialButton size="sm" testid="btn-comecar-teste-faixa" />}
+        <ActivateBasic testid="link-faixa-assinar-basico" />
       </div>
     );
   }
 
-  // Plano Grátis
-  if (plan.tier === "gratis") {
-    const soon = plan.freeDaysLeft !== null && plan.freeDaysLeft <= 15;
+  // Plano Grátis (81: 45 dias com as funções do Básico)
+  if (plan.billing === "gratis") {
+    const soon = plan.freeDaysLeft !== null && plan.freeDaysLeft <= FREE_WARN_DAYS;
     return (
       <div
         className={cn(
@@ -77,16 +95,17 @@ export function PlanBanner({
         <p className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 shrink-0 text-primary" />
           <span>
-            <strong>Plano Grátis:</strong> {plan.linkOn ? "agenda interna e cartão de visita" : "agenda e clientes"}, 1 profissional
-            {plan.freeDaysLeft !== null ? ` · ${plan.freeDaysLeft === 1 ? "falta 1 dia" : `faltam ${plan.freeDaysLeft} dias`}` : ""}.
+            <strong>
+              {soon && plan.freeDaysLeft !== null
+                ? `Seu Grátis termina em ${plan.freeDaysLeft === 1 ? "1 dia" : `${plan.freeDaysLeft} dias`}${plan.freeEndsAt ? ` (${dm(plan.freeEndsAt)})` : ""}.`
+                : `Plano Grátis${plan.freeDaysLeft !== null ? ` · ${plan.freeDaysLeft === 1 ? "falta 1 dia" : `faltam ${plan.freeDaysLeft} dias`}` : ""}.`}
+            </strong>{" "}
+            {PLAN_PROMISE.basicSame}
           </span>
         </p>
-        {plan.trialAvailable ? (
-          <StartTrialButton size="sm" testid="btn-comecar-teste-faixa" />
-        ) : (
-          <Link href="/admin/assinatura" className="font-semibold text-primary underline" data-testid="link-faixa-liberar">
-            {soon ? "Assinar o Básico" : "Ver planos pagos"}
-          </Link>
+        <ActivateBasic testid="link-faixa-ativar-basico" />
+        {plan.trialAvailable && (
+          <StartTrialButton size="sm" testid="btn-comecar-teste-faixa" days={trialDaysFor(plan.freeDaysLeft)} />
         )}
       </div>
     );

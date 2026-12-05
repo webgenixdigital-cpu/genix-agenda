@@ -3,7 +3,7 @@
 // Cada item: título, "Para que serve" (1–2 frases), "Como fazer" (passos curtos) e,
 // quando fizer sentido, "Atenção" (uma ou mais linhas).
 
-import { FREE_MONTHS, PLAN_PROMISE, REFERRAL_TEXT, TRIAL_DAYS, planNote } from "@/content/planos";
+import { FREE_DAYS, PLAN_PROMISE, REFERRAL_TEXT, TRIAL_DAYS, planNote } from "@/content/planos";
 
 export type AjudaItem = {
   titulo: string;
@@ -231,17 +231,17 @@ const AJUDA_TEXTOS = {
     serve: "Mostra seu plano, quantos dias faltam do Grátis ou do teste, a próxima cobrança, e deixa trocar de plano.",
     passos: [
       "Compare os 4 planos na tabela: o que cada um inclui e o que não inclui.",
-      "Escolha Básico, Profissional ou Equipe, mensal ou anual (no anual você ganha 2 meses).",
+      "Escolha Básico, Profissional ou Equipe, mensal ou anual (o anual sai com desconto). Pagando com Pix, a liberação é na hora.",
       "Pague por Pix ou cartão.",
     ],
     atencao: [
-      `O Grátis vale ${FREE_MONTHS} meses a partir do cadastro (os ${TRIAL_DAYS} dias de teste do Equipe contam dentro). ${PLAN_PROMISE.freeOver}`,
+      `O Grátis vale ${FREE_DAYS} dias a partir do cadastro, com as mesmas funções do Básico. O teste de ${TRIAL_DAYS} dias do Equipe começa pelo botão e conta dentro desse prazo. ${PLAN_PROMISE.freeOver}`,
       `No Grátis e no Básico, seu link é um cartão de visita com o botão do WhatsApp. ${PLAN_PROMISE.vitrineFrom}.`,
       "Básico e Profissional são para 1 profissional. Para mais gente, escolha o Equipe.",
       "Plano maior no mensal: muda na hora, e o novo valor vale a partir da próxima cobrança.",
       "Plano maior no anual: muda quando você pagar a diferença proporcional aos dias que faltam.",
       "Plano menor: começa na próxima renovação.",
-      "Se o teste grátis acabar sem assinatura, a conta passa para o Grátis e nada é apagado.",
+      "Se o teste grátis acabar sem assinatura, a conta volta ao Grátis, com as funções do Básico, até o fim do prazo grátis, e nada é apagado.",
     ],
   },
   indicacao: {

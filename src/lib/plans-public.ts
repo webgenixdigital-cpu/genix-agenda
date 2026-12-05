@@ -1,7 +1,7 @@
 // Planos para as páginas públicas ("/" e /para/[nicho]): leitura, tipos e FAQ.
 // Valores sempre da tabela plans (migrations 28a/28b/52); nada de preço fixo no código.
 import { brl } from "@/lib/format";
-import { FREE_MONTHS, PLAN_PROMISE, TRIAL_DAYS } from "@/content/planos";
+import { FREE_DAYS, PLAN_PROMISE, TRIAL_DAYS, yearlyBonus } from "@/content/planos";
 
 export type Plan = {
   id: string;
@@ -152,16 +152,19 @@ export function planFaq(plans: Plan[]) {
   const proM = find(plans, "profissional", "MONTHLY");
   const teamM = find(plans, "equipe", "MONTHLY");
   const teamY = find(plans, "equipe", "YEARLY");
-  const included = teamM?.included_professionals ?? 3;
+  const proY = find(plans, "profissional", "YEARLY");
+  const included = teamM?.included_professionals ?? 1;
+  const proIncluded = proM?.included_professionals ?? 1;
+  const bonus = yearlyBonus(proM?.base_price, proY?.base_price);
 
   return [
     {
       q: "Quanto tempo dura o plano Grátis?",
-      a: `${FREE_MONTHS} meses a partir do cadastro (os ${TRIAL_DAYS} dias de teste do Equipe contam dentro). Inclui a agenda interna, clientes e ficha, 1 profissional e o cartão de visita: seu link com serviços, preços, avaliações e o botão “Agendar pelo WhatsApp”. ${PLAN_PROMISE.freeOver} O Básico custa${basicM ? ` ${brl(basicM.base_price)}/mês` : " pouco"}. Sem cartão.`,
+      a: `${FREE_DAYS} dias a partir do cadastro, com as mesmas funções do Básico: agenda, clientes e ficha, lembretes da véspera, caixa e custo dos serviços, 1 profissional e o cartão de visita. O teste de ${TRIAL_DAYS} dias do Equipe, se você quiser, conta dentro desse prazo. ${PLAN_PROMISE.freeOver} O Básico custa${basicM ? ` ${brl(basicM.base_price)}/mês` : " pouco"}. Sem cartão.`,
     },
     {
       q: "Qual a diferença entre Básico, Profissional e Equipe?",
-      a: `O Básico${basicM ? ` (${brl(basicM.base_price)}/mês)` : ""} tira o prazo e o selo e libera encaixe, bloqueios (almoço, folgas e férias), lembretes de véspera, recorrência e o financeiro com o relatório do contador; o link continua como cartão de visita. O Profissional${proM ? ` (${brl(proM.base_price)}/mês)` : ""} soma a vitrine com agendamento online 24h, confirmação automática, diretório, pedido de avaliação, retornos, pacotes, combos, metas e o WhatsApp automático. Os dois são para 1 profissional. O Equipe${teamM ? ` (${brl(teamM.base_price)}/mês)` : ""} tem tudo isso para até ${included} profissionais, com acesso individual para recepção e profissionais, comissões e salão-parceiro.`,
+      a: `O Básico${basicM ? ` (${brl(basicM.base_price)}/mês)` : ""} é o Grátis sem prazo e sem o selo: agenda, lembretes de véspera, financeiro com o relatório do contador e custo dos serviços, para 1 profissional; o link é um cartão de visita. O Profissional${proM ? ` (${brl(proM.base_price)}/mês)` : ""} soma a vitrine com agendamento online 24h, encaixe, bloqueios, recorrência, confirmação automática, diretório, pedido de avaliação, retornos, pacotes, combos, metas e o WhatsApp automático, com ${proIncluded} profissionais incluídos e acesso de recepção. O Equipe${teamM ? ` (${brl(teamM.base_price)}/mês)` : ""} tem tudo isso com ${included} profissionais incluídos, acessos individuais para os profissionais, comissões e salão-parceiro.`,
     },
     {
       q: "Quanto custa cada profissional a mais no Equipe?",
@@ -171,7 +174,7 @@ export function planFaq(plans: Plan[]) {
     },
     {
       q: `O que acontece quando o teste de ${TRIAL_DAYS} dias acaba?`,
-      a: `Você testa o plano Equipe por ${TRIAL_DAYS} dias, com tudo liberado, inclusive a vitrine de agendamento online, sem cartão. No fim, escolhe o Básico ou o Profissional (se atende sozinho) ou o Equipe. Se não assinar, a conta passa para o Grátis (agenda interna e cartão de visita), que vale até completar ${FREE_MONTHS} meses do cadastro, e nada é apagado.`,
+      a: `O teste começa quando você clica no botão do painel: ${TRIAL_DAYS} dias do plano Equipe com tudo liberado, inclusive a vitrine de agendamento online, sem cartão, dentro dos ${FREE_DAYS} dias grátis. No fim, escolha o Básico, o Profissional ou o Equipe. Se não assinar, a conta volta ao Grátis, com as funções do Básico, até completar os ${FREE_DAYS} dias, e nada é apagado.`,
     },
     {
       q: "Quais formas de pagamento são aceitas?",
@@ -179,7 +182,7 @@ export function planFaq(plans: Plan[]) {
     },
     {
       q: "Tem fidelidade?",
-      a: "Não. No mensal, cancele quando quiser. O anual é pago uma vez por ano e sai com 2 meses grátis.",
+      a: `Não. No mensal, cancele quando quiser. O anual é pago uma vez por ano${bonus ? ` e sai com ${bonus}` : ""}.`,
     },
   ];
 }

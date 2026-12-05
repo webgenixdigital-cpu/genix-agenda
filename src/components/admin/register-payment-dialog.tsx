@@ -6,7 +6,6 @@
 // (já com o que falta); “+ Outra forma” divide; pode ser parcial.
 // Quem abre guarda o alvo (cópia), fora de qualquer lista: ver booking-dialogs.tsx.
 import { useEffect, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { getPaymentBalance, registerBookingPayment, registerPackagePayment } from "@/app/admin/(painel)/agenda/actions";
@@ -42,7 +41,6 @@ export function RegisterPaymentDialog({
   /** hoje no fuso do espaço (AAAA-MM-DD) */
   today: string;
 }) {
-  const router = useRouter();
   const [pending, start] = useTransition();
   const [balance, setBalance] = useState<Balance | null>(null);
   const [rows, setRows] = useState<SplitRow[]>([]);
@@ -93,7 +91,7 @@ export function RegisterPaymentDialog({
           : `Pagamento registrado no caixa (${brl(sum)}). Tudo pago.`
       );
       onOpenChange(false);
-      router.refresh();
+      // a action revalida Agenda, Ficha e Financeiro: a resposta já traz a página nova
     });
   }
 

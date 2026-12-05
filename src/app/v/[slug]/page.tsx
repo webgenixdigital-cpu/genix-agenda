@@ -1,4 +1,5 @@
 import { PET_NICHE_ID } from "@/lib/pets";
+import { cache } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
@@ -23,8 +24,9 @@ type Props = { params: { slug: string } };
 
 // ---------------------------------------------------------------------
 // PARTE 1 — Carregamento dos dados (tudo em paralelo)
+// cache(): generateMetadata e a página usam a mesma busca (antes: tudo 2 vezes por visita)
 // ---------------------------------------------------------------------
-async function loadVitrine(slug: string) {
+const loadVitrine = cache(async (slug: string) => {
   const supabase = createClient();
 
   const { data: business } = await supabase
@@ -94,7 +96,7 @@ async function loadVitrine(slug: string) {
     showBadge: !!plan?.show_badge,
     linkOff: !!plan?.link_off,
   };
-}
+});
 
 function todayWeekday() {
   const d = new Intl.DateTimeFormat("en-US", { timeZone: "America/Sao_Paulo", weekday: "short" }).format(new Date());

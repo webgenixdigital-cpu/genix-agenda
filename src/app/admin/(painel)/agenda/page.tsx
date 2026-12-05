@@ -40,7 +40,9 @@ export default async function AgendaPage({ searchParams }: Props) {
   const ctx = await getAdminContext();
   const { business, role, professionalId } = ctx;
   const wholeTeam = seesWholeTeam(role);
-  const plan = await getPlanContext(business.id);
+  // plano, pagamentos pendentes e dados da visão saem juntos (antes: 3 esperas em sequência);
+  // getPlanContext tem cache(): o loadAgenda reaproveita a mesma consulta
+  const planP = getPlanContext(business.id);
 
   // "hoje" no fuso do espaço (o servidor da Vercel roda em UTC)
   const today = todayInZone(business.timezone);
@@ -50,9 +52,14 @@ export default async function AgendaPage({ searchParams }: Props) {
   const showCancelled = searchParams.cancelados === "1";
 
   // ------------------------- PAGAMENTOS PENDENTES (49) -------------------------
-  // o banco filtra pelo papel: matriz/recepção veem tudo; profissional, só os dele
-  const pendingPayments = plan.tier === "completo" ? await loadPendingPayments(business.id) : [];
+  // o banco filtra pelo papel: matriz/recepção veem tudo; profissional, só os dele.
+  // Só a lista e a visão Dia (botão "Pagamentos pendentes") usam; o Grátis não tem pendência.
+  const pendingFor = async () => {
+    const [p, items] = await Promise.all([planP, loadPendingPayments(business.id)]);
+    return p.tier === "completo" ? items : [];
+  };
   if (searchParams.pagamentos === "1") {
+    const pendingPayments = await pendingFor();
     const total = pendingPayments.reduce((s, p) => s + p.amount, 0);
     return (
       <main className="mx-auto max-w-5xl space-y-6 p-4 md:p-8">
@@ -65,7 +72,7 @@ export default async function AgendaPage({ searchParams }: Props) {
               ? "Nenhum pagamento pendente."
               : `${pendingPayments.length} ${pendingPayments.length === 1 ? "pendente" : "pendentes"} · ${brl(total)}`}
           </p>
-          <Link href="/admin/agenda" className="inline-flex h-11 items-center text-sm font-semibold text-primary" data-testid="link-voltar-agenda">
+          <Link href="/admin/agenda" prefetch={false} className="inline-flex h-11 items-center text-sm font-semibold text-primary" data-testid="link-voltar-agenda">
             Voltar para a Agenda
           </Link>
         </header>
@@ -77,12 +84,15 @@ export default async function AgendaPage({ searchParams }: Props) {
   // ------------------------- VISÃO MÊS (md+) -------------------------
   if (view === "mes") {
     const month = monthOf(searchParams.data) ?? today.slice(0, 7);
-    const data = await loadAgenda(ctx, wholeTeam, {
-      ...monthRange(month),
-      status: "all",
-      prof,
-      hideCancelled: !showCancelled,
-    });
+    const [plan, data] = await Promise.all([
+      planP,
+      loadAgenda(ctx, wholeTeam, {
+        ...monthRange(month),
+        status: "all",
+        prof,
+        hideCancelled: !showCancelled,
+      }),
+    ]);
     const activeCount = data.list.filter((b) => b.status !== "cancelled" && b.booking_date.startsWith(month)).length;
 
     return (
@@ -131,14 +141,17 @@ export default async function AgendaPage({ searchParams }: Props) {
   if (view === "semana") {
     const weekStart = mondayOf(date);
     const weekEnd = addDaysISO(weekStart, 6);
-    const data = await loadAgenda(ctx, wholeTeam, {
-      from: weekStart,
-      to: weekEnd,
-      status: "all",
-      prof,
-      withHours: true,
-      hideCancelled: !showCancelled,
-    });
+    const [plan, data] = await Promise.all([
+      planP,
+      loadAgenda(ctx, wholeTeam, {
+        from: weekStart,
+        to: weekEnd,
+        status: "all",
+        prof,
+        withHours: true,
+        hideCancelled: !showCancelled,
+      }),
+    ]);
     const activeCount = data.list.filter((b) => b.status !== "cancelled").length;
 
     return (
@@ -194,7 +207,9 @@ export default async function AgendaPage({ searchParams }: Props) {
   // celular: calendário do mês em janela tela cheia (?calendario=yyyy-mm)
   const calMonth = monthOf(searchParams.calendario);
 
-  const [{ list, sessionLabel, services, pros, blocks, reschedule }, monthData] = await Promise.all([
+  const [plan, pendingPayments, { list, sessionLabel, services, pros, blocks, reschedule }, monthData] = await Promise.all([
+    planP,
+    pendingFor(),
     loadAgenda(ctx, wholeTeam, {
       from: pendingMode ? today : date,
       to: date,
@@ -247,8 +262,10 @@ export default async function AgendaPage({ searchParams }: Props) {
         </div>
         <div className="flex flex-wrap items-center justify-center gap-2">
           <NewBookingDialog defaultDate={date} services={services} professionals={pros} fitAccess={allows(plan, "profissional")} packagesAccess={allows(plan, "profissional")} canSellPackages={wholeTeam} canOverlay={role === "owner" || role === "reception" || role === "staff"} />
+          {/* sem prefetch: mesma rota com outros parâmetros = o Next renderizava a Agenda do mês inteira a cada abertura */}
           <Link
             href={calendarHref}
+            prefetch={false}
             className="inline-flex h-11 items-center gap-2 rounded-md border bg-card px-4 text-sm font-semibold hover:bg-secondary md:hidden"
             data-testid="btn-calendario"
           >
@@ -257,6 +274,7 @@ export default async function AgendaPage({ searchParams }: Props) {
           {pendingPayments.length > 0 && (
             <Link
               href="/admin/agenda?pagamentos=1"
+              prefetch={false}
               className="inline-flex h-11 items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-4 text-sm font-semibold text-amber-900 hover:bg-amber-100"
               data-testid="link-pagamentos-pendentes"
             >

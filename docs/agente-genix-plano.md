@@ -1,5 +1,7 @@
 # Agente Genix (Gemini): plano da nova edição
 
+> **Histórico (Gemini).** Desde a migration 82 a Nix usa o Claude (Anthropic): rota `/api/nix`, código em `src/lib/nix/`, regra `nixAccess`, teto de custo mensal por espaço. Veja a seção da Nix no `CLAUDE.md`. Este plano fica como referência das fases com ferramentas.
+
 > Documento de planejamento. Código da Nix ainda não está no repositório; as Metas (migration 58) vêm primeiro, no `feat/metas`.
 > Base: `main` em `4562577` (PR #53), já com os novos planos (52a/52b).
 > Regra do projeto: uma fase = um branch = um PR; o merge é sempre do Leonardo.

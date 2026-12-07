@@ -8,18 +8,19 @@ import { Ajuda } from "@/components/ajuda";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
+import { NIX_ERRORS, NIX_TEXT } from "@/content/nix";
 import { cn } from "@/lib/utils";
 
 type Mode = "bloqueado" | "teste" | "pago";
-type Msg = { role: "user" | "model"; text: string };
+type Msg = { role: "user" | "assistant"; text: string };
+type Evento =
+  | { t: "d"; x: string }
+  | { t: "fim"; restantes: number | null; percentual: number | null }
+  | { t: "erro"; error: string };
 
 const MAX = 1000;
 const MAX_HISTORY_MSGS = 20; // 10 trocas, igual ao limite da rota
-const SUGESTOES = [
-  "Como cadastro o almoço como bloqueio?",
-  "Como funciona o pagamento “Escolher depois”?",
-  "O que muda entre o Profissional e o Equipe?",
-];
+const AVISO_PCT = 80;
 
 const br = (iso: string) =>
   new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date(iso));
@@ -57,6 +58,12 @@ export function NixChat({ mode, trialEndsAt }: { mode: Mode; trialEndsAt?: strin
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [left, setLeft] = useState<number | null>(null);
+  /** % do teto do mês (só a matriz recebe) */
+  const [pct, setPct] = useState<number | null>(null);
+  /** teto do mês atingido: pausa até o dia 1º */
+  const [paused, setPaused] = useState(false);
+  /** aviso de limite (teto ou usos do dia), com convite para o Equipe no teste */
+  const [limit, setLimit] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -65,33 +72,87 @@ export function NixChat({ mode, trialEndsAt }: { mode: Mode; trialEndsAt?: strin
 
   async function send(question: string) {
     const q = question.trim().slice(0, MAX);
-    if (!q || sending) return;
+    if (!q || sending || paused) return;
     setError(null);
+    setLimit(null);
     setText("");
     // últimas 10 trocas (pergunta + resposta); a lista sempre alterna, então começa por uma pergunta
     const history = msgs.slice(-MAX_HISTORY_MSGS);
     setMsgs((m) => [...m, { role: "user", text: q }]);
     setSending(true);
+    let got = "";
+    const devolver = (msg: string) => {
+      setError(msg);
+      // a pergunta volta para o campo, para tentar de novo
+      setMsgs((m) => (got ? m : m.slice(0, -1)));
+      if (!got) setText(q);
+    };
     try {
-      const res = await fetch("/api/agente", {
+      const res = await fetch("/api/nix", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: q, history }),
       });
-      const data = (await res.json().catch(() => null)) as { reply?: string; restantes?: number | null; error?: string } | null;
-      if (!res.ok || !data?.reply) {
-        setError(data?.error ?? "Não foi possível falar com a Nix agora. Tente de novo em instantes.");
-        // a pergunta volta para o campo, para tentar de novo
-        setMsgs((m) => m.slice(0, -1));
-        setText(q);
+      if (!res.ok || !res.body) {
+        const data = (await res.json().catch(() => null)) as
+          | { error?: string; motivo?: "TETO" | "USOS_HOJE"; percentual?: number | null }
+          | null;
+        if (data?.motivo === "TETO") {
+          setPaused(true);
+          if (typeof data.percentual === "number") setPct(data.percentual);
+        }
+        if (data?.motivo === "USOS_HOJE") setLeft(0);
+        if (data?.motivo) {
+          setLimit(data.error ?? NIX_ERRORS.indisponivel);
+          setMsgs((m) => m.slice(0, -1));
+          return;
+        }
+        devolver(data?.error ?? NIX_ERRORS.indisponivel);
         return;
       }
-      setMsgs((m) => [...m, { role: "model", text: data.reply! }]);
-      if (typeof data.restantes === "number") setLeft(data.restantes);
+
+      // NDJSON: uma linha por evento; o texto aparece enquanto chega
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = "";
+      let fim = false;
+      const handle = (ev: Evento) => {
+        if (ev.t === "d") {
+          got += ev.x;
+          const textNow = got;
+          setMsgs((m) =>
+            m[m.length - 1]?.role === "assistant"
+              ? [...m.slice(0, -1), { role: "assistant", text: textNow }]
+              : [...m, { role: "assistant", text: textNow }]
+          );
+        } else if (ev.t === "fim") {
+          fim = true;
+          if (typeof ev.restantes === "number") setLeft(ev.restantes);
+          if (typeof ev.percentual === "number") setPct(ev.percentual);
+        } else if (ev.t === "erro") {
+          fim = true;
+          devolver(ev.error);
+        }
+      };
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let nl: number;
+        while ((nl = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, nl).trim();
+          buf = buf.slice(nl + 1);
+          if (!line) continue;
+          try {
+            handle(JSON.parse(line) as Evento);
+          } catch {
+            // linha incompleta/estranha: ignora
+          }
+        }
+      }
+      if (!fim && !got) devolver(NIX_ERRORS.falhou);
     } catch {
-      setError("Sem conexão. Confira a internet e tente de novo.");
-      setMsgs((m) => m.slice(0, -1));
-      setText(q);
+      devolver(NIX_ERRORS.conexao);
     } finally {
       setSending(false);
     }
@@ -123,7 +184,7 @@ export function NixChat({ mode, trialEndsAt }: { mode: Mode; trialEndsAt?: strin
               <Sparkles className="h-5 w-5 text-primary" /> Nix
               <Ajuda id="nix" className="-ml-1" />
             </SheetTitle>
-            <SheetDescription>Sua assistente para tirar dúvidas do Genix Agenda.</SheetDescription>
+            <SheetDescription>{NIX_TEXT.subtitulo}</SheetDescription>
           </div>
 
           {locked ? (
@@ -134,30 +195,47 @@ export function NixChat({ mode, trialEndsAt }: { mode: Mode; trialEndsAt?: strin
             <>
               {mode === "teste" && trialEndsAt && (
                 <div className="border-b bg-amber-50 px-4 py-2 text-sm text-amber-900" data-testid="nix-faixa-teste">
-                  Nix liberada até {br(trialEndsAt)}.{" "}
+                  {NIX_TEXT.faixaTeste(br(trialEndsAt))}{" "}
                   <Link href="/admin/assinatura" className="inline-flex min-h-11 items-center font-semibold underline" onClick={() => setOpen(false)}>
-                    Continue com o plano Equipe
+                    {NIX_TEXT.continuarEquipe}
                   </Link>
-                  {left !== null && <span className="block text-xs">Perguntas restantes hoje: {left}</span>}
+                  {left !== null && (
+                    <span className="block text-xs" data-testid="nix-usos-restantes">
+                      {NIX_TEXT.usosRestantes(left)}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {pct !== null && pct >= AVISO_PCT && (
+                <div className="border-b bg-secondary/60 px-4 py-2 text-sm" data-testid="nix-aviso-80">
+                  <p>{NIX_TEXT.aviso80(pct)}</p>
+                  <div
+                    className="mt-1 h-1.5 overflow-hidden rounded-full bg-border"
+                    role="progressbar"
+                    aria-label="Uso da Nix no mês"
+                    aria-valuenow={Math.min(Math.round(pct), 100)}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                  >
+                    <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(pct, 100)}%` }} />
+                  </div>
                 </div>
               )}
 
               <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4" data-testid="nix-mensagens">
                 {msgs.length === 0 && (
                   <div className="space-y-3">
-                    <p className="text-sm text-muted-foreground">
-                      Oi! Eu sou a Nix. Pergunte como fazer qualquer coisa no sistema. Por enquanto eu ainda não vejo a
-                      agenda nem o caixa do seu espaço.
-                    </p>
+                    <p className="text-sm text-muted-foreground">{NIX_TEXT.boasVindas}</p>
                     <div className="flex flex-col gap-2">
-                      {SUGESTOES.map((s, i) => (
+                      {NIX_TEXT.sugestoes.map((s, i) => (
                         <Button
                           key={s}
                           type="button"
                           variant="outline"
                           className="h-auto min-h-11 justify-start whitespace-normal text-left"
                           onClick={() => send(s)}
-                          disabled={sending}
+                          disabled={sending || paused}
                           data-testid={`btn-nix-sugestao-${i}`}
                         >
                           {s}
@@ -174,12 +252,12 @@ export function NixChat({ mode, trialEndsAt }: { mode: Mode; trialEndsAt?: strin
                       m.role === "user" ? "ml-auto bg-primary text-primary-foreground" : "bg-secondary text-foreground"
                     )}
                   >
-                    {m.role === "model" ? <NixText text={m.text} /> : m.text}
+                    {m.role === "assistant" ? <NixText text={m.text} /> : m.text}
                   </div>
                 ))}
-                {sending && (
+                {sending && msgs[msgs.length - 1]?.role !== "assistant" && (
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" /> A Nix está pensando…
+                    <Loader2 className="h-4 w-4 animate-spin" /> {NIX_TEXT.pensando}
                   </div>
                 )}
                 <div ref={endRef} />
@@ -192,6 +270,21 @@ export function NixChat({ mode, trialEndsAt }: { mode: Mode; trialEndsAt?: strin
                   send(text);
                 }}
               >
+                {limit && (
+                  <div className="rounded-lg bg-amber-50 p-2 text-sm text-amber-900" data-testid="nix-limite">
+                    <p>{limit}</p>
+                    {mode === "teste" && (
+                      <Link
+                        href="/admin/assinatura?plano=equipe"
+                        className="inline-flex min-h-11 items-center font-semibold underline"
+                        onClick={() => setOpen(false)}
+                        data-testid="link-nix-equipe"
+                      >
+                        {NIX_TEXT.continuarEquipe}
+                      </Link>
+                    )}
+                  </div>
+                )}
                 {error && <p className="rounded-lg bg-red-50 p-2 text-sm text-destructive" data-testid="nix-erro">{error}</p>}
                 <div className="flex items-end gap-2">
                   <Textarea
@@ -204,7 +297,8 @@ export function NixChat({ mode, trialEndsAt }: { mode: Mode; trialEndsAt?: strin
                       }
                     }}
                     rows={2}
-                    placeholder="Escreva sua dúvida…"
+                    placeholder={NIX_TEXT.placeholder}
+                    disabled={paused}
                     aria-label="Pergunta para a Nix"
                     className="min-h-11 flex-1 resize-none"
                     data-testid="input-nix"
@@ -213,7 +307,7 @@ export function NixChat({ mode, trialEndsAt }: { mode: Mode; trialEndsAt?: strin
                     type="submit"
                     size="icon"
                     className="h-11 w-11 shrink-0"
-                    disabled={sending || !text.trim()}
+                    disabled={sending || paused || !text.trim()}
                     aria-label="Enviar"
                     data-testid="btn-nix-enviar"
                   >
@@ -221,7 +315,7 @@ export function NixChat({ mode, trialEndsAt }: { mode: Mode; trialEndsAt?: strin
                   </Button>
                 </div>
                 <p className="text-[11px] text-muted-foreground">
-                  A Nix pode errar. Não envie senhas nem dados pessoais de clientes.
+                  {NIX_TEXT.rodape}
                 </p>
               </form>
             </>

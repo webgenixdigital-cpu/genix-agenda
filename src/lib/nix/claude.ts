@@ -13,7 +13,7 @@ const MAX_TOKENS = 2048;
 let client: Anthropic | null = null;
 function getClient() {
   // 2 novas tentativas automáticas do SDK em 429/5xx/rede antes de o stream começar
-  client ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 2, timeout: 45_000 });
+  client ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY?.trim(), maxRetries: 2, timeout: 45_000 });
   return client;
 }
 

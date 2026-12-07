@@ -18,9 +18,12 @@ export type NixAccess =
  * Nix ligada no servidor? NIX_ENABLED=1 (ou o antigo AGENTE_ENABLED=1, durante a transição)
  * e a chave da Anthropic presente.
  */
-export const nixEnabled = () =>
-  (process.env.NIX_ENABLED === "1" || (process.env.NIX_ENABLED === undefined && process.env.AGENTE_ENABLED === "1")) &&
-  !!process.env.ANTHROPIC_API_KEY;
+export const nixEnabled = () => {
+  // trim: valor colado na Vercel com espaço ou quebra de linha no fim não pode desligar a Nix
+  const flag = process.env.NIX_ENABLED?.trim();
+  const legacy = process.env.AGENTE_ENABLED?.trim();
+  return (flag === "1" || (!flag && legacy === "1")) && !!process.env.ANTHROPIC_API_KEY?.trim();
+};
 
 export function nixAccess(ctx: Pick<AdminContext, "role" | "business">, plan: PlanContext): NixAccess {
   if (!nixEnabled()) return { kind: "oculto" };

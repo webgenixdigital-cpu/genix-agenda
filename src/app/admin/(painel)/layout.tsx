@@ -19,7 +19,7 @@ import { NicheFlagsProvider } from "@/components/admin/niche-flags";
 import { PET_NICHE_ID } from "@/lib/pets";
 import { EmailConfirmedToast, EmailVerifyBanner } from "@/components/admin/email-verify-banner";
 import { NixChat } from "@/components/admin/nix/nix-chat";
-import { agentAccess } from "@/lib/agente/access";
+import { nixAccess } from "@/lib/nix/access";
 
 export const dynamic = "force-dynamic";
 
@@ -75,8 +75,8 @@ export default async function PainelLayout({ children }: { children: React.React
     waDisconnected = !!w?.genix_enabled && w.auto_enabled && w.status === "disconnected";
   }
 
-  // Nix (assistente, 60): Equipe pago ou 3 últimos dias do teste; cadeado nos outros planos
-  const nix = agentAccess(ctx, plan);
+  // Nix (assistente, 60/82): Equipe pago ou teste de 15 dias; cadeado nos outros planos
+  const nix = nixAccess(ctx, plan);
 
   const overdueExtra: { invoice_url: string | null } | null =
     isOwner && !plan.internal && overdue ? overdue.data : null;

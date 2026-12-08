@@ -104,9 +104,10 @@ const AJUDA_TEXTOS = {
     ],
     atencao: [
       "Por enquanto a Nix não vê a agenda, os clientes nem o caixa do seu espaço: ela explica como fazer.",
-      "A conversa é processada pelo Google Gemini. Não envie senhas, cartões nem dados pessoais de clientes.",
+      "A conversa é processada pelo Claude, da Anthropic. Não envie senhas, cartões nem dados pessoais de clientes.",
       "A Nix pode errar. Na dúvida, confira no ponto de Ajuda (?) de cada tela.",
-      "Recurso do plano Equipe (matriz e recepção). No teste de 15 dias, fica liberada nos 3 últimos dias, com limite de perguntas por dia.",
+      "Recurso do plano Equipe (matriz e recepção). No teste de 15 dias, fica liberada o teste todo, com 3 perguntas por dia.",
+      "Cada espaço tem um limite de uso por mês. Se ele acabar, a Nix pausa até o dia 1º; todas as funções continuam nas telas normalmente.",
     ],
   },
   metas: {

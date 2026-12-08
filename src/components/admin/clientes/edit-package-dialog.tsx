@@ -17,6 +17,7 @@ import {
   revertPackageUsage,
   setPackageRenew,
 } from "@/app/admin/(painel)/clientes/actions";
+import { completePackageSession } from "@/app/admin/(painel)/agenda/actions";
 import type { CustomerPackage, SalePet } from "@/components/admin/clientes/packages-card";
 import { maskMoney, parseMoney } from "@/components/admin/servicos/service-dialog";
 import { useNicheFlags } from "@/components/admin/niche-flags";
@@ -64,6 +65,8 @@ export function EditPackageDialog({
   const [usages, setUsages] = useState<Usage[]>([]);
   const [baixa, setBaixa] = useState<{ itemId: string; date: string; note: string } | null>(null);
   const [revertId, setRevertId] = useState<string | null>(null);
+  // 86: baixa numa sessão AGENDADA (sem sessão livre): conclui a sessão, sem caixa
+  const [sessionId, setSessionId] = useState<string | null>(null);
 
   // preenche ao abrir (ou ao trocar de pacote)
   if (open && pkg && loadedId !== pkg.id) {
@@ -75,6 +78,7 @@ export function EditPackageDialog({
     setUsages(pkg.usages);
     setBaixa(null);
     setRevertId(null);
+    setSessionId(null);
     setError(null);
   }
   if (!open && loadedId !== null) setLoadedId(null);
@@ -109,6 +113,18 @@ export function EditPackageDialog({
       setUsages((list) => [...list, { id: r.id, item_id: b.itemId, service_name: item?.service_name ?? "", used_on: b.date, note: b.note.trim() || null }]);
       setBaixa(null);
       toast.success(r.renewed ? "Baixa registrada · ciclo completo, pacote renovado" : "Baixa registrada");
+    });
+  }
+
+  function doSessionBaixa(bookingId: string) {
+    setError(null);
+    start(async () => {
+      const r = await completePackageSession(bookingId);
+      if (!r) return; // demonstração: o servidor redirecionou
+      setSessionId(null);
+      if (!r.ok) return setError(r.error);
+      toast.success("Baixa feita · sessão agendada concluída");
+      onOpenChange(false);
     });
   }
 
@@ -243,9 +259,52 @@ export function EditPackageDialog({
                       data-testid={`btn-dar-baixa-${i.id}`}
                     >
                       <CalendarCheck className="mr-1.5 h-4 w-4" />
-                      {used >= i.sessions_total ? "Sem saldo para dar baixa" : "Dar baixa (usada fora da agenda)"}
+                      {used >= i.sessions_total ? "Sem sessão livre (veja as agendadas)" : "Dar baixa (usada fora da agenda)"}
                     </Button>
                   )}
+                  {/* 86: sem sessão livre, a baixa vai numa sessão agendada */}
+                  {(() => {
+                    const agendadas = pkg.sessions.filter(
+                      (x) => (x.status === "pending" || x.status === "confirmed") && x.services.includes(i.service_name)
+                    );
+                    if (used < i.sessions_total || agendadas.length === 0) return null;
+                    return (
+                      <div className="space-y-1 rounded-lg bg-teal-50 p-2 text-xs text-teal-900" data-testid={`agendadas-${i.id}`}>
+                        <p>Todas as sessões já estão agendadas. Se uma delas já foi feita, dê baixa nela (conclui a sessão, sem caixa):</p>
+                        <ul className="space-y-1">
+                          {agendadas.map((x) => (
+                            <li key={x.id} className="flex items-center gap-2">
+                              <span className="min-w-0 flex-1">{br(x.booking_date)} às {x.start_time.slice(0, 5)}</span>
+                              {sessionId === x.id ? (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  className="h-11 shrink-0 bg-teal-700 hover:bg-teal-800"
+                                  disabled={pending}
+                                  onClick={() => doSessionBaixa(x.id)}
+                                  data-testid={`btn-confirmar-baixa-sessao-${x.id}`}
+                                >
+                                  {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Confirmar baixa"}
+                                </Button>
+                              ) : (
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  className="h-11 shrink-0 bg-white"
+                                  disabled={pending}
+                                  onClick={() => setSessionId(x.id)}
+                                  data-testid={`btn-baixa-sessao-${x.id}`}
+                                >
+                                  Já foi feita
+                                </Button>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    );
+                  })()}
                   {open && baixa && (
                     <div className="space-y-2 rounded-lg bg-secondary/50 p-2" data-testid={`form-baixa-${i.id}`}>
                       <div className="grid grid-cols-[auto_1fr] items-center gap-2">

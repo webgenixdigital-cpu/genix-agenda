@@ -16,7 +16,7 @@ import { PackagesCard, type CustomerPackage } from "@/components/admin/clientes/
 import { AutoReminderToggle } from "@/components/admin/clientes/auto-reminder-toggle";
 import { PetsCard } from "@/components/admin/clientes/pets-card";
 import { TutorAddressCard } from "@/components/admin/clientes/tutor-address-card";
-import { ADDRESS_SELECT, loadDistricts, type AddressRow, type District } from "@/lib/address";
+import { ADDRESS_SELECT, addressFromRow, loadDistricts, type AddressRow, type District } from "@/lib/address";
 import { PET_COLUMNS, PET_NICHE_ID, type Pet } from "@/lib/pets";
 import { EditBookingButton } from "@/components/admin/agenda/edit-booking-dialog";
 import { ReopenBookingButton } from "@/components/admin/agenda/reopen-booking-button";
@@ -263,6 +263,10 @@ export default async function ClientePage({ params }: Props) {
     renewed_from?: string | null;
     renewal_note?: { created?: number; skipped?: { date: string; time: string; services: string | null; issue: string | null }[] } | null;
     renewal_failed?: string | null;
+    // 86: leva e traz fixo (antes da migration, as colunas não vêm)
+    transport?: "nenhum" | "busca" | "entrega" | "busca_entrega" | null;
+    transport_fee?: number | null;
+    transport_total?: number | null;
   };
   const renewRows = (pkgModes ?? []) as PkgRenew[];
   const renewById = new Map(renewRows.map((m) => [m.id, m]));
@@ -339,6 +343,9 @@ export default async function ClientePage({ params }: Props) {
     renewalFailed: renewById.get(p.id)?.renewal_failed ?? null,
     petId: renewById.get(p.id)?.pet_id ?? null,
     lastEdit: lastEditByPkg.get(p.id) ?? null,
+    transport: renewById.get(p.id)?.transport ?? "nenhum",
+    transport_fee: Number(renewById.get(p.id)?.transport_fee ?? 0),
+    transport_total: Number(renewById.get(p.id)?.transport_total ?? 0),
     items: items
       .filter((i) => i.customer_package_id === p.id)
       .map(({ id, service_name, sessions_total, used, remaining }) => ({ id, service_name, sessions_total, used, remaining })),
@@ -490,6 +497,7 @@ export default async function ClientePage({ params }: Props) {
           renewEnabled={sale.renewEnabled || !!(business as { package_auto_renew?: boolean }).package_auto_renew}
           today={todayInZone(business.timezone)}
           pets={isPet ? ((pets ?? []) as Pet[]).filter((p) => p.active).map((p) => ({ id: p.id, name: p.name })) : undefined}
+          transportCtx={isPet ? { address: addressFromRow(tutorAddress as AddressRow | null), districts } : undefined}
         />
       )}
 

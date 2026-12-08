@@ -5,9 +5,9 @@
 // cópia do agendamento, para não trocarem de agendamento nem fecharem sozinhos quando a
 // lista é redesenhada depois de salvar (ver booking-dialogs.tsx).
 import { useEffect, useState, useTransition } from "react";
-import { CalendarClock, Check, CheckCheck, Loader2, MessageCircle, Pencil, Play, Repeat, Star, Undo2, Wallet, X } from "lucide-react";
+import { CalendarCheck, CalendarClock, Check, CheckCheck, Loader2, MessageCircle, Pencil, Play, Repeat, Star, Undo2, Wallet, X } from "lucide-react";
 import { toast } from "sonner";
-import { setBookingInService, updateBookingStatus } from "@/app/admin/(painel)/agenda/actions";
+import { completePackageSession, setBookingInService, updateBookingStatus } from "@/app/admin/(painel)/agenda/actions";
 import { ActionRow, ActionTile } from "@/components/admin/agenda/action-tile";
 import { whatsappLink } from "@/lib/format";
 import { customerMessage } from "@/lib/messages";
@@ -124,6 +124,17 @@ export function BookingActions({
       else toast.error(r.error);
     });
   const startIcon = pending ? <Loader2 className="animate-spin" /> : <Play />;
+  // 86: “Dar baixa” na sessão de pacote (banho já feito / ajuste da contagem), com confirmação
+  const [confirmBaixa, setConfirmBaixa] = useState(false);
+  const canBaixa = editable && !!b.customer_package_id;
+  const doBaixa = () =>
+    start(async () => {
+      const r = await completePackageSession(b.id);
+      if (!r) return; // demonstração: o servidor redirecionou
+      setConfirmBaixa(false);
+      if (r.ok) toast.success("Baixa feita · sessão do pacote concluída");
+      else toast.error(r.error);
+    });
 
   return (
     <div className="space-y-2">
@@ -244,6 +255,44 @@ export function BookingActions({
       {/* 4b: leva e traz do pet (banho e tosa; matriz e recepção) */}
       {petMode && editable && reschedule?.canChooseProfessional && (
         <BookingTransportButton bookingId={b.id} current={b.transport} who={attendeeText(b)} />
+      )}
+
+      {/* 86: baixa direto no card da sessão de pacote */}
+      {canBaixa && !confirmBaixa && (
+        <button
+          type="button"
+          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg text-sm font-medium text-teal-800 hover:bg-teal-50 disabled:opacity-50"
+          disabled={pending}
+          onClick={() => setConfirmBaixa(true)}
+          data-testid={`btn-baixa-pacote-${b.id}`}
+        >
+          <CalendarCheck className="h-4 w-4" /> Dar baixa no pacote
+        </button>
+      )}
+      {canBaixa && confirmBaixa && (
+        <div className="space-y-2 rounded-lg bg-teal-50 p-2 text-sm text-teal-900" data-testid={`confirmar-baixa-pacote-${b.id}`}>
+          <p>Marcar esta sessão como feita? Ela conta como usada no pacote e não lança nada no caixa.</p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              className="min-h-11 flex-1 rounded-lg hover:bg-teal-100"
+              disabled={pending}
+              onClick={() => setConfirmBaixa(false)}
+              data-testid={`btn-voltar-baixa-pacote-${b.id}`}
+            >
+              Voltar
+            </button>
+            <button
+              type="button"
+              className="flex min-h-11 flex-1 items-center justify-center rounded-lg bg-teal-700 font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
+              disabled={pending}
+              onClick={doBaixa}
+              data-testid={`btn-confirmar-baixa-pacote-${b.id}`}
+            >
+              {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Dar baixa"}
+            </button>
+          </div>
+        </div>
       )}
 
       {/* 83: desfazer um início marcado por engano */}

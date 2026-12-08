@@ -8,7 +8,7 @@ type Result = { ok: true } | { ok: false; error: string };
 
 export type CashInput = {
   kind: "income" | "expense";
-  category: "atendimento" | "comissao" | "produtos" | "aluguel" | "outros";
+  category: "atendimento" | "leva_e_traz" | "comissao" | "produtos" | "aluguel" | "outros";
   method: "pix" | "dinheiro" | "credito" | "debito";
   amount: number;
   description: string;

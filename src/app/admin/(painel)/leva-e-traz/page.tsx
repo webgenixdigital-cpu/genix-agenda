@@ -36,6 +36,7 @@ type Row = {
     customer_phone: string;
     customer_phone_country: string | null;
     transport_fee: number | null;
+    customer_package_id: string | null;
     customer: { address: string | null; address_ref: string | null } | null;
     pet: { name: string } | null;
   };
@@ -77,11 +78,18 @@ export default async function LevaETrazPage({ searchParams }: Props) {
     ? await supabase
         .from("transport_routes")
         .select(
-          "id, kind, status, stop_order, driver_id, booking:bookings(id, booking_date, start_time, end_time, status, customer_id, customer_name, customer_phone, customer_phone_country, transport_fee, customer:customers(address, address_ref), pet:pets(name))"
+          "id, kind, status, stop_order, driver_id, booking:bookings(id, booking_date, start_time, end_time, status, customer_id, customer_name, customer_phone, customer_phone_country, transport_fee, customer_package_id, customer:customers(address, address_ref), pet:pets(name))"
         )
         .eq("business_id", business.id)
         .in("booking_id", ids)
     : { data: [] };
+
+  // 86: pacotes com leva e traz fixo (a taxa já está no preço do pacote, não é cobrada à parte)
+  const pkgIds = Array.from(new Set(((rows ?? []) as unknown as Row[]).map((r) => r.booking.customer_package_id).filter((x): x is string => !!x)));
+  const { data: pkgRows } = pkgIds.length
+    ? await supabase.from("customer_packages").select("id, transport").in("id", pkgIds)
+    : { data: [] };
+  const fixedPkg = new Set(((pkgRows ?? []) as { id: string; transport?: string | null }[]).filter((p) => p.transport && p.transport !== "nenhum").map((p) => p.id));
 
   const nextDays = new Map<string, number>();
   for (const u of upcoming ?? []) {
@@ -111,10 +119,12 @@ export default async function LevaETrazPage({ searchParams }: Props) {
       addressRef: b.customer?.address_ref ?? null,
       pets: [],
       fee: 0,
+      packageFee: 0,
     };
     g.routeIds.push(r.id);
     if (b.pet?.name && !g.pets.includes(b.pet.name)) g.pets.push(b.pet.name);
-    g.fee += Number(b.transport_fee ?? 0);
+    if (b.customer_package_id && fixedPkg.has(b.customer_package_id)) g.packageFee += Number(b.transport_fee ?? 0);
+    else g.fee += Number(b.transport_fee ?? 0);
     if (g.order === null || (r.stop_order !== null && r.stop_order < g.order)) g.order = r.stop_order;
     groups.set(key, g);
   }

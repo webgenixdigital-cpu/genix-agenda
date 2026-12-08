@@ -32,6 +32,8 @@ export type RouteGroup = {
   addressRef: string | null;
   pets: string[];
   fee: number;
+  /** 86: taxa de sessões de pacote com leva e traz fixo (já paga no pacote) */
+  packageFee: number;
 };
 
 const NONE = "__nenhum__";
@@ -142,6 +144,7 @@ export function RoutesBoard({ businessId, groups, drivers, canManage }: {
                   </span>
                   <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", STATUS_STYLE[g.status])}>{ROUTE_STATUS_LABEL[g.status]}</span>
                   {g.fee > 0 && <span className="text-xs text-muted-foreground">Taxa {brl(g.fee)} (à parte)</span>}
+                  {g.packageFee > 0 && <span className="text-xs text-muted-foreground">Taxa {brl(g.packageFee)} (no pacote)</span>}
                 </div>
                 <p className="flex items-center gap-1.5 font-semibold">
                   <PawPrint className="h-4 w-4 text-primary" aria-hidden /> {g.pets.length ? g.pets.join(", ") : "Pet"}

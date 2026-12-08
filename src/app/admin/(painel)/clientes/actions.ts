@@ -12,6 +12,7 @@ import { parseCustomerPhone } from "@/lib/phone-intl";
 import { PLAN_ERRORS } from "@/lib/plan-features";
 import { PET_NICHE_ID } from "@/lib/pets";
 import { overlapToConfirm, type OverlapItem } from "@/lib/overlap";
+import { addressColumns, addressProblem, type AddressValue, type TransportKind } from "@/lib/address";
 
 type Result = { ok: true; id?: string } | { ok: false; error: string };
 
@@ -229,6 +230,9 @@ const PACKAGE_ERRORS: Record<string, string> = {
   DATA_INVALIDA: "Escolha uma data entre a venda do pacote e hoje.",
   PACOTE_VENCIDO: "Essa data é depois da validade do pacote.",
   BAIXA_INVALIDA: "Essa baixa já foi devolvida.",
+  // 86: leva e traz fixo no pacote
+  TRANSPORTE_ACIMA_DO_PRECO: "O leva e traz no pacote precisa ser menor que o preço do pacote.",
+  VALOR_ACIMA_DO_SALDO: "O valor pago passa do preço do pacote. Confira o preço.",
 };
 const packageError = (message: string, fallback: string) =>
   PACKAGE_ERRORS[Object.keys(PACKAGE_ERRORS).find((k) => message.includes(k)) ?? ""] ?? fallback;
@@ -265,22 +269,98 @@ async function attachSaleRenew(supabase: Supa, packageId: string | null, autoRen
     : "Pacote vendido, mas não foi possível ligar a renovação automática.";
 }
 
+// ---- 86: leva e traz fixo no pacote (banho e tosa) ----
+export type PackageTransportInput = { transport: TransportKind; fee: string; total: string; address: AddressValue };
+const TRANSPORTS: TransportKind[] = ["nenhum", "busca", "entrega", "busca_entrega"];
+const money = (raw: string) => {
+  const n = Number((raw || "0").replace(/\./g, "").replace(",", "."));
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : NaN;
+};
+
+function checkTransportInput(business: { subcategory: string | null }, t?: PackageTransportInput | null) {
+  if (!t || t.transport === "nenhum") return null;
+  if (business.subcategory !== PET_NICHE_ID) return "Leva e traz é só do banho e tosa.";
+  if (!TRANSPORTS.includes(t.transport)) return "Escolha o leva e traz.";
+  const fee = money(t.fee);
+  if (Number.isNaN(fee) || fee > 9999) return "Taxa por sessão inválida.";
+  if (Number.isNaN(money(t.total))) return "Valor do leva e traz no pacote inválido.";
+  return addressProblem(t.address, true);
+}
+
+/** Grava o endereço do tutor e o leva e traz do pacote (o banco aplica nas sessões e no caixa) */
+async function applyPackageTransport(supabase: Supa, businessId: string, customerId: string, packageId: string, t: PackageTransportInput) {
+  if (t.transport !== "nenhum") {
+    const { error } = await supabase.from("customers").update(addressColumns(t.address)).eq("id", customerId).eq("business_id", businessId);
+    if (error) return { error: "Não foi possível salvar o endereço do tutor." } as const;
+  }
+  const { data, error } = await supabase.rpc("set_package_transport", {
+    p_package: packageId,
+    p_transport: t.transport,
+    p_fee: t.transport === "nenhum" ? 0 : money(t.fee),
+    p_total: t.transport === "nenhum" ? 0 : money(t.total),
+  });
+  if (error) {
+    return { error: error.message.includes("DADOS_INVALIDOS") ? "Confira o leva e traz." : packageError(error.message, "Não foi possível salvar o leva e traz.") } as const;
+  }
+  const r = (data ?? {}) as { sessions?: number; kept?: number };
+  return { sessions: Number(r.sessions ?? 0), kept: Number(r.kept ?? 0) } as const;
+}
+
+async function attachSaleTransport(
+  supabase: Supa,
+  business: { id: string; subcategory: string | null },
+  customerId: string,
+  packageId: string | null,
+  t?: PackageTransportInput | null
+) {
+  if (!t || t.transport === "nenhum" || business.subcategory !== PET_NICHE_ID) return null;
+  if (!packageId) return "Pacote vendido, mas o leva e traz não foi salvo. Use “Leva e traz fixo” no card do pacote.";
+  const r = await applyPackageTransport(supabase, business.id, customerId, packageId, t);
+  return "error" in r ? `Pacote vendido, mas o leva e traz não foi salvo (${r.error}). Use “Leva e traz fixo” no card do pacote.` : null;
+}
+
+/** 86: botão “Leva e traz fixo” do card do pacote (liga, troca ou desliga) */
+export async function setPackageTransport(
+  customerId: string,
+  packageId: string,
+  input: PackageTransportInput
+): Promise<{ ok: true; sessions: number; kept: number } | { ok: false; error: string }> {
+  const { business, role } = await getEditorContext();
+  if (role !== "owner" && role !== "reception") return { ok: false, error: "Só a matriz e a recepção mudam o pacote." };
+  if (!TRANSPORTS.includes(input.transport)) return { ok: false, error: "Escolha o leva e traz." };
+  const problem = checkTransportInput(business, input);
+  if (problem) return { ok: false, error: problem };
+  const supabase = createClient();
+  const r = await applyPackageTransport(supabase, business.id, customerId, packageId, input);
+  if ("error" in r) return { ok: false, error: r.error! };
+  revalidatePath(`/admin/clientes/${customerId}`);
+  revalidatePath("/admin/agenda");
+  revalidatePath("/admin/leva-e-traz");
+  revalidatePath("/admin/financeiro");
+  return { ok: true, sessions: r.sessions, kept: r.kept };
+}
+
 export async function sellPackage(
   customerId: string,
   templateId: string,
   method: "pix" | "dinheiro" | "credito" | "debito" | "pendente" | null,
   petId?: string | null,
-  autoRenew?: boolean
+  autoRenew?: boolean,
+  /** 86: leva e traz fixo (banho e tosa) */
+  transport?: PackageTransportInput | null
 ): Promise<Result> {
   const { business } = await getEditorContext();
   const supabase = createClient();
   const petErr = await checkSalePet(supabase, business, customerId, petId);
   if (petErr) return { ok: false, error: petErr };
+  const trErr = checkTransportInput(business, transport);
+  if (trErr) return { ok: false, error: trErr };
   const { data, error } = await supabase.rpc("sell_package", { p_customer: customerId, p_template: templateId, p_method: method });
   if (error) return { ok: false, error: packageError(error.message, "Não foi possível vender o pacote.") };
   const attachErr =
     (await attachSalePet(supabase, business, (data as string | null) ?? null, petId)) ??
-    (await attachSaleRenew(supabase, (data as string | null) ?? null, autoRenew));
+    (await attachSaleRenew(supabase, (data as string | null) ?? null, autoRenew)) ??
+    (await attachSaleTransport(supabase, business, customerId, (data as string | null) ?? null, transport));
   if (attachErr) {
     revalidatePath(`/admin/clientes/${customerId}`);
     return { ok: false, error: attachErr };
@@ -363,7 +443,9 @@ export async function sellPackageVisits(
   petId?: string | null,
   autoRenew?: boolean,
   /** 75: datas ocupadas confirmadas como sobrepostas */
-  overlayDates?: string[]
+  overlayDates?: string[],
+  /** 86: leva e traz fixo (banho e tosa) */
+  transport?: PackageTransportInput | null
 ): Promise<{ ok: true; created: number; skipped: number } | { ok: false; error: string }> {
   const { business } = await getEditorContext();
   const { payload } = visitsPayload(visits);
@@ -371,6 +453,8 @@ export async function sellPackageVisits(
   const supabase = createClient();
   const petErr = await checkSalePet(supabase, business, customerId, petId);
   if (petErr) return { ok: false, error: petErr };
+  const trErr = checkTransportInput(business, transport);
+  if (trErr) return { ok: false, error: trErr };
   const { data, error } = await supabase.rpc("sell_package_fixed_visits", {
     p_customer: customerId,
     p_template: templateId,
@@ -383,7 +467,8 @@ export async function sellPackageVisits(
   const r = (data ?? {}) as { package_id?: string; created?: number; skipped?: number };
   const attachErr =
     (await attachSalePet(supabase, business, r.package_id ?? null, petId)) ??
-    (await attachSaleRenew(supabase, r.package_id ?? null, autoRenew));
+    (await attachSaleRenew(supabase, r.package_id ?? null, autoRenew)) ??
+    (await attachSaleTransport(supabase, business, customerId, r.package_id ?? null, transport));
   if (attachErr) {
     revalidatePath(`/admin/clientes/${customerId}`);
     revalidatePath("/admin/agenda");

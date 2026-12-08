@@ -197,7 +197,7 @@ export function NixChat({ mode, trialEndsAt }: { mode: Mode; trialEndsAt?: strin
       {bubble && (
         <div
           role="status"
-          className="fixed bottom-6 right-[92px] z-40 flex max-w-[min(15rem,calc(100vw-7rem))] items-start gap-1 rounded-2xl border border-primary/20 bg-card py-2 pl-3 pr-1 text-sm text-foreground shadow-lg animate-in fade-in slide-in-from-right-2 md:bottom-8 md:right-[100px]"
+          className="fixed bottom-6 right-[92px] z-40 flex max-w-[min(12rem,calc(100vw-7rem))] items-start gap-0.5 rounded-xl border border-primary/20 bg-card py-1.5 pl-2.5 pr-0.5 text-xs text-foreground shadow-lg animate-in fade-in slide-in-from-right-2 md:bottom-8 md:right-[100px]"
           data-testid="nix-balao"
         >
           <button
@@ -206,7 +206,7 @@ export function NixChat({ mode, trialEndsAt }: { mode: Mode; trialEndsAt?: strin
             className="text-left leading-snug"
             data-testid="btn-nix-balao"
           >
-            {locked ? NIX_TEXT.balaoBloqueado : NIX_TEXT.balao}
+            {NIX_TEXT.balao}
           </button>
           <button
             type="button"
@@ -215,12 +215,12 @@ export function NixChat({ mode, trialEndsAt }: { mode: Mode; trialEndsAt?: strin
             className="tap-target shrink-0 rounded-full p-1 text-muted-foreground hover:text-foreground"
             data-testid="btn-nix-balao-fechar"
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="h-3 w-3" />
           </button>
           {/* ponta do balão, apontando para a personagem */}
           <span
             aria-hidden
-            className="absolute -right-[7px] bottom-4 h-3 w-3 rotate-45 border-r border-t border-primary/20 bg-card"
+            className="absolute -right-[6px] bottom-3.5 h-2.5 w-2.5 rotate-45 border-r border-t border-primary/20 bg-card"
           />
         </div>
       )}

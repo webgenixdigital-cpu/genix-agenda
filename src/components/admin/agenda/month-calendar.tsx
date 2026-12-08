@@ -21,7 +21,7 @@ import {
   type AgendaBlock,
   type AgendaItem,
 } from "@/lib/agenda";
-import { OVERLAY_STYLE, STATUS_DOT, STATUS_STYLE } from "@/components/admin/agenda/status-colors";
+import { OVERLAY_STYLE, STATUS_DOT, STATUS_STYLE, visualStatus } from "@/components/admin/agenda/status-colors";
 import { cn } from "@/lib/utils";
 
 // ---------------------------------------------------------------------
@@ -46,7 +46,7 @@ type Props = {
 type Day = { date: string; inMonth: boolean; items: AgendaItem[]; blocks: AgendaBlock[]; active: number };
 
 const WEEKDAYS = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
-const STATUS_ORDER = ["pending", "confirmed", "completed", "cancelled"];
+const STATUS_ORDER = ["in_service", "pending", "confirmed", "completed", "cancelled"];
 const MAX_ITEMS = 3;
 
 /** Dias da grade com os agendamentos e bloqueios de cada um (1 passada nos agendamentos) */
@@ -201,7 +201,7 @@ export function MonthCalendar(props: Props) {
                 {d.items.slice(0, MAX_ITEMS).map((b) => (
                   <span
                     key={b.id}
-                    className={cn("flex items-center gap-1 truncate rounded border px-1 py-0.5 text-[11px] leading-tight", STATUS_STYLE[b.status], b.overlay && OVERLAY_STYLE)}
+                    className={cn("flex items-center gap-1 truncate rounded border px-1 py-0.5 text-[11px] leading-tight", STATUS_STYLE[visualStatus(b)], b.overlay && OVERLAY_STYLE)}
                     data-testid={`item-mes-${b.id}`}
                   >
                     <span className="font-semibold">{b.start_time.slice(0, 5)}</span>
@@ -340,7 +340,7 @@ export function MobileCalendar(props: Props & { currentDate: string; showCancell
               </div>
               <div className="grid grid-cols-7 gap-0.5">
                 {days.map((d) => {
-                  const statuses = STATUS_ORDER.filter((s) => d.items.some((b) => b.status === s)).slice(0, 3);
+                  const statuses = STATUS_ORDER.filter((s) => d.items.some((b) => visualStatus(b) === s)).slice(0, 3);
                   return (
                     <button
                       key={d.date}
@@ -378,6 +378,7 @@ export function MobileCalendar(props: Props & { currentDate: string; showCancell
                 {[
                   ["pending", "Pendente"],
                   ["confirmed", "Confirmado"],
+                  ["in_service", "Em atendimento"],
                   ["completed", "Concluído"],
                   ["cancelled", "Cancelado"],
                 ].map(([s, label]) => (

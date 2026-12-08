@@ -35,6 +35,9 @@ export type TodayBooking = {
   status: string;
   /** 64: banho e tosa — pet atendido */
   pet_name?: string | null;
+  /** 83: início do atendimento e a hora (HH:MM, fuso do espaço) */
+  service_started_at?: string | null;
+  started_time?: string | null;
 };
 
 export type NextBlock = { date_start: string; date_end: string; reason: string | null; time_start: string | null };
@@ -124,7 +127,7 @@ export async function loadHome(
       : none,
     supabase
       .from("bookings")
-      .select(`id, start_time, end_time, customer_name, service_name, professional_name, price, status${isPet ? ", pet:pets(name)" : ""}`)
+      .select(`id, start_time, end_time, customer_name, service_name, professional_name, price, status, service_started_at${isPet ? ", pet:pets(name)" : ""}`)
       .eq("business_id", bid)
       .eq("booking_date", today)
       .order("start_time"),
@@ -183,8 +186,13 @@ export async function loadHome(
   const sum = (list: { amount: number | string }[]) => list.reduce((acc, c) => acc + Number(c.amount), 0);
 
   // --- Hoje
+  const hhmm = new Intl.DateTimeFormat("pt-BR", { timeZone: tz, hour: "2-digit", minute: "2-digit" });
   const bookings = ((bookingsToday.data ?? []) as unknown as (TodayBooking & { pet?: { name: string } | null })[]).map(
-    ({ pet, ...b }) => (isPet ? { ...b, pet_name: pet?.name ?? null } : b)
+    ({ pet, ...b }) => ({
+      ...(isPet ? { ...b, pet_name: pet?.name ?? null } : b),
+      // 83: “Em atendimento desde 14:05”
+      started_time: b.status === "confirmed" && b.service_started_at ? hhmm.format(new Date(b.service_started_at)) : null,
+    })
   ) as TodayBooking[];
   const active = bookings.filter((b) => b.status !== "cancelled");
 

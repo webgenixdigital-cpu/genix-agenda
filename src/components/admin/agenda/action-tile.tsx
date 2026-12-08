@@ -5,7 +5,7 @@ import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cn } from "@/lib/utils";
 
-export type ActionTileVariant = "primary" | "default" | "danger" | "whatsapp";
+export type ActionTileVariant = "primary" | "default" | "danger" | "whatsapp" | "start";
 
 const VARIANT: Record<ActionTileVariant, string> = {
   // ação principal do status (Confirmar no pendente, Concluir no confirmado, Pagamento pendente)
@@ -15,6 +15,8 @@ const VARIANT: Record<ActionTileVariant, string> = {
   danger: "border-red-200 bg-card text-destructive hover:bg-red-50",
   // WhatsApp: ícone verde, fundo neutro
   whatsapp: "border-border bg-card text-foreground hover:bg-secondary [&_svg]:text-whatsapp",
+  // 83: Iniciar atendimento (cor do “Em atendimento”)
+  start: "border-violet-600 bg-violet-600 text-white hover:bg-violet-700",
 };
 
 type TileProps = {

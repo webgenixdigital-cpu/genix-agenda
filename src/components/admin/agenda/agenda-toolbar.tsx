@@ -237,6 +237,7 @@ export function AgendaToolbar({ view, date, today, status, professionalId, pendi
             <SelectItem value="all">Todos os status</SelectItem>
             <SelectItem value="pending">Pendentes</SelectItem>
             <SelectItem value="confirmed">Confirmados</SelectItem>
+            <SelectItem value="in_service">Em atendimento</SelectItem>
             <SelectItem value="completed">Concluídos</SelectItem>
             <SelectItem value="cancelled">Cancelados</SelectItem>
           </SelectContent>

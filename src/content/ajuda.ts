@@ -35,7 +35,23 @@ const AJUDA_TEXTOS = {
       "Escolha Dia, Semana ou Mês no topo.",
       "Use as setas ou a data para ir a outro dia; “Hoje” volta para hoje.",
       "Toque num atendimento para confirmar, remarcar, editar ou concluir.",
+      "Quando o cliente chegar, toque em “Iniciar”: o card fica roxo, “Em atendimento”.",
       "Na Semana, toque num horário vazio para marcar ali.",
+    ],
+  },
+  "em-atendimento": {
+    titulo: "Em atendimento",
+    serve:
+      "Mostra para toda a equipe quem está sendo atendido agora. O card fica roxo com a hora em que o atendimento começou, no Dia, na Semana, no Mês e no Início.",
+    passos: [
+      "Num atendimento confirmado de hoje, toque em “Iniciar” quando o cliente chegar.",
+      "Ao terminar, toque em “Concluir”, como sempre.",
+      "Tocou sem querer? Use “Desfazer início”.",
+      "Para ver só quem está em atendimento, use o filtro de status “Em atendimento”.",
+    ],
+    atencao: [
+      "Só dá para iniciar atendimentos confirmados de hoje. Pendente precisa ser confirmado antes.",
+      "Remarcar, voltar para pendente ou cancelar tira a marca de início.",
     ],
   },
   clientes: {

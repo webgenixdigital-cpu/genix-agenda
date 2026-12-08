@@ -30,7 +30,8 @@ type Props = {
   };
 };
 
-const STATUSES = ["pending", "confirmed", "completed", "cancelled"];
+// 83: "in_service" = Em atendimento (confirmado com início marcado)
+const STATUSES = ["pending", "confirmed", "in_service", "completed", "cancelled"];
 const shortISO = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 // ---------------------------------------------------------------------

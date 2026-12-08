@@ -160,6 +160,11 @@
     transform: translateY(-6px);
   }
 }
+/* Nix (assistente): a personagem flutua devagar no botão do painel */
+.nix-float {
+  animation: lp-bob 3.2s ease-in-out infinite;
+}
+
 @keyframes lp-marquee {
   to {
     transform: translateX(-50%);

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Loader2, Lock, SendHorizontal, Sparkles } from "lucide-react";
+import Image from "next/image";
+import { Loader2, Lock, SendHorizontal } from "lucide-react";
 import { LockedFeatureCard } from "@/components/admin/locked-feature";
 import { Ajuda } from "@/components/ajuda";
 import { Button } from "@/components/ui/button";
@@ -166,12 +167,20 @@ export function NixChat({ mode, trialEndsAt }: { mode: Mode; trialEndsAt?: strin
         type="button"
         onClick={() => setOpen(true)}
         aria-label={locked ? "Nix, assistente (plano Equipe)" : "Abrir a Nix, assistente"}
-        className="fixed bottom-4 right-4 z-40 grid h-14 w-14 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:bg-primary/90 active:scale-95 md:bottom-6 md:right-6"
+        className="fixed bottom-4 right-4 z-40 h-16 w-16 rounded-full border border-primary/25 bg-[radial-gradient(circle_at_50%_35%,#FFF8EE,#F5D9B4)] shadow-lg transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-95 md:bottom-6 md:right-6"
         data-testid="btn-nix"
       >
-        <Sparkles className="h-6 w-6" />
+        <span className="nix-float pointer-events-none absolute -left-1.5 -top-2.5 block h-[76px] w-[76px]">
+          <Image
+            src="/nix/nix.webp"
+            alt=""
+            width={256}
+            height={256}
+            className="h-full w-full object-contain drop-shadow-[0_2px_3px_rgba(28,25,23,0.25)]"
+          />
+        </span>
         {locked && (
-          <span className="absolute -right-0.5 -top-0.5 grid h-5 w-5 place-items-center rounded-full bg-card text-primary ring-1 ring-border">
+          <span className="absolute right-0 top-0 grid h-5 w-5 place-items-center rounded-full bg-card text-primary ring-1 ring-border">
             <Lock className="h-3 w-3" />
           </span>
         )}
@@ -181,7 +190,7 @@ export function NixChat({ mode, trialEndsAt }: { mode: Mode; trialEndsAt?: strin
         <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-md" data-testid="nix-painel">
           <div className="border-b px-4 py-3 pr-14">
             <SheetTitle className="flex items-center gap-2 font-heading text-2xl">
-              <Sparkles className="h-5 w-5 text-primary" /> Nix
+              <Image src="/nix/nix.webp" alt="" width={40} height={40} className="h-10 w-10 object-contain" /> Nix
               <Ajuda id="nix" className="-ml-1" />
             </SheetTitle>
             <SheetDescription>{NIX_TEXT.subtitulo}</SheetDescription>

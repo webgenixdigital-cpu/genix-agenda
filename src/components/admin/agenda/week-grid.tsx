@@ -5,8 +5,10 @@ import { usePlanFlags } from "@/components/admin/plan-flags";
 import { useRouter } from "next/navigation";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Car, Clock, Layers2, Package, Repeat } from "lucide-react";
-import { TRANSPORT_LABEL, attendeeName, attendeeText, tutorLine } from "@/lib/pets";
+import Link from "next/link";
+import { Car, Clock, Layers2, Package, PawPrint, Repeat, UserRound } from "lucide-react";
+import { TRANSPORT_LABEL, attendeeName, attendeeText, petHref, tutorHref, tutorLine } from "@/lib/pets";
+import { GroomingBadge, GroomingIcon } from "@/components/admin/agenda/grooming-badge";
 import { toast } from "sonner";
 import { rescheduleBooking } from "@/app/admin/(painel)/agenda/actions";
 import { BookingActions, type RescheduleProps } from "@/components/admin/agenda/booking-actions";
@@ -18,8 +20,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { addDaysISO } from "@/lib/dates";
 import { brl } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
-import { blockAppliesOn, type AgendaBlock, type AgendaHour, type AgendaItem } from "@/lib/agenda";
-import { OVERLAY_STYLE, STATUS_STYLE, visualStatus } from "@/components/admin/agenda/status-colors";
+import { blockAppliesOn, sessionCount, type AgendaBlock, type AgendaHour, type AgendaItem } from "@/lib/agenda";
+import { OVERLAY_STYLE, PACKAGE_CHIP, PACKAGE_STRIPE, STATUS_STYLE, TRANSPORT_CHIP, visualStatus } from "@/components/admin/agenda/status-colors";
 import { cn } from "@/lib/utils";
 
 // ---------------------------------------------------------------------
@@ -449,6 +451,27 @@ export function WeekGrid(props: Props) {
                   {tutorLine(selected) && <> · {tutorLine(selected)}</>}
                 </DialogDescription>
               </DialogHeader>
+              {/* 84: atalhos para a ficha (editar pet, tutor, pacote) */}
+              {selected.customer_id && (
+                <div className="flex flex-wrap gap-2">
+                  {selected.pet_name && selected.pet_id && (
+                    <Link
+                      href={petHref(selected.customer_id, selected.pet_id)}
+                      className="inline-flex h-11 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium hover:bg-secondary"
+                      data-testid="link-pet-semana"
+                    >
+                      <PawPrint className="h-4 w-4 text-primary" /> Ficha de {selected.pet_name}
+                    </Link>
+                  )}
+                  <Link
+                    href={tutorHref(selected.customer_id)}
+                    className="inline-flex h-11 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium hover:bg-secondary"
+                    data-testid="link-cliente-semana"
+                  >
+                    <UserRound className="h-4 w-4 text-primary" /> {selected.pet_name ? "Ficha do tutor" : "Ficha do cliente"}
+                  </Link>
+                </div>
+              )}
               <div className="space-y-1 text-sm" data-testid="detalhe-agendamento">
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge status={selected.status} startedTime={selected.started_time} />
@@ -456,8 +479,16 @@ export function WeekGrid(props: Props) {
                   {selected.status === "completed" && selected.payment_status === "pending" && <PaymentPendingBadge testId="selo-pagamento-pendente-semana" remaining={bookingBadgeRemaining(selected)} partial={Number(selected.amount_paid ?? 0) > 0} />}
                   {selected.series_id && <Badge icon={<Repeat className="h-3 w-3" />}>Recorrente</Badge>}
                   {selected.customer_package_id && (
-                    <Badge icon={<Package className="h-3 w-3" />}>{props.sessionLabel[selected.id] ?? "Pacote"}</Badge>
+                    <span className={cn(PACKAGE_CHIP, "px-2.5 py-0.5 text-sm")} data-testid="selo-pacote-semana">
+                      <Package className="h-3.5 w-3.5" aria-hidden /> {props.sessionLabel[selected.id] ?? "Pacote"}
+                    </span>
                   )}
+                  {selected.transport && selected.transport !== "nenhum" && (
+                    <span className={cn(TRANSPORT_CHIP, "px-2 py-0.5 text-xs")}>
+                      <Car className="h-3.5 w-3.5" aria-hidden /> {TRANSPORT_LABEL[selected.transport]}
+                    </span>
+                  )}
+                  {selected.grooming && <GroomingBadge grooming={selected.grooming} testId="selo-tosa-semana" />}
                 </div>
                 <p>
                   {selected.service_name} com {selected.professional_name}
@@ -527,6 +558,7 @@ function BookingBlock(props: {
         "absolute z-[2] overflow-hidden rounded-lg border px-1.5 py-1 text-left text-xs shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
         STATUS_STYLE[visualStatus(b)],
         b.overlay && OVERLAY_STYLE,
+        b.customer_package_id && PACKAGE_STRIPE,
         props.draggable && "cursor-grab touch-none active:cursor-grabbing",
         props.dragging && "opacity-40"
       )}
@@ -549,6 +581,14 @@ function BookingBlock(props: {
         {b.overlay && <Layers2 className="mr-0.5 inline h-3 w-3" aria-hidden />}
         {b.start_time.slice(0, 5)}–{b.end_time.slice(0, 5)} {compact && <span className="font-normal">{attendeeName(b)}</span>}
       </p>
+      {/* 84: bloco curto: só os ícones (pacote com a contagem, carro, tesoura) */}
+      {compact && (b.customer_package_id || b.grooming || (b.transport && b.transport !== "nenhum")) && (
+        <p className="flex items-center gap-1">
+          {b.customer_package_id && props.label && <span className="font-bold text-teal-800">{sessionCount(props.label)}</span>}
+          {b.transport && b.transport !== "nenhum" && <Car className="h-3 w-3 text-sky-800" aria-label="Leva e traz" />}
+          {b.grooming && <GroomingIcon grooming={b.grooming} />}
+        </p>
+      )}
       {!compact && (
         <>
           <p className="truncate font-medium">{attendeeName(b)}</p>
@@ -560,16 +600,17 @@ function BookingBlock(props: {
                 Encaixe
               </Badge>
             )}
-            {b.transport && b.transport !== "nenhum" && (
-              <Badge icon={<Car className="h-3 w-3" />} testId={`selo-leva-traz-${b.id}`}>
-                {TRANSPORT_LABEL[b.transport]}
-              </Badge>
-            )}
             {b.customer_package_id && (
-              <Badge icon={<Package className="h-3 w-3" />} testId={`selo-pacote-${b.id}`}>
-                {props.label ?? "Pacote"}
-              </Badge>
+              <span className={cn(PACKAGE_CHIP, "px-1.5 py-0.5 text-[11px]")} data-testid={`selo-pacote-${b.id}`}>
+                <Package className="h-3 w-3" aria-hidden /> {props.label ?? "Pacote"}
+              </span>
             )}
+            {b.transport && b.transport !== "nenhum" && (
+              <span className={cn(TRANSPORT_CHIP, "px-1.5 py-0.5 text-[11px]")} data-testid={`selo-leva-traz-${b.id}`}>
+                <Car className="h-3 w-3" aria-hidden /> {TRANSPORT_LABEL[b.transport]}
+              </span>
+            )}
+            {b.grooming && <GroomingBadge grooming={b.grooming} small testId={`selo-tosa-${b.id}`} />}
             {b.series_id && (
               <Badge icon={<Repeat className="h-3 w-3" />} testId={`selo-recorrente-${b.id}`}>
                 Recorrente

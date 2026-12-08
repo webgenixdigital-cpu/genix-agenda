@@ -36,7 +36,23 @@ const AJUDA_TEXTOS = {
       "Use as setas ou a data para ir a outro dia; “Hoje” volta para hoje.",
       "Toque num atendimento para confirmar, remarcar, editar ou concluir.",
       "Quando o cliente chegar, toque em “Iniciar”: o card fica roxo, “Em atendimento”.",
+      "Sessão de pacote tem faixa verde-água e a contagem em destaque (ex.: “Banho 3/4”).",
+      "Toque no nome do cliente (ou do pet) para abrir a ficha e editar, remarcar ou ver o histórico.",
       "Na Semana, toque num horário vazio para marcar ali.",
+    ],
+  },
+  "tipo-tosa": {
+    titulo: "Tosa do serviço",
+    serve:
+      "Diz se o serviço tem tosa e de que tipo. A Agenda mostra a tesoura nos atendimentos com tosa, para a equipe se organizar.",
+    passos: [
+      "Escolha “Tosa completa” ou “Tosa higiênica” no serviço que tem tosa.",
+      "Na Agenda, a tosa completa aparece com o selo cheio “Tosa”, e a higiênica com o selo contornado “Hig.”.",
+      "No Mês e nos horários curtos da Semana aparece só a tesoura (com um “H” na higiênica).",
+    ],
+    atencao: [
+      "Atendimento com mais de um serviço mostra a tosa mais completa entre eles.",
+      "Serviços com “tosa” no nome já vieram marcados. Confira se o tipo está certo.",
     ],
   },
   "em-atendimento": {

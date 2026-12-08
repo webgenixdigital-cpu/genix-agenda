@@ -6,6 +6,8 @@ import { getAdminContext } from "@/lib/admin";
 import { brl } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
 import { customerSearchFilter } from "@/lib/customer-search";
+import { PET_NICHE_ID, petsSuffix } from "@/lib/pets";
+import { customerIdsByPetName, petNamesByCustomer } from "@/lib/pet-search";
 import { CustomerDialog } from "@/components/admin/clientes/customer-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,13 +31,23 @@ export default async function ClientesPage({ searchParams }: Props) {
   let query = supabase.from("customers").select("id, name, phone, phone_country").eq("business_id", business.id).order("name").limit(300);
   if (filter) query = query.ilike(filter.column, filter.pattern);
 
-  const [{ data: customers }, { data: summary }] = await Promise.all([
+  // 84: banho e tosa — o nome digitado também acha o tutor pelo nome do pet
+  const isPet = business.subcategory === PET_NICHE_ID;
+  const [{ data: customers }, { data: summary }, petOwnerIds] = await Promise.all([
     query,
     supabase.rpc("customer_summary", { bid: business.id }),
+    isPet && filter?.column === "name" ? customerIdsByPetName(supabase, business.id, filter.pattern, 100) : Promise.resolve([] as string[]),
   ]);
 
   const stats = new Map(((summary ?? []) as Summary[]).map((s) => [s.customer_id, s]));
-  const list = customers ?? [];
+  let list = customers ?? [];
+  const missing = petOwnerIds.filter((id) => !list.some((c) => c.id === id));
+  if (missing.length) {
+    const { data: byPet } = await supabase
+      .from("customers").select("id, name, phone, phone_country").eq("business_id", business.id).in("id", missing);
+    list = [...list, ...(byPet ?? [])].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  }
+  const pets = isPet ? await petNamesByCustomer(supabase, business.id, list.map((c) => c.id)) : null;
   const canCreate = role === "owner" || role === "reception";
 
   // -------------------------------------------------------------------
@@ -56,7 +68,7 @@ export default async function ClientesPage({ searchParams }: Props) {
       <form action="/admin/clientes" className="flex max-w-md gap-2" role="search">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input name="q" defaultValue={q} placeholder="Nome ou WhatsApp" className="h-11 bg-white pl-9" data-testid="input-busca-cliente" />
+          <Input name="q" defaultValue={q} placeholder={isPet ? "Tutor, pet ou WhatsApp" : "Nome ou WhatsApp"} className="h-11 bg-white pl-9" data-testid="input-busca-cliente" />
         </div>
         <Button type="submit" variant="outline" className="h-11">Buscar</Button>
       </form>
@@ -77,7 +89,10 @@ export default async function ClientesPage({ searchParams }: Props) {
                     {c.name.charAt(0).toUpperCase()}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{c.name}</p>
+                    <p className="truncate">
+                      <span className="font-semibold">{c.name}</span>
+                      {pets?.get(c.id)?.length ? <span className="text-muted-foreground">{petsSuffix(pets.get(c.id))}</span> : null}
+                    </p>
                     <p className="text-sm text-muted-foreground">{formatPhone(c.phone, c.phone_country)}</p>
                   </div>
                   <div className="hidden text-right text-sm sm:block">

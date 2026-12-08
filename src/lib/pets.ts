@@ -78,11 +78,22 @@ export type WithPet = { customer_name: string; pet_name?: string | null };
 /** Nome em destaque: o pet (se houver) ou o cliente */
 export const attendeeName = (b: WithPet) => b.pet_name || b.customer_name;
 /** Linha de apoio: "Tutor: Fulano" quando o destaque é o pet */
+/** Ficha do tutor (e o card do pet, rolando até ele) */
+export const tutorHref = (customerId: string) => `/admin/clientes/${customerId}`;
+export const petHref = (customerId: string, petId: string) => `/admin/clientes/${customerId}#pet-${petId}`;
+
+/** 84: pets do tutor depois do nome: “ (Thor, Mel)” ou "" */
+export const petsSuffix = (names: string[] | undefined | null) => (names?.length ? ` (${names.join(", ")})` : "");
+
 export const tutorLine = (b: WithPet) => (b.pet_name ? `Tutor: ${b.customer_name}` : null);
 /** Texto corrido: "Thor (tutor Fulano)" ou só o cliente */
 export const attendeeText = (b: WithPet) => (b.pet_name ? `${b.pet_name} (tutor ${b.customer_name})` : b.customer_name);
 
 /** 4a: leva e traz */
+/** 84: tipo de tosa do serviço (null = sem tosa); no agendamento vale a mais forte (completa > higiênica) */
+export type Grooming = "higienica" | "completa";
+export const GROOMING_LABEL: Record<Grooming, string> = { higienica: "Tosa higiênica", completa: "Tosa completa" };
+
 export const TRANSPORT_LABEL: Record<"nenhum" | "busca" | "entrega" | "busca_entrega", string> = {
   nenhum: "Sem leva e traz",
   busca: "Busca",

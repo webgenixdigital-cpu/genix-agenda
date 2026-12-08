@@ -18,10 +18,12 @@ import {
   blockAppliesOn,
   monthRange,
   monthTitle,
+  sessionCount,
   type AgendaBlock,
   type AgendaItem,
 } from "@/lib/agenda";
-import { OVERLAY_STYLE, STATUS_DOT, STATUS_STYLE, visualStatus } from "@/components/admin/agenda/status-colors";
+import { OVERLAY_STYLE, PACKAGE_STRIPE, STATUS_DOT, STATUS_STYLE, visualStatus } from "@/components/admin/agenda/status-colors";
+import { GroomingIcon } from "@/components/admin/agenda/grooming-badge";
 import { cn } from "@/lib/utils";
 
 // ---------------------------------------------------------------------
@@ -201,15 +203,21 @@ export function MonthCalendar(props: Props) {
                 {d.items.slice(0, MAX_ITEMS).map((b) => (
                   <span
                     key={b.id}
-                    className={cn("flex items-center gap-1 truncate rounded border px-1 py-0.5 text-[11px] leading-tight", STATUS_STYLE[visualStatus(b)], b.overlay && OVERLAY_STYLE)}
+                    className={cn("flex items-center gap-1 truncate rounded border px-1 py-0.5 text-[11px] leading-tight", STATUS_STYLE[visualStatus(b)], b.overlay && OVERLAY_STYLE, b.customer_package_id && PACKAGE_STRIPE)}
                     data-testid={`item-mes-${b.id}`}
                   >
                     <span className="font-semibold">{b.start_time.slice(0, 5)}</span>
                     <span className="truncate">{attendeeName(b)}</span>
                     <span className="ml-auto flex shrink-0 gap-0.5 text-primary">
                       {b.service_id && comboIds.has(b.service_id) && <Layers className="h-3 w-3" aria-label="Combo" />}
-                      {b.customer_package_id && <Package className="h-3 w-3" aria-label="Pacote" />}
-                      {b.transport && b.transport !== "nenhum" && <Car className="h-3 w-3" aria-label="Leva e traz" />}
+                      {b.customer_package_id &&
+                        (props.sessionLabel[b.id] ? (
+                          <span className="font-bold text-teal-800" aria-label={props.sessionLabel[b.id]}>{sessionCount(props.sessionLabel[b.id])}</span>
+                        ) : (
+                          <Package className="h-3 w-3" aria-label="Pacote" />
+                        ))}
+                      {b.transport && b.transport !== "nenhum" && <Car className="h-3 w-3 text-sky-800" aria-label="Leva e traz" />}
+                      {b.grooming && <GroomingIcon grooming={b.grooming} />}
                       {b.series_id && <Repeat className="h-3 w-3" aria-label="Recorrente" />}
                       {b.overlay && <Layers2 className="h-3 w-3 shrink-0" aria-label="Encaixe sobreposto" data-testid={`selo-encaixe-${b.id}`} />}
                       {b.status === "completed" && b.payment_status === "pending" && (

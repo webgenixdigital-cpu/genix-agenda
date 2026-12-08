@@ -14,8 +14,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { duration } from "@/lib/format";
 import { useNicheFlags } from "@/components/admin/niche-flags";
+import { Ajuda } from "@/components/ajuda";
 import { PetPriceGrid, petGridFrom, petGridToCells, type PetGridValues } from "@/components/admin/servicos/pet-price-grid";
 import type { PetPriceCell } from "@/lib/pet-price";
+import type { Grooming } from "@/lib/pets";
 
 export type EditableService = {
   id: string;
@@ -30,6 +32,8 @@ export type EditableService = {
   cost_other?: number | null;
   /** pet: preços por porte × pelagem (só no nicho pet) */
   pet_prices?: PetPriceCell[];
+  /** 84: tipo de tosa (só nicho pet) */
+  grooming?: Grooming | null;
 };
 
 const RETURN_PRESETS = [15, 21, 30, 45, 60];
@@ -73,6 +77,7 @@ export function ServiceDialog({
   const [durationChange, setDurationChange] = useState<DurationChange | null>(null);
   const { petMode } = useNicheFlags();   // pet: grade de preço por porte e pelagem
   const [petGrid, setPetGrid] = useState<PetGridValues>({});
+  const [grooming, setGrooming] = useState<"nenhuma" | Grooming>("nenhuma");
 
   // preenche o formulário ao abrir
   if (open && loadedId !== (service?.id ?? null)) {
@@ -86,6 +91,7 @@ export function ServiceDialog({
     setCostMat(costInput(service?.cost_material));
     setCostOther(costInput(service?.cost_other));
     setPetGrid(petGridFrom(service?.pet_prices));
+    setGrooming(service?.grooming ?? "nenhuma");
     setError(null);
   }
   if (!open && loadedId !== undefined) setLoadedId(undefined);
@@ -109,6 +115,8 @@ export function ServiceDialog({
           (parseCost(costMat) !== (service?.cost_material ?? null) || parseCost(costOther) !== (service?.cost_other ?? null))
             ? { material: parseCost(costMat), other: parseCost(costOther) }
             : undefined,
+        // 84: tipo de tosa (só nicho pet)
+        grooming: petMode ? (grooming === "nenhuma" ? null : grooming) : undefined,
         // pet: só manda a grade quando mudou
         petPrices:
           petMode && JSON.stringify(petGridToCells(petGrid)) !== JSON.stringify(petGridToCells(petGridFrom(service?.pet_prices)))
@@ -234,6 +242,26 @@ export function ServiceDialog({
             <Label htmlFor="sv-desc">Descrição (opcional)</Label>
             <Textarea id="sv-desc" rows={3} value={description} onChange={(e) => setDescription(e.target.value.slice(0, 300))} />
           </div>
+
+          {petMode && (
+            <div className="space-y-1.5">
+              <div className="flex items-center">
+                <Label>Tosa</Label>
+                <Ajuda id="tipo-tosa" className="-my-3" />
+              </div>
+              <Select value={grooming} onValueChange={(v) => setGrooming(v as "nenhuma" | Grooming)}>
+                <SelectTrigger className="h-11" data-testid="select-tosa">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="nenhuma">Sem tosa</SelectItem>
+                  <SelectItem value="higienica">Tosa higiênica</SelectItem>
+                  <SelectItem value="completa">Tosa completa</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">Mostra a tesoura nos agendamentos deste serviço na Agenda.</p>
+            </div>
+          )}
 
           {petMode && <PetPriceGrid basePrice={parseMoney(price)} values={petGrid} onChange={setPetGrid} />}
 

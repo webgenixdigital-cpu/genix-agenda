@@ -11,6 +11,7 @@ import { PET_NICHE_ID } from "@/lib/pets";
 import { petCoatKey, petComboPrice, petServicePrice, type CoatKey, type PetPriceCell, type PetSize } from "@/lib/pet-price";
 import { activeDrivers, pickDriver, type ActiveDriver } from "@/lib/drivers";
 import { overlapToConfirm } from "@/lib/overlap";
+import { customerIdsByPetName, petNamesByCustomer } from "@/lib/pet-search";
 
 // 67: encaixe e recorrência saíram do Básico (o banco devolve PLANO_PROFISSIONAL_ENCAIXE / _RECORRENCIA;
 // PLANO_BASICO / PLANO_GRATIS ficam para o intervalo entre o deploy e a migration)
@@ -1042,7 +1043,15 @@ export async function rescheduleBooking(input: {
 // Cliente normal (sem service role): a RLS de customers/bookings vale,
 // então o profissional só encontra quem já atendeu.
 // ---------------------------------------------------------------------
-export type CustomerHit = { id: string; name: string; phone: string; phoneCountry: string; lastVisit: string | null };
+export type CustomerHit = {
+  id: string;
+  name: string;
+  phone: string;
+  phoneCountry: string;
+  lastVisit: string | null;
+  /** 84: banho e tosa — pets ativos do tutor (mostrados entre parênteses) */
+  pets?: string[];
+};
 
 export async function searchCustomers(q: string): Promise<CustomerHit[]> {
   const { business } = await getAdminContext();
@@ -1054,6 +1063,7 @@ export async function searchCustomers(q: string): Promise<CustomerHit[]> {
   if (!filter) return [];
 
   const supabase = createClient();
+  const isPet = business.subcategory === PET_NICHE_ID;
   const { data: customers } = await supabase
     .from("customers")
     .select("id, name, phone, phone_country")
@@ -1061,8 +1071,23 @@ export async function searchCustomers(q: string): Promise<CustomerHit[]> {
     .ilike(filter.column, filter.pattern)
     .order("name")
     .limit(8);
-  const list = customers ?? [];
+  let list = customers ?? [];
+
+  // 84: no banho e tosa, o nome digitado também acha o tutor pelo nome do pet
+  if (isPet && filter.column === "name" && list.length < 8) {
+    const ids = (await customerIdsByPetName(supabase, business.id, filter.pattern)).filter((id) => !list.some((c) => c.id === id));
+    if (ids.length) {
+      const { data: byPet } = await supabase
+        .from("customers")
+        .select("id, name, phone, phone_country")
+        .eq("business_id", business.id)
+        .in("id", ids.slice(0, 8 - list.length))
+        .order("name");
+      list = [...list, ...(byPet ?? [])];
+    }
+  }
   if (list.length === 0) return [];
+  const pets = isPet ? await petNamesByCustomer(supabase, business.id, list.map((c) => c.id)) : null;
 
   // última visita concluída de cada um (a primeira de cada cliente na ordem decrescente)
   const { data: visits } = await supabase
@@ -1077,6 +1102,7 @@ export async function searchCustomers(q: string): Promise<CustomerHit[]> {
 
   return list.map((c) => ({
     id: c.id, name: c.name, phone: c.phone, phoneCountry: c.phone_country as string, lastVisit: last.get(c.id) ?? null,
+    ...(pets ? { pets: pets.get(c.id) ?? [] } : {}),
   }));
 }
 

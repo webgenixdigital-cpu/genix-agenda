@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { ReadOnlyLink, usePlanFlags } from "@/components/admin/plan-flags";
 import { BAND_LOCKED, PanelCard } from "@/components/ui/panel-card";
 import { Archive, Loader2, PawPrint, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 import { archivePet, deletePet, savePet } from "@/app/admin/(painel)/clientes/pet-actions";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -73,6 +74,14 @@ export function PetsCard({ customerId, pets, canDelete }: { customerId: string; 
   const [values, setValues] = useState<PetInput>(blank);
   const [pending, start] = useTransition();
   const [confirmDel, setConfirmDel] = useState(false);
+  // 84: vindo da Agenda (#pet-<id>): rola até o card do pet e destaca
+  const [focusId, setFocusId] = useState<string | null>(null);
+  useEffect(() => {
+    const hash = window.location.hash.slice(1);
+    if (!hash.startsWith("pet-")) return;
+    setFocusId(hash.slice(4));
+    document.getElementById(hash)?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, []);
 
   const active = pets.filter((p) => p.active);
   const set = (patch: Partial<PetInput>) => setValues((v) => ({ ...v, ...patch }));
@@ -159,7 +168,12 @@ export function PetsCard({ customerId, pets, canDelete }: { customerId: string; 
             const coat = [p.coat_type, p.coat_condition && p.coat_condition !== "Normal" ? p.coat_condition : null]
               .filter(Boolean).join(" · ");
             return (
-              <li key={p.id} className="rounded-xl bg-secondary p-4">
+              <li
+                key={p.id}
+                id={`pet-${p.id}`}
+                className={cn("scroll-mt-24 rounded-xl bg-secondary p-4 transition-shadow", focusId === p.id && "ring-2 ring-primary")}
+                data-testid={`card-pet-${p.id}`}
+              >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-semibold">{p.name}</p>

@@ -5,6 +5,8 @@ import { Loader2, Search, UserRound, X } from "lucide-react";
 import { searchCustomers, type CustomerHit } from "@/app/admin/(painel)/agenda/actions";
 import { Input } from "@/components/ui/input";
 import { formatPhone } from "@/lib/phone";
+import { petsSuffix } from "@/lib/pets";
+import { useNicheFlags } from "@/components/admin/niche-flags";
 import { cn } from "@/lib/utils";
 
 const br = (iso: string) => iso.split("-").reverse().join("/");
@@ -35,6 +37,7 @@ export function CustomerSearch({
   onClear?: () => void;
 }) {
   const listId = useId();
+  const { petMode } = useNicheFlags();   // 84: banho e tosa também busca pelo nome do pet
   const [open, setOpen] = useState(false);
   const [hits, setHits] = useState<CustomerHit[]>([]);
   const [loading, setLoading] = useState(false);
@@ -91,7 +94,7 @@ export function CustomerSearch({
         id={id}
         className="h-11 pl-9 pr-11"
         autoComplete="off"
-        placeholder="Nome ou WhatsApp"
+        placeholder={petMode ? "Tutor, pet ou WhatsApp" : "Nome ou WhatsApp"}
         role="combobox"
         aria-expanded={showList}
         aria-controls={listId}
@@ -176,7 +179,11 @@ export function CustomerSearch({
                 >
                   <UserRound className="h-4 w-4 shrink-0 text-primary" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold">{c.name}</span>
+                    <span className="block truncate">
+                      <span className="font-semibold">{c.name}</span>
+                      {/* 84: pets do tutor entre parênteses */}
+                      {c.pets?.length ? <span className="text-muted-foreground">{petsSuffix(c.pets)}</span> : null}
+                    </span>
                     <span className="block text-xs text-muted-foreground">
                       {formatPhone(c.phone, c.phoneCountry)} · {c.lastVisit ? `última visita ${br(c.lastVisit)}` : "sem visitas"}
                     </span>

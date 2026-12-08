@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Loader2, Lock, SendHorizontal } from "lucide-react";
+import { Loader2, Lock, SendHorizontal, X } from "lucide-react";
 import { LockedFeatureCard } from "@/components/admin/locked-feature";
 import { Ajuda } from "@/components/ajuda";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,9 @@ type Evento =
 const MAX = 1000;
 const MAX_HISTORY_MSGS = 20; // 10 trocas, igual ao limite da rota
 const AVISO_PCT = 80;
+const BALAO_KEY = "genix-nix-balao"; // guarda o dia em que o balão já apareceu
+const BALAO_ATRASO_MS = 1500;
+const BALAO_DURACAO_MS = 10000;
 
 const br = (iso: string) =>
   new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date(iso));
@@ -161,8 +164,66 @@ export function NixChat({ mode, trialEndsAt }: { mode: Mode; trialEndsAt?: strin
 
   const locked = mode === "bloqueado";
 
+  // Balão de fala: aparece 1 vez por dia (neste navegador), some sozinho e ao abrir a Nix.
+  const [bubble, setBubble] = useState(false);
+  useEffect(() => {
+    let hoje = "";
+    try {
+      hoje = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+      if (localStorage.getItem(BALAO_KEY) === hoje) return;
+    } catch {
+      return; // sem localStorage (modo privado restrito): não mostra
+    }
+    const show = setTimeout(() => {
+      setBubble(true);
+      try {
+        localStorage.setItem(BALAO_KEY, hoje);
+      } catch {
+        // ignora
+      }
+    }, BALAO_ATRASO_MS);
+    const hide = setTimeout(() => setBubble(false), BALAO_ATRASO_MS + BALAO_DURACAO_MS);
+    return () => {
+      clearTimeout(show);
+      clearTimeout(hide);
+    };
+  }, []);
+  useEffect(() => {
+    if (open) setBubble(false);
+  }, [open]);
+
   return (
     <>
+      {bubble && (
+        <div
+          role="status"
+          className="fixed bottom-6 right-[92px] z-40 flex max-w-[min(15rem,calc(100vw-7rem))] items-start gap-1 rounded-2xl border border-primary/20 bg-card py-2 pl-3 pr-1 text-sm text-foreground shadow-lg animate-in fade-in slide-in-from-right-2 md:bottom-8 md:right-[100px]"
+          data-testid="nix-balao"
+        >
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="text-left leading-snug"
+            data-testid="btn-nix-balao"
+          >
+            {locked ? NIX_TEXT.balaoBloqueado : NIX_TEXT.balao}
+          </button>
+          <button
+            type="button"
+            onClick={() => setBubble(false)}
+            aria-label="Fechar o balão da Nix"
+            className="tap-target shrink-0 rounded-full p-1 text-muted-foreground hover:text-foreground"
+            data-testid="btn-nix-balao-fechar"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+          {/* ponta do balão, apontando para a personagem */}
+          <span
+            aria-hidden
+            className="absolute -right-[7px] bottom-4 h-3 w-3 rotate-45 border-r border-t border-primary/20 bg-card"
+          />
+        </div>
+      )}
       <button
         type="button"
         onClick={() => setOpen(true)}

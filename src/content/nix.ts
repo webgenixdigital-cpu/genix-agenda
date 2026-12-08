@@ -3,6 +3,9 @@
 export const NIX_TEXT = {
   titulo: "Nix",
   subtitulo: "Sua assistente para tirar dúvidas do Genix Agenda.",
+  // balão ao lado da personagem (1 vez por dia por navegador)
+  balao: "Posso te ajudar em tudo no sistema. Se precisar, é só me perguntar!",
+  balaoBloqueado: "Oi, eu sou a Nix! Sou a assistente do plano Equipe. Toque para me conhecer.",
   boasVindas:
     "Oi! Eu sou a Nix. Pergunte como fazer qualquer coisa no sistema. Por enquanto eu ainda não vejo a agenda nem o caixa do seu espaço.",
   sugestoes: [

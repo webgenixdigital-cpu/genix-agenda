@@ -188,6 +188,31 @@ export async function updateBookingStatus(id: string, status: "confirmed" | "can
 }
 
 // ---------------------------------------------------------------------
+// PARTE 1b — Em atendimento (83): marca o início; o status continua "confirmado"
+// ---------------------------------------------------------------------
+const START_ERRORS: Record<string, string> = {
+  SEM_PERMISSAO: "Você não tem permissão para mexer neste atendimento.",
+  STATUS_INVALIDO: "Só dá para iniciar um atendimento confirmado.",
+  JA_INICIADO: "Esse atendimento já foi iniciado.",
+  NAO_INICIADO: "Esse atendimento não está em andamento.",
+  DATA_FUTURA: "Só dá para iniciar atendimentos de hoje.",
+  NAO_ENCONTRADO: "Agendamento não encontrado.",
+  PLANO_CONSULTA: PLAN_ERRORS.PLANO_CONSULTA,
+};
+const startError = (message?: string) =>
+  START_ERRORS[Object.keys(START_ERRORS).find((k) => message?.includes(k)) ?? ""] ?? "Não foi possível atualizar o atendimento.";
+
+/** Iniciar (true) ou desfazer o início (false) de um atendimento */
+export async function setBookingInService(id: string, started: boolean): Promise<Result> {
+  await getEditorContext();
+  const supabase = createClient();
+  const { error } = await supabase.rpc(started ? "start_booking_service" : "undo_booking_service_start", { p_booking: id });
+  if (error) return { ok: false, error: startError(error.message) };
+  refresh();
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------
 // PARTE 2 — Concluir (e lançar no caixa)
 // ---------------------------------------------------------------------
 /** Uma parte do pagamento (68): forma + valor */

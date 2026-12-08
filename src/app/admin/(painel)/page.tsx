@@ -439,7 +439,7 @@ export default async function Dashboard({ searchParams }: Props) {
                       {b.service_name} com {b.professional_name}
                     </p>
                   </div>
-                  <StatusBadge status={b.status as BookingStatus} />
+                  <StatusBadge status={b.status as BookingStatus} startedTime={b.started_time} />
                 </li>
               ))}
             </ul>

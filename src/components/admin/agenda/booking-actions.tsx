@@ -5,9 +5,9 @@
 // cópia do agendamento, para não trocarem de agendamento nem fecharem sozinhos quando a
 // lista é redesenhada depois de salvar (ver booking-dialogs.tsx).
 import { useEffect, useState, useTransition } from "react";
-import { CalendarClock, Check, CheckCheck, Loader2, MessageCircle, Pencil, Repeat, Star, Wallet, X } from "lucide-react";
+import { CalendarClock, Check, CheckCheck, Loader2, MessageCircle, Pencil, Play, Repeat, Star, Undo2, Wallet, X } from "lucide-react";
 import { toast } from "sonner";
-import { updateBookingStatus } from "@/app/admin/(painel)/agenda/actions";
+import { setBookingInService, updateBookingStatus } from "@/app/admin/(painel)/agenda/actions";
 import { ActionRow, ActionTile } from "@/components/admin/agenda/action-tile";
 import { whatsappLink } from "@/lib/format";
 import { customerMessage } from "@/lib/messages";
@@ -56,6 +56,10 @@ export type AgendaBooking = {
   pet_name?: string | null;
   /** 4a: leva e traz (só banho e tosa traz o campo) */
   transport?: "nenhum" | "busca" | "entrega" | "busca_entrega";
+  /** 83: início do atendimento (“Em atendimento”); o status continua confirmed */
+  service_started_at?: string | null;
+  /** 83: hora do início (HH:MM) no fuso do espaço, montada no servidor */
+  started_time?: string | null;
 };
 
 /** Dados para o botão "Remarcar" (opcional: sem ele, o botão não aparece) */
@@ -105,10 +109,46 @@ export function BookingActions({
   const active = b.status === "pending" || b.status === "confirmed";
   const editable = active && !readOnly;
   const askReview = b.status === "completed" && reviewRequest;
+  // 83: “Em atendimento” = confirmado com início marcado; Iniciar só de hoje para trás (o banco confere)
+  const inService = b.status === "confirmed" && !!b.service_started_at;
+  const canStart = b.status === "confirmed" && !inService && !readOnly && !!reschedule && b.booking_date <= reschedule.today;
+  const toggleStart = (started: boolean) =>
+    start(async () => {
+      const r = await setBookingInService(b.id, started);
+      if (!r) return; // demonstração: o servidor redirecionou
+      if (r.ok) toast.success(started ? "Atendimento iniciado" : "Início desfeito");
+      else toast.error(r.error);
+    });
+  const startIcon = pending ? <Loader2 className="animate-spin" /> : <Play />;
 
   return (
     <div className="space-y-2">
+      {/* 83: no celular, Iniciar ganha linha própria (6 botões não cabem em 360 px) */}
+      {canStart && (
+        <button
+          type="button"
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-violet-600 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-50 sm:hidden [&_svg]:h-4 [&_svg]:w-4"
+          disabled={pending}
+          onClick={() => toggleStart(true)}
+          data-testid={`btn-iniciar-celular-${b.id}`}
+        >
+          {startIcon} Iniciar atendimento
+        </button>
+      )}
+
       <ActionRow data-testid={`acoes-${b.id}`}>
+        {canStart && (
+          <ActionTile
+            variant="start"
+            className="hidden sm:flex"
+            icon={startIcon}
+            label="Iniciar"
+            disabled={pending}
+            onClick={() => toggleStart(true)}
+            data-testid={`btn-iniciar-${b.id}`}
+          />
+        )}
+
         {b.status === "pending" && !readOnly && (
           <ActionTile
             variant="primary"
@@ -129,7 +169,7 @@ export function BookingActions({
 
         {b.status === "confirmed" && !readOnly && (
           <ActionTile
-            variant="primary"
+            variant={canStart ? "default" : "primary"}
             icon={<CheckCheck />}
             label="Concluir"
             disabled={pending}
@@ -200,6 +240,19 @@ export function BookingActions({
       {/* 4b: leva e traz do pet (banho e tosa; matriz e recepção) */}
       {petMode && editable && reschedule?.canChooseProfessional && (
         <BookingTransportButton bookingId={b.id} current={b.transport} who={attendeeText(b)} />
+      )}
+
+      {/* 83: desfazer um início marcado por engano */}
+      {inService && !readOnly && (
+        <button
+          type="button"
+          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg text-sm text-violet-800 hover:bg-violet-50 disabled:opacity-50"
+          disabled={pending}
+          onClick={() => toggleStart(false)}
+          data-testid={`btn-desfazer-inicio-${b.id}`}
+        >
+          <Undo2 className="h-4 w-4" /> Desfazer início
+        </button>
       )}
 
       {/* linha própria, só quando existir */}

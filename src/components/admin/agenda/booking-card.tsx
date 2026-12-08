@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CalendarOff, Car, Globe, Layers2, Package, PawPrint, Phone, Repeat, StickyNote } from "lucide-react";
 import { TRANSPORT_LABEL, attendeeName, tutorLine } from "@/lib/pets";
 import { StatusBadge } from "@/components/admin/status-badge";
+import { Ajuda } from "@/components/ajuda";
 import { AutoConfirmBadge } from "@/components/admin/auto-confirm-badge";
 import { PaymentPendingBadge, bookingBadgeRemaining } from "@/components/admin/payment-pending-badge";
 import { BookingActions, type RescheduleProps } from "@/components/admin/agenda/booking-actions";
@@ -39,6 +40,8 @@ export function BookingCard({
         "rounded-2xl border bg-card p-4 md:p-5",
         b.status === "cancelled" && "opacity-60",
         b.status === "pending" && "border-amber-300",
+        // 83: em atendimento: card violeta, fácil de achar na lista do dia
+        b.status === "confirmed" && b.service_started_at && "border-2 border-violet-400 bg-violet-50",
         b.overlay && "border-2 border-dashed border-primary/50"
       )}
     >
@@ -68,7 +71,8 @@ export function BookingCard({
               </Link>
             )}
             {tutorLine(b) && <span className="w-full text-xs text-muted-foreground" data-testid={`tutor-${b.id}`}>{tutorLine(b)}</span>}
-            <StatusBadge status={b.status} />
+            <StatusBadge status={b.status} startedTime={b.started_time} />
+            {b.status === "confirmed" && b.started_time && <Ajuda id="em-atendimento" className="-mx-2" />}
             <AutoConfirmBadge status={b.status} reason={b.auto_confirm_reason} testId={`selo-auto-confirmado-${b.id}`} />
             {b.status === "completed" && b.payment_status === "pending" && <PaymentPendingBadge testId={`selo-pagamento-pendente-${b.id}`} remaining={bookingBadgeRemaining(b)} partial={Number(b.amount_paid ?? 0) > 0} />}
             {b.overlay && (

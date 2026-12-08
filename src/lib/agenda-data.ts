@@ -13,7 +13,7 @@ export { blockAppliesOn } from "@/lib/agenda";
 type Options = {
   from: string; // yyyy-mm-dd
   to: string; // yyyy-mm-dd (inclusivo)
-  status: string; // "all" | status
+  status: string; // "all" | status | "in_service" (83)
   prof: string; // "all" | professional_id
   pendingMode?: boolean; // "Pendentes": todos a partir de `from`
   withHours?: boolean; // visão Semana precisa do expediente
@@ -41,13 +41,15 @@ export async function loadAgenda(ctx: AdminContext, wholeTeam: boolean, o: Optio
   const page = (n: number) => {
     let q = supabase
       .from("bookings")
-      .select(`id, booking_date, start_time, end_time, customer_name, customer_phone, customer_phone_country, customer_notes, customer_id, service_name, professional_name, professional_id, service_id, price, status, source, customer_package_id, series_id, auto_confirm_reason, items_count, payment_status, ${withPaid ? "amount_paid, " : ""}overlay${isPet ? ", transport, pet:pets(name)" : ""}`)
+      .select(`id, booking_date, start_time, end_time, customer_name, customer_phone, customer_phone_country, customer_notes, customer_id, service_name, professional_name, professional_id, service_id, price, status, source, customer_package_id, series_id, auto_confirm_reason, items_count, payment_status, ${withPaid ? "amount_paid, " : ""}overlay, service_started_at${isPet ? ", transport, pet:pets(name)" : ""}`)
       .eq("business_id", business.id)
       .order("booking_date")
       .order("start_time")
       .order("id");
     q = o.pendingMode ? q.gte("booking_date", o.from) : q.gte("booking_date", o.from).lte("booking_date", o.to);
-    if (o.status !== "all") q = q.eq("status", o.status);
+    // 83: "Em atendimento" = confirmado com início marcado
+    if (o.status === "in_service") q = q.eq("status", "confirmed").not("service_started_at", "is", null);
+    else if (o.status !== "all") q = q.eq("status", o.status);
     if (o.hideCancelled) q = q.neq("status", "cancelled");
     if (o.prof !== "all") q = q.eq("professional_id", o.prof);
     return q.range(n * PAGE, n * PAGE + PAGE - 1);
@@ -91,6 +93,9 @@ export async function loadAgenda(ctx: AdminContext, wholeTeam: boolean, o: Optio
   for (const i of comboItems ?? []) components.set(i.combo_id, [...(components.get(i.combo_id) ?? []), i.service_id]);
 
   const list = (bookings ?? []) as AgendaItem[];
+  // 83: hora do início no fuso do espaço (o servidor da Vercel roda em UTC)
+  const hhmm = new Intl.DateTimeFormat("pt-BR", { timeZone: business.timezone || "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+  for (const b of list) b.started_time = b.status === "confirmed" && b.service_started_at ? hhmm.format(new Date(b.service_started_at)) : null;
   if (isPet) {
     for (const b of list as (AgendaItem & { pet?: { name: string } | null })[]) {
       b.pet_name = b.pet?.name ?? null;

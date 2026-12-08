@@ -62,6 +62,9 @@ const ACTION_LABEL: Record<string, string> = {
   payment_registered: "Pagamento registrado",
   package_services: "Serviços do pacote alterados",
   service_changed: "Serviço trocado",
+  // 83: em atendimento
+  started: "Atendimento iniciado",
+  start_undone: "Início do atendimento desfeito",
 };
 
 const METHOD_LABEL: Record<string, string> = { pix: "Pix", dinheiro: "Dinheiro", credito: "Crédito", debito: "Débito" };

@@ -19,7 +19,7 @@ import { addDaysISO } from "@/lib/dates";
 import { brl } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
 import { blockAppliesOn, type AgendaBlock, type AgendaHour, type AgendaItem } from "@/lib/agenda";
-import { OVERLAY_STYLE, STATUS_STYLE } from "@/components/admin/agenda/status-colors";
+import { OVERLAY_STYLE, STATUS_STYLE, visualStatus } from "@/components/admin/agenda/status-colors";
 import { cn } from "@/lib/utils";
 
 // ---------------------------------------------------------------------
@@ -451,7 +451,7 @@ export function WeekGrid(props: Props) {
               </DialogHeader>
               <div className="space-y-1 text-sm" data-testid="detalhe-agendamento">
                 <div className="flex flex-wrap items-center gap-2">
-                  <StatusBadge status={selected.status} />
+                  <StatusBadge status={selected.status} startedTime={selected.started_time} />
                   <AutoConfirmBadge status={selected.status} reason={selected.auto_confirm_reason} testId="selo-auto-confirmado-semana" />
                   {selected.status === "completed" && selected.payment_status === "pending" && <PaymentPendingBadge testId="selo-pagamento-pendente-semana" remaining={bookingBadgeRemaining(selected)} partial={Number(selected.amount_paid ?? 0) > 0} />}
                   {selected.series_id && <Badge icon={<Repeat className="h-3 w-3" />}>Recorrente</Badge>}
@@ -525,7 +525,7 @@ function BookingBlock(props: {
       type="button"
       className={cn(
         "absolute z-[2] overflow-hidden rounded-lg border px-1.5 py-1 text-left text-xs shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-        STATUS_STYLE[b.status],
+        STATUS_STYLE[visualStatus(b)],
         b.overlay && OVERLAY_STYLE,
         props.draggable && "cursor-grab touch-none active:cursor-grabbing",
         props.dragging && "opacity-40"
@@ -542,7 +542,7 @@ function BookingBlock(props: {
       onPointerUp={props.onPointerUp}
       onPointerCancel={props.onPointerCancel}
       onClick={props.onClick}
-      aria-label={`${b.start_time.slice(0, 5)} a ${b.end_time.slice(0, 5)}, ${attendeeText(b)}, ${b.service_name}, ${b.professional_name}${b.overlay ? ", encaixe sobreposto" : ""}`}
+      aria-label={`${b.start_time.slice(0, 5)} a ${b.end_time.slice(0, 5)}, ${attendeeText(b)}, ${b.service_name}, ${b.professional_name}${b.overlay ? ", encaixe sobreposto" : ""}${visualStatus(b) === "in_service" ? ", em atendimento" : ""}`}
       data-testid={`bloco-agendamento-${b.id}`}
     >
       <p className="truncate font-semibold">

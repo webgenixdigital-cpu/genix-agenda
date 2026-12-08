@@ -12,6 +12,7 @@ import { petCoatKey, petComboPrice, petServicePrice, type CoatKey, type PetPrice
 import { activeDrivers, pickDriver, type ActiveDriver } from "@/lib/drivers";
 import { overlapToConfirm } from "@/lib/overlap";
 import { customerIdsByPetName, petNamesByCustomer } from "@/lib/pet-search";
+import { ADDRESS_SELECT, EMPTY_ADDRESS, addressColumns, addressFromRow, addressProblem, loadDistricts, type AddressRow, type AddressValue, type District } from "@/lib/address";
 
 // 67: encaixe e recorrência saíram do Básico (o banco devolve PLANO_PROFISSIONAL_ENCAIXE / _RECORRENCIA;
 // PLANO_BASICO / PLANO_GRATIS ficam para o intervalo entre o deploy e a migration)
@@ -54,8 +55,8 @@ export type PetChoice = {
   transport?: Transport;
   /** "15,00" */
   transportFee?: string;
-  transportAddress?: string;
-  transportAddressRef?: string;
+  /** 85: endereço do tutor em partes (o banco monta o texto do motorista) */
+  transportAddress?: AddressValue;
   /** só quando há mais de um motorista ativo; sem ele, o sistema escolhe */
   transportDriverId?: string | null;
 };
@@ -78,8 +79,8 @@ async function checkPetChoice(supabase: Supa, business: Biz, pet: PetChoice, pac
   if (!TRANSPORTS.includes(transport)) return "Escolha o leva e traz.";
   if (transport !== "nenhum") {
     if (role !== "owner" && role !== "reception") return "Só a matriz e a recepção marcam leva e traz.";
-    if ((pet.transportAddress ?? "").trim().length < 5) return "Informe o endereço do tutor para o leva e traz.";
-    if ((pet.transportAddress ?? "").length > 200 || (pet.transportAddressRef ?? "").length > 120) return "Endereço muito longo.";
+    const problem = addressProblem(pet.transportAddress ?? EMPTY_ADDRESS, true);
+    if (problem) return problem;
     const fee = feeNumber(pet.transportFee || "0");
     if (Number.isNaN(fee) || fee > 9999) return "Taxa do leva e traz inválida.";
   }
@@ -124,10 +125,8 @@ async function attachTransport(supabase: Supa, business: Biz, bookingIds: string
   const { data: first } = await supabase
     .from("bookings").select("customer_id").eq("id", bookingIds[0]).eq("business_id", business.id).maybeSingle();
   if (first?.customer_id) {
-    await supabase.from("customers").update({
-      address: pet.transportAddress!.trim(),
-      address_ref: pet.transportAddressRef?.trim() || null,
-    }).eq("id", first.customer_id).eq("business_id", business.id);
+    await supabase.from("customers").update(addressColumns(pet.transportAddress ?? EMPTY_ADDRESS))
+      .eq("id", first.customer_id).eq("business_id", business.id);
   }
 
   const { error: upErr } = await supabase
@@ -746,11 +745,18 @@ export async function listActiveDrivers(): Promise<ActiveDriver[]> {
   return activeDrivers(createClient(), business.id);
 }
 
+/** 85: bairros do leva e traz (valor da ida, volta, ida e volta) para o Novo agendamento */
+export async function listDistricts(): Promise<District[]> {
+  const { business, role } = await getAdminContext();
+  if (!isPetBusiness(business) || (role !== "owner" && role !== "reception")) return [];
+  return loadDistricts(createClient(), business.id);
+}
+
 /** Cliente exato pelo país + número (RLS: o profissional só acha quem já atendeu) */
 export async function lookupCustomer(
   phone: string,
   phoneCountry?: string
-): Promise<{ name: string; packages: CustomerPackage[]; pets: LookupPet[]; address: string | null; addressRef: string | null } | null> {
+): Promise<{ name: string; packages: CustomerPackage[]; pets: LookupPet[]; address: AddressValue } | null> {
   const { business } = await getAdminContext();
   const parsedPhone = parseCustomerPhone(phone, phoneCountry);
   if (!parsedPhone) return null;
@@ -782,12 +788,10 @@ export async function lookupCustomer(
   }
   // 64: pets ativos do tutor e o pet de cada pacote (nicho "Banho e tosa")
   let pets: LookupPet[] = [];
-  let address: string | null = null;
-  let addressRef: string | null = null;
+  let address: AddressValue = { ...EMPTY_ADDRESS };
   if (isPetBusiness(business)) {
-    const { data: addr } = await supabase.from("customers").select("address, address_ref").eq("id", customer.id).maybeSingle();
-    address = (addr?.address as string | null) ?? null;
-    addressRef = (addr?.address_ref as string | null) ?? null;
+    const { data: addr } = await supabase.from("customers").select(ADDRESS_SELECT).eq("id", customer.id).maybeSingle();
+    address = addressFromRow(addr as AddressRow | null);
     const ids = Array.from(packages.keys());
     const [{ data: petRows }, { data: pkgPets }] = await Promise.all([
       supabase.from("pets").select("id, name, size").eq("customer_id", customer.id).eq("active", true).order("created_at"),
@@ -801,7 +805,7 @@ export async function lookupCustomer(
       if (p) p.petId = r.pet_id;
     }
   }
-  return { name: customer.name as string, packages: Array.from(packages.values()), pets, address, addressRef };
+  return { name: customer.name as string, packages: Array.from(packages.values()), pets, address };
 }
 
 export type ManualSlot = { time: string; professionalIds: string[] };

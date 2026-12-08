@@ -4,6 +4,8 @@ import { Ajuda } from "@/components/ajuda";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { ReadOnlyLink, usePlanFlags } from "@/components/admin/plan-flags";
 import { useNicheFlags } from "@/components/admin/niche-flags";
+import { AddressFields } from "@/components/admin/clientes/address-fields";
+import { EMPTY_ADDRESS, addressProblem, districtFee, feeInput, type AddressValue, type District } from "@/lib/address";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { CalendarDays, Car, Check, Layers2, Loader2, Lock, Package, PawPrint, Plus, Repeat, UserRound, X } from "lucide-react";
@@ -14,6 +16,7 @@ import {
   createOverlayBooking,
   createSeries,
   listActiveDrivers,
+  listDistricts,
   listManualSlots,
   lookupCustomer,
   petPricesFor,
@@ -77,9 +80,9 @@ const AUTO_DRIVER = "__auto__";
 
 const TRANSPORT_OPTIONS: { value: Transport; label: string }[] = [
   { value: "nenhum", label: "Não" },
-  { value: "busca", label: "Só busca" },
-  { value: "entrega", label: "Só entrega" },
-  { value: "busca_entrega", label: "Busca e entrega" },
+  { value: "busca", label: "Só ida (busca)" },
+  { value: "entrega", label: "Só volta (entrega)" },
+  { value: "busca_entrega", label: "Ida e volta" },
 ];
 
 const shortDate = (iso: string) => format(parseISO(iso), "EEE, dd/MM/yyyy", { locale: ptBR });
@@ -139,8 +142,7 @@ export function NewBookingDialog({
       if (r) {
         setName(r.name);
         setLookup({ found: true, packages: r.packages, pets: r.pets });
-        setAddress(r.address ?? "");
-        setAddressRef(r.addressRef ?? "");
+        setAddress(r.address);
         // 1 pet só: já vem escolhido
         if (r.pets.length === 1) {
           setPetId(r.pets[0].id);
@@ -163,8 +165,25 @@ export function NewBookingDialog({
   // 4a: leva e traz (matriz e recepção); a taxa é cobrada à parte
   const [transport, setTransport] = useState<Transport>("nenhum");
   const [fee, setFee] = useState("");
-  const [address, setAddress] = useState("");
-  const [addressRef, setAddressRef] = useState("");
+  // 85: endereço em partes + bairros (a taxa vem do bairro e continua editável)
+  const [address, setAddress] = useState<AddressValue>(EMPTY_ADDRESS);
+  const [districts, setDistricts] = useState<District[]>([]);
+  const autoFee = (t: Transport, a: AddressValue) => {
+    const f = districtFee(districts.find((d) => d.id === a.districtId), t);
+    return f == null ? null : f > 0 ? feeInput(f) : "";
+  };
+  const pickTransport = (t: Transport) => {
+    setTransport(t);
+    const f = autoFee(t, address);
+    if (f != null) setFee(f);
+  };
+  const changeAddress = (a: AddressValue) => {
+    if (a.districtId !== address.districtId) {
+      const f = autoFee(transport, a);
+      if (f != null) setFee(f);
+    }
+    setAddress(a);
+  };
   const canTransport = petMode && !!canSellPackages;
   // motorista: com 1 ativo o sistema escolhe sozinho; com 2+ aparece a escolha ("" = automático, livre no horário)
   const [drivers, setDrivers] = useState<{ id: string; name: string }[] | null>(null);
@@ -177,12 +196,26 @@ export function NewBookingDialog({
       alive = false;
     };
   }, [open, canTransport, transport, drivers]);
+  // 85: bairros carregam uma vez por abertura (antes de escolher o leva e traz, para a taxa já vir certa)
+  const [districtsLoaded, setDistrictsLoaded] = useState(false);
+  useEffect(() => {
+    if (!open || !canTransport || districtsLoaded) return;
+    let alive = true;
+    listDistricts().then((d) => {
+      if (!alive) return;
+      setDistricts(d ?? []);
+      setDistrictsLoaded(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [open, canTransport, districtsLoaded]);
   const petChoice = petMode
     ? {
         petId,
         newPetName: petId ? "" : newPetName,
         ...(canTransport && transport !== "nenhum"
-          ? { transport, transportFee: fee, transportAddress: address, transportAddressRef: addressRef, transportDriverId: driverId || null }
+          ? { transport, transportFee: fee, transportAddress: address, transportDriverId: driverId || null }
           : {}),
       }
     : {};
@@ -434,8 +467,7 @@ export function NewBookingDialog({
     setDrivers(null);
     setDriverId("");
     setFee("");
-    setAddress("");
-    setAddressRef("");
+    setAddress(EMPTY_ADDRESS);
     setPackageId(null);
     setPackageChoosing(null);
     setServiceId("");
@@ -476,8 +508,8 @@ export function NewBookingDialog({
     if (!petMode) return true;
     const msg = !petId && !newPetName.trim()
       ? "Escolha o pet que vai ser atendido."
-      : canTransport && transport !== "nenhum" && address.trim().length < 5
-        ? "Informe o endereço do tutor para o leva e traz."
+      : canTransport && transport !== "nenhum"
+        ? addressProblem(address, true)
         : null;
     if (msg) setError(msg);
     return !msg;
@@ -743,7 +775,7 @@ export function NewBookingDialog({
                       key={o.value}
                       type="button"
                       aria-pressed={transport === o.value}
-                      onClick={() => setTransport(o.value)}
+                      onClick={() => pickTransport(o.value)}
                       className={cn(
                         "min-h-11 rounded-full border px-4 text-sm font-medium",
                         transport === o.value ? "border-primary bg-primary text-primary-foreground" : "bg-white",
@@ -756,17 +788,9 @@ export function NewBookingDialog({
                 </div>
                 {transport !== "nenhum" && (
                   <div className="space-y-3 rounded-xl border bg-secondary/30 p-3">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="nb-endereco">Endereço do tutor</Label>
-                      <Input id="nb-endereco" className="h-11" maxLength={200} value={address}
-                        placeholder="Rua, número, bairro" onChange={(e) => setAddress(e.target.value)} data-testid="input-endereco-tutor" />
-                    </div>
+                    <p className="text-sm font-medium">Endereço do tutor</p>
+                    <AddressFields value={address} onChange={changeAddress} districts={districts} testPrefix="input-endereco-tutor" />
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <div className="space-y-1.5">
-                        <Label htmlFor="nb-referencia">Referência (opcional)</Label>
-                        <Input id="nb-referencia" className="h-11" maxLength={120} value={addressRef}
-                          placeholder="ex.: portão azul" onChange={(e) => setAddressRef(e.target.value)} data-testid="input-referencia-tutor" />
-                      </div>
                       <div className="space-y-1.5">
                         <Label htmlFor="nb-taxa">Taxa (R$)</Label>
                         <Input id="nb-taxa" className="h-11" inputMode="decimal" placeholder="0,00" value={fee}

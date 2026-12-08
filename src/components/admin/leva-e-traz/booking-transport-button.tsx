@@ -12,23 +12,41 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { AddressFields } from "@/components/admin/clientes/address-fields";
+import { EMPTY_ADDRESS, addressProblem, districtFee, feeInput, type AddressValue, type District } from "@/lib/address";
 
 type Transport = "nenhum" | "busca" | "entrega" | "busca_entrega";
 const AUTO = "__auto__";
 
 const OPTIONS: { value: Transport; label: string }[] = [
   { value: "nenhum", label: "Não" },
-  { value: "busca", label: "Só busca" },
-  { value: "entrega", label: "Só entrega" },
-  { value: "busca_entrega", label: "Busca e entrega" },
+  { value: "busca", label: "Só ida (busca)" },
+  { value: "entrega", label: "Só volta (entrega)" },
+  { value: "busca_entrega", label: "Ida e volta" },
 ];
 
 export function BookingTransportButton({ bookingId, current, who }: { bookingId: string; current?: Transport; who: string }) {
   const [open, setOpen] = useState(false);
   const [loading, startLoad] = useTransition();
   const [pending, start] = useTransition();
-  const [v, setV] = useState({ transport: "nenhum" as Transport, fee: "", address: "", addressRef: "", driverId: "" });
+  const [v, setV] = useState({ transport: "nenhum" as Transport, fee: "", driverId: "" });
+  const [addr, setAddr] = useState<AddressValue>(EMPTY_ADDRESS);
+  const [districts, setDistricts] = useState<District[]>([]);
   const [drivers, setDrivers] = useState<{ id: string; name: string }[]>([]);
+
+  // 85: a taxa vem do bairro (ida, volta, ida e volta); continua editável
+  const autoFee = (transport: Transport, a: AddressValue, list = districts) => {
+    const fee = districtFee(list.find((d) => d.id === a.districtId), transport);
+    return fee == null ? null : fee > 0 ? feeInput(fee) : "";
+  };
+  const pickTransport = (transport: Transport) => setV((cur) => ({ ...cur, transport, fee: autoFee(transport, addr) ?? cur.fee }));
+  const changeAddr = (a: AddressValue) => {
+    setAddr(a);
+    if (a.districtId !== addr.districtId) {
+      const fee = autoFee(v.transport, a);
+      if (fee != null) setV((cur) => ({ ...cur, fee }));
+    }
+  };
 
   function openDialog() {
     startLoad(async () => {
@@ -37,19 +55,23 @@ export function BookingTransportButton({ bookingId, current, who }: { bookingId:
       if (!r.ok) return void toast.error(r.error);
       setV({
         transport: r.info.transport,
-        fee: r.info.fee > 0 ? r.info.fee.toFixed(2).replace(".", ",") : "",
-        address: r.info.address ?? "",
-        addressRef: r.info.addressRef ?? "",
+        fee: r.info.fee > 0 ? feeInput(r.info.fee) : "",
         driverId: r.info.driverId ?? "",
       });
+      setAddr(r.info.address);
+      setDistricts(r.info.districts);
       setDrivers(r.info.drivers);
       setOpen(true);
     });
   }
 
   function save() {
+    if (v.transport !== "nenhum") {
+      const problem = addressProblem(addr, true);
+      if (problem) return void toast.error(problem);
+    }
     start(async () => {
-      const r = await setBookingTransport(bookingId, { ...v, driverId: v.driverId || null });
+      const r = await setBookingTransport(bookingId, { ...v, address: addr, driverId: v.driverId || null });
       if (!r) return;
       if (r.ok) {
         toast.success(v.transport === "nenhum" ? "Leva e traz retirado" : "Leva e traz salvo");
@@ -86,7 +108,7 @@ export function BookingTransportButton({ bookingId, current, who }: { bookingId:
                   key={o.value}
                   type="button"
                   aria-pressed={v.transport === o.value}
-                  onClick={() => setV({ ...v, transport: o.value })}
+                  onClick={() => pickTransport(o.value)}
                   className={cn(
                     "min-h-11 rounded-full border px-4 text-sm font-medium",
                     v.transport === o.value ? "border-primary bg-primary text-primary-foreground" : "bg-white",
@@ -99,17 +121,9 @@ export function BookingTransportButton({ bookingId, current, who }: { bookingId:
             </div>
             {v.transport !== "nenhum" && (
               <>
-                <div className="space-y-1.5">
-                  <Label htmlFor="lt-endereco">Endereço do tutor</Label>
-                  <Input id="lt-endereco" className="h-11" maxLength={200} placeholder="Rua, número, bairro" value={v.address}
-                    onChange={(e) => setV({ ...v, address: e.target.value })} data-testid="input-editar-endereco" />
-                </div>
+                <p className="text-sm font-medium">Endereço do tutor</p>
+                <AddressFields value={addr} onChange={changeAddr} districts={districts} testPrefix="input-editar-endereco" />
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="lt-ref">Referência (opcional)</Label>
-                    <Input id="lt-ref" className="h-11" maxLength={120} placeholder="ex.: portão azul" value={v.addressRef}
-                      onChange={(e) => setV({ ...v, addressRef: e.target.value })} data-testid="input-editar-referencia" />
-                  </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="lt-taxa">Taxa (R$)</Label>
                     <Input id="lt-taxa" className="h-11" inputMode="decimal" placeholder="0,00" value={v.fee}

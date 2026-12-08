@@ -9,6 +9,8 @@ import { longDate } from "@/lib/format";
 import { PET_NICHE_ID, type RouteStatus } from "@/lib/pets";
 import { RoutesBoard, type RouteGroup, type DriverRow } from "@/components/admin/leva-e-traz/routes-board";
 import { DriversCard } from "@/components/admin/leva-e-traz/drivers-card";
+import { DistrictsCard } from "@/components/admin/leva-e-traz/districts-card";
+import { loadDistricts } from "@/lib/address";
 
 export const dynamic = "force-dynamic";
 
@@ -164,6 +166,8 @@ export default async function LevaETrazPage({ searchParams }: Props) {
         </section>
       )}
 
+      {/* 85: bairros com o valor do leva e traz (só a matriz) */}
+      {role === "owner" && <DistrictsCard districts={await loadDistricts(supabase, business.id)} />}
       {role === "owner" && <DriversCard drivers={(drivers ?? []) as DriverRow[]} links={links} businessName={business.name} />}
     </main>
   );

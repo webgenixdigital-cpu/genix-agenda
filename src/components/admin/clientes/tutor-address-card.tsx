@@ -11,23 +11,29 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AddressFields } from "@/components/admin/clientes/address-fields";
+import { addressFromRow, addressProblem, type AddressRow, type AddressValue, type District } from "@/lib/address";
 
-type Address = { address: string | null; address_ref: string | null; alt_contact: string | null };
+type Address = AddressRow & { alt_contact: string | null };
 
-export function TutorAddressCard({ customerId, initial }: { customerId: string; initial: Address }) {
+export function TutorAddressCard({ customerId, initial, districts }: { customerId: string; initial: Address; districts: District[] }) {
   const { readOnly } = usePlanFlags();
   const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
-  const [v, setV] = useState({ address: "", addressRef: "", altContact: "" });
+  const [addr, setAddr] = useState<AddressValue>(addressFromRow(initial));
+  const [altContact, setAltContact] = useState("");
 
   function openDialog() {
-    setV({ address: initial.address ?? "", addressRef: initial.address_ref ?? "", altContact: initial.alt_contact ?? "" });
+    setAddr(addressFromRow(initial));
+    setAltContact(initial.alt_contact ?? "");
     setOpen(true);
   }
 
   function save() {
+    const problem = addressProblem(addr, false);
+    if (problem) return void toast.error(problem);
     start(async () => {
-      const r = await updateTutorAddress(customerId, v);
+      const r = await updateTutorAddress(customerId, { address: addr, altContact });
       if (!r) return; // demonstração
       if (r.ok) {
         toast.success("Endereço salvo");
@@ -59,6 +65,11 @@ export function TutorAddressCard({ customerId, initial }: { customerId: string; 
         <div className="space-y-1 text-sm">
           <p>{initial.address}</p>
           {initial.address_ref && <p className="text-muted-foreground">Referência: {initial.address_ref}</p>}
+          {!initial.address_street && (
+            <p className="text-xs text-muted-foreground" data-testid="aviso-endereco-antigo">
+              Endereço antigo: toque em “Editar” e preencha rua e bairro para usar o valor do bairro no leva e traz.
+            </p>
+          )}
           {initial.alt_contact && <p className="text-muted-foreground">Também entrega/busca: {initial.alt_contact}</p>}
           {maps && (
             <a href={maps} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-medium text-primary underline"
@@ -78,20 +89,11 @@ export function TutorAddressCard({ customerId, initial }: { customerId: string; 
             <DialogDescription>Usado pelo motorista no leva e traz.</DialogDescription>
           </DialogHeader>
           <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
-            <div className="space-y-1.5">
-              <Label htmlFor="end-endereco">Endereço</Label>
-              <Input id="end-endereco" className="h-11" maxLength={200} placeholder="Rua, número, bairro" value={v.address}
-                onChange={(e) => setV({ ...v, address: e.target.value })} data-testid="input-endereco" />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="end-referencia">Referência (opcional)</Label>
-              <Input id="end-referencia" className="h-11" maxLength={120} placeholder="ex.: portão azul" value={v.addressRef}
-                onChange={(e) => setV({ ...v, addressRef: e.target.value })} data-testid="input-referencia" />
-            </div>
+            <AddressFields value={addr} onChange={setAddr} districts={districts} testPrefix="input-endereco" />
             <div className="space-y-1.5">
               <Label htmlFor="end-contato">Outra pessoa que entrega ou busca (opcional)</Label>
-              <Input id="end-contato" className="h-11" maxLength={120} placeholder="ex.: Maria (vizinha)" value={v.altContact}
-                onChange={(e) => setV({ ...v, altContact: e.target.value })} data-testid="input-contato-alternativo" />
+              <Input id="end-contato" className="h-11" maxLength={120} placeholder="ex.: Maria (vizinha)" value={altContact}
+                onChange={(e) => setAltContact(e.target.value)} data-testid="input-contato-alternativo" />
             </div>
             <Button type="submit" className="h-12 w-full text-base" disabled={pending} data-testid="btn-salvar-endereco">
               {pending ? <Loader2 className="h-5 w-5 animate-spin" /> : "Salvar endereço"}

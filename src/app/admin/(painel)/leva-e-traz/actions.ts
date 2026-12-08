@@ -2,6 +2,7 @@
 
 // 4b — Leva e traz (banho e tosa). O RLS da 63 é a fonte da verdade:
 // rotas = matriz e recepção; motoristas = só a matriz.
+import { ADDRESS_SELECT, addressColumns, addressFromRow, addressProblem, loadDistricts, type AddressRow, type AddressValue, type District } from "@/lib/address";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getEditorContext } from "@/lib/admin";
@@ -82,6 +83,34 @@ export async function saveDriver(id: string | null, input: { name: string; phone
 }
 
 // ---------------------------------------------------------------------
+// PARTE 2b — Bairros com o valor da ida, volta e ida e volta (85; só a matriz)
+// ---------------------------------------------------------------------
+export type DistrictInput = { name: string; feeIda: string; feeVolta: string; feeIdaVolta: string; active: boolean };
+
+const money = (raw: string) => {
+  const n = Number((raw || "0").replace(/\./g, "").replace(",", "."));
+  return Number.isFinite(n) && n >= 0 && n <= 9999 ? Math.round(n * 100) / 100 : NaN;
+};
+
+export async function saveDistrict(id: string | null, input: DistrictInput): Promise<Result> {
+  const c = await ctx(["owner"]);
+  if ("error" in c) return { ok: false, error: c.error! };
+  const name = input.name.trim().replace(/\s+/g, " ");
+  if (name.length < 2 || name.length > 60) return { ok: false, error: "Informe o nome do bairro." };
+  const fees = [money(input.feeIda), money(input.feeVolta), money(input.feeIdaVolta)];
+  if (fees.some((f) => Number.isNaN(f))) return { ok: false, error: "Valor inválido. Use até R$ 9.999,00." };
+  const row = { name, fee_ida: fees[0], fee_volta: fees[1], fee_ida_volta: fees[2], active: input.active };
+  const { error } = id
+    ? await c.supabase.from("transport_districts").update(row).eq("id", id).eq("business_id", c.business.id)
+    : await c.supabase.from("transport_districts").insert({ ...row, business_id: c.business.id });
+  if (error) {
+    return { ok: false, error: error.code === "23505" ? "Já existe um bairro com esse nome." : "Não foi possível salvar o bairro." };
+  }
+  revalidatePath(PATH);
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------
 // PARTE 3 — Leva e traz de um agendamento que já existe (card da agenda)
 // ---------------------------------------------------------------------
 type Transport = "nenhum" | "busca" | "entrega" | "busca_entrega";
@@ -93,8 +122,9 @@ const STARTED: RouteStatus[] = ["a_caminho", "coletado", "na_loja", "saiu_entreg
 export type BookingTransportInfo = {
   transport: Transport;
   fee: number;
-  address: string | null;
-  addressRef: string | null;
+  /** 85: endereço do tutor em partes + bairros (valor da ida, volta, ida e volta) */
+  address: AddressValue;
+  districts: District[];
   /** motorista atual das paradas (null = sem) */
   driverId: string | null;
   /** ativos; a escolha só aparece com 2 ou mais */
@@ -105,21 +135,22 @@ export async function getBookingTransport(bookingId: string): Promise<{ ok: true
   const c = await ctx(["owner", "reception"]);
   if ("error" in c) return { ok: false, error: c.error! };
   const { data: b } = await c.supabase
-    .from("bookings").select("transport, transport_fee, customer:customers(address, address_ref)")
+    .from("bookings").select(`transport, transport_fee, customer:customers(${ADDRESS_SELECT})`)
     .eq("id", bookingId).eq("business_id", c.business.id).maybeSingle();
   if (!b) return { ok: false, error: "Agendamento não encontrado." };
-  const cust = b.customer as unknown as { address: string | null; address_ref: string | null } | null;
-  const [{ data: r }, drivers] = await Promise.all([
+  const cust = b.customer as unknown as AddressRow | null;
+  const [{ data: r }, drivers, districts] = await Promise.all([
     c.supabase.from("transport_routes").select("driver_id").eq("booking_id", bookingId).eq("business_id", c.business.id).limit(1),
     activeDrivers(c.supabase, c.business.id),
+    loadDistricts(c.supabase, c.business.id),
   ]);
   return {
     ok: true,
     info: {
       transport: b.transport as Transport,
       fee: Number(b.transport_fee ?? 0),
-      address: cust?.address ?? null,
-      addressRef: cust?.address_ref ?? null,
+      address: addressFromRow(cust),
+      districts,
       driverId: (r?.[0]?.driver_id as string | null) ?? null,
       drivers,
     },
@@ -128,7 +159,7 @@ export async function getBookingTransport(bookingId: string): Promise<{ ok: true
 
 export async function setBookingTransport(
   bookingId: string,
-  input: { transport: Transport; fee: string; address: string; addressRef: string; driverId?: string | null }
+  input: { transport: Transport; fee: string; address: AddressValue; driverId?: string | null }
 ): Promise<Result> {
   const c = await ctx(["owner", "reception"]);
   if ("error" in c) return { ok: false, error: c.error! };
@@ -136,8 +167,8 @@ export async function setBookingTransport(
   const fee = Number((input.fee || "0").replace(/\./g, "").replace(",", "."));
   if (!Number.isFinite(fee) || fee < 0 || fee > 9999) return { ok: false, error: "Taxa do leva e traz inválida." };
   if (input.transport !== "nenhum") {
-    if (input.address.trim().length < 5) return { ok: false, error: "Informe o endereço do tutor para o leva e traz." };
-    if (input.address.length > 200 || input.addressRef.length > 120) return { ok: false, error: "Endereço muito longo." };
+    const problem = addressProblem(input.address, true);
+    if (problem) return { ok: false, error: problem };
   }
 
   const { data: b } = await c.supabase
@@ -156,10 +187,9 @@ export async function setBookingTransport(
   const toAdd = want.filter((k) => !(routes ?? []).some((r) => r.kind === k));
 
   if (input.transport !== "nenhum" && b.customer_id) {
-    await c.supabase.from("customers").update({
-      address: input.address.trim(),
-      address_ref: input.addressRef.trim() || null,
-    }).eq("id", b.customer_id).eq("business_id", c.business.id);
+    const { error: addrErr } = await c.supabase.from("customers").update(addressColumns(input.address))
+      .eq("id", b.customer_id).eq("business_id", c.business.id);
+    if (addrErr) return { ok: false, error: "Não foi possível salvar o endereço do tutor." };
   }
 
   const { error: upErr } = await c.supabase

@@ -55,6 +55,20 @@ const AJUDA_TEXTOS = {
       "Serviços com “tosa” no nome já vieram marcados. Confira se o tipo está certo.",
     ],
   },
+  "bairros-leva-traz": {
+    titulo: "Bairros do leva e traz",
+    serve:
+      "Guarda o valor do leva e traz de cada bairro: só a ida (buscar o pet), só a volta (levar de volta) e ida e volta. Assim a taxa entra sozinha no agendamento.",
+    passos: [
+      "Toque em “Novo bairro”, digite o nome e os três valores.",
+      "Na ficha do tutor, em Endereço, escolha o bairro dele.",
+      "Ao marcar o leva e traz, a taxa vem do bairro e do tipo (ida, volta ou ida e volta). Você ainda pode mudar o valor ali.",
+    ],
+    atencao: [
+      "Bairro inativo some da lista para novos cadastros, mas continua nos tutores que já estão nele.",
+      "Mudar o valor do bairro não muda os agendamentos que já existem.",
+    ],
+  },
   "em-atendimento": {
     titulo: "Em atendimento",
     serve:

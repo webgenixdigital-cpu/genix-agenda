@@ -16,6 +16,7 @@ import { PackagesCard, type CustomerPackage } from "@/components/admin/clientes/
 import { AutoReminderToggle } from "@/components/admin/clientes/auto-reminder-toggle";
 import { PetsCard } from "@/components/admin/clientes/pets-card";
 import { TutorAddressCard } from "@/components/admin/clientes/tutor-address-card";
+import { ADDRESS_SELECT, loadDistricts, type AddressRow, type District } from "@/lib/address";
 import { PET_COLUMNS, PET_NICHE_ID, type Pet } from "@/lib/pets";
 import { EditBookingButton } from "@/components/admin/agenda/edit-booking-dialog";
 import { ReopenBookingButton } from "@/components/admin/agenda/reopen-booking-button";
@@ -198,12 +199,14 @@ export default async function ClientePage({ params }: Props) {
   ]);
   // 63: pets do tutor (só no nicho "Banho e tosa")
   const isPet = business.subcategory === PET_NICHE_ID;
-  const [{ data: pets }, { data: tutorAddress }] = isPet
+  const [{ data: pets }, { data: tutorAddress }, districts] = isPet
     ? await Promise.all([
         supabase.from("pets").select(PET_COLUMNS).eq("customer_id", c.id).order("created_at"),
-        supabase.from("customers").select("address, address_ref, alt_contact").eq("id", c.id).maybeSingle(),
+        // 85: endereço em partes + bairros do leva e traz
+        supabase.from("customers").select(`${ADDRESS_SELECT}, alt_contact`).eq("id", c.id).maybeSingle(),
+        loadDistricts(supabase, business.id),
       ])
-    : [{ data: [] }, { data: null }];
+    : [{ data: [] }, { data: null }, [] as District[]];
   const { data: events } = list.length
     ? await supabase
         .from("booking_events")
@@ -470,7 +473,8 @@ export default async function ClientePage({ params }: Props) {
       {isPet && (
         <TutorAddressCard
           customerId={c.id}
-          initial={(tutorAddress as { address: string | null; address_ref: string | null; alt_contact: string | null } | null) ?? { address: null, address_ref: null, alt_contact: null }}
+          initial={(tutorAddress as (AddressRow & { alt_contact: string | null }) | null) ?? { address: null, address_ref: null, alt_contact: null }}
+          districts={districts}
         />
       )}
 

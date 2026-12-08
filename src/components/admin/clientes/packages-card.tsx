@@ -4,7 +4,7 @@ import { Ajuda } from "@/components/ajuda";
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { useNicheFlags } from "@/components/admin/niche-flags";
-import { AlertTriangle, CalendarDays, Check, Layers2, Loader2, Lock, Package, PawPrint, Pencil, Plus, RefreshCw, Trash2, Wallet } from "lucide-react";
+import { AlertTriangle, CalendarDays, Car, Check, Layers2, Loader2, Lock, Package, PawPrint, Pencil, Plus, RefreshCw, Trash2, Wallet } from "lucide-react";
 import { OverlapConfirmDialog, type OverlapDate } from "@/components/admin/agenda/overlap-confirm-dialog";
 import { toast } from "sonner";
 import {
@@ -32,6 +32,15 @@ import { PaymentPendingBadge } from "@/components/admin/payment-pending-badge";
 import { PanelCard } from "@/components/ui/panel-card";
 import { RegisterPaymentDialog, type PaymentTarget } from "@/components/admin/register-payment-dialog";
 import { EditPackageDialog } from "@/components/admin/clientes/edit-package-dialog";
+import {
+  NO_PACKAGE_TRANSPORT,
+  PackageTransportFields,
+  packageTransportProblem,
+  type PackageTransportValue,
+} from "@/components/admin/clientes/package-transport-fields";
+import { PackageTransportDialog } from "@/components/admin/clientes/package-transport-dialog";
+import { EMPTY_ADDRESS, addressProblem, type AddressValue, type District, type TransportKind } from "@/lib/address";
+import { TRANSPORT_LABEL } from "@/lib/pets";
 
 export type CustomerPackage = {
   id: string;
@@ -73,6 +82,10 @@ export type CustomerPackage = {
   usages: { id: string; item_id: string; service_name: string; used_on: string; note: string | null }[];
   /** 73: pet atual do pacote e a última edição (data e quem) */
   petId?: string | null;
+  /** 86: leva e traz fixo (banho e tosa): tipo, taxa por sessão e parte do preço */
+  transport?: TransportKind;
+  transport_fee?: number | null;
+  transport_total?: number | null;
   lastEdit?: { at: string; by: string | null } | null;
 };
 
@@ -91,6 +104,9 @@ function cycleEndedIncomplete(p: CustomerPackage) {
   const scheduled = p.sessions.some((s) => s.status === "pending" || s.status === "confirmed");
   return p.fixed && !scheduled && p.remaining > 0 && p.sessions.length > 0;
 }
+
+/** 86: endereço do tutor e bairros (leva e traz fixo no pacote) */
+export type TransportCtx = { address: AddressValue; districts: District[] };
 
 /** 65: pets do tutor para a venda (banho e tosa) */
 export type SalePet = { id: string; name: string };
@@ -123,6 +139,7 @@ export function PackagesCard({
   today,
   pets,
   renewEnabled = false,
+  transportCtx,
 }: {
   customerId: string;
   packages: CustomerPackage[];
@@ -136,8 +153,13 @@ export function PackagesCard({
   pets?: SalePet[];
   /** 72: chave "Pacotes com renovação automática" ligada */
   renewEnabled?: boolean;
+  /** 86: banho e tosa — endereço do tutor e bairros (leva e traz fixo no pacote) */
+  transportCtx?: TransportCtx;
 }) {
   const [sellOpen, setSellOpen] = useState(false);
+  // 86: leva e traz fixo (diálogo fora da lista, com cópia do pacote)
+  const [toTransport, setToTransport] = useState<CustomerPackage | null>(null);
+  const [transportOpen, setTransportOpen] = useState(false);
   const [toStop, setToStop] = useState<CustomerPackage | null>(null);
   // 73: editar pacote vendido (diálogo fora da lista, com cópia do pacote)
   const [toEdit, setToEdit] = useState<CustomerPackage | null>(null);
@@ -259,6 +281,16 @@ export function PackagesCard({
                         {" · "}
                         {p.expires_at ? `vale até ${br(p.expires_at)}` : "sem validade"}
                       </p>
+                      {p.transport && p.transport !== "nenhum" && (
+                        <p
+                          className="mt-1 inline-flex flex-wrap items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-900"
+                          data-testid={`leva-traz-pacote-${p.id}`}
+                        >
+                          <Car className="h-3 w-3" aria-hidden /> Leva e traz fixo: {TRANSPORT_LABEL[p.transport]}
+                          {Number(p.transport_fee ?? 0) > 0 ? ` · ${brl(Number(p.transport_fee))}/sessão` : ""}
+                          {Number(p.transport_total ?? 0) > 0 ? ` · ${brl(Number(p.transport_total))} no preço` : ""}
+                        </p>
+                      )}
                       {p.lastEdit && (
                         <p className="text-xs text-muted-foreground" data-testid={`editado-pacote-${p.id}`}>
                           Editado em {br(p.lastEdit.at.slice(0, 10))}
@@ -404,6 +436,20 @@ export function PackagesCard({
 
                 {canSell && p.effective_status !== "cancelled" && (
                   <div className="mt-3 flex flex-wrap justify-end gap-2 border-t pt-3">
+                    {!locked && transportCtx && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-11"
+                        onClick={() => {
+                          setToTransport(p);
+                          setTransportOpen(true);
+                        }}
+                        data-testid={`btn-leva-traz-pacote-${p.id}`}
+                      >
+                        <Car className="mr-1.5 h-4 w-4" /> Leva e traz fixo
+                      </Button>
+                    )}
                     {!locked && (
                       <Button
                         variant="outline"
@@ -459,7 +505,18 @@ export function PackagesCard({
         professionals={professionals}
         pets={pets}
         renewEnabled={renewEnabled}
+        transportCtx={transportCtx}
       />
+
+      {transportCtx && (
+        <PackageTransportDialog
+          pkg={toTransport}
+          open={transportOpen}
+          onOpenChange={setTransportOpen}
+          customerId={customerId}
+          ctx={transportCtx}
+        />
+      )}
 
       <EditPackageDialog
         pkg={toEdit}
@@ -572,6 +629,7 @@ export function SellPackageDialog({
   pets,
   defaultPetId,
   renewEnabled = false,
+  transportCtx,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -586,8 +644,15 @@ export function SellPackageDialog({
   defaultPetId?: string | null;
   /** 72: chave "Pacotes com renovação automática" ligada (sem ela o campo não aparece) */
   renewEnabled?: boolean;
+  /** 86: banho e tosa — com ele, a venda oferece o leva e traz fixo */
+  transportCtx?: TransportCtx;
 }) {
   const [pending, start] = useTransition();
+  const [tr, setTr] = useState<PackageTransportValue>(NO_PACKAGE_TRANSPORT);
+  const [trAddr, setTrAddr] = useState<AddressValue>(transportCtx?.address ?? EMPTY_ADDRESS);
+  useEffect(() => {
+    if (open) setTrAddr(transportCtx?.address ?? EMPTY_ADDRESS);
+  }, [open, transportCtx]);
   const { petMode } = useNicheFlags();
   const [petId, setPetId] = useState<string>(defaultPetId ?? "");
   // abriu de novo (outro pet no agendamento): segue o pet de lá
@@ -613,6 +678,7 @@ export function SellPackageDialog({
   const expires = t?.validity_days ? addDays(todaySP(), t.validity_days) : null;
 
   function reset() {
+    setTr(NO_PACKAGE_TRANSPORT);
     setTemplateId("");
     setMethod("");
     setAutoRenew(false);
@@ -773,6 +839,10 @@ export function SellPackageDialog({
     setError(msg);
     if (msg || !t) return;
     if (mode === "fixed" && (!visits || !checks)) return setError("Confira as datas antes de vender.");
+    if (transportCtx && tr.transport !== "nenhum") {
+      const trMsg = packageTransportProblem(tr, t.price) ?? addressProblem(trAddr, true);
+      if (trMsg) return setError(trMsg);
+    }
     if (mode === "fixed" && visits && checks) {
       // 75: datas ocupadas que dá para sobrepor (com serviço marcado)
       const ov = checks.filter((c) => c.issue === "OCUPADO" && c.overlaps && visits[c.idx]?.service_ids.length);
@@ -788,16 +858,17 @@ export function SellPackageDialog({
     if (!t) return;
     const m = t.price > 0 ? (method as CashMethod | "pendente") : null;
     const renew = renewEnabled && autoRenew;
+    const transport = transportCtx && tr.transport !== "nenhum" ? { transport: tr.transport, fee: tr.fee, total: tr.total, address: trAddr } : null;
     start(async () => {
       if (mode === "fixed" && visits) {
-        const r = await sellPackageVisits(customerId, t.id, m, toVisits(visits), toRules(), petMode ? petId : null, renew, overlayDates);
+        const r = await sellPackageVisits(customerId, t.id, m, toVisits(visits), toRules(), petMode ? petId : null, renew, overlayDates, transport);
         setOvConfirm(null);
         if (!r) return; // demonstração: o servidor redirecionou
         if (!r.ok) return setError(r.error);
         const made = `${r.created} ${r.created === 1 ? "visita agendada" : "visitas agendadas"}`;
         toast.success(r.skipped > 0 ? `Pacote vendido · ${made} · ${r.skipped} sem data` : `Pacote vendido · ${made}`);
       } else {
-        const r = await sellPackage(customerId, t.id, m, petMode ? petId : null, renew);
+        const r = await sellPackage(customerId, t.id, m, petMode ? petId : null, renew, transport);
         if (!r) return; // demonstração: o servidor redirecionou
         if (!r.ok) return setError(r.error);
         toast.success(m === "pendente" ? "Pacote vendido · Pagamento pendente" : t.price > 0 ? "Pacote vendido e lançado no caixa" : "Pacote registrado");
@@ -1286,6 +1357,25 @@ export function SellPackageDialog({
                   )}
                 </div>
               )}
+            </div>
+          )}
+
+          {t && transportCtx && petMode && (
+            <div className="space-y-2 rounded-xl border p-3" data-testid="vender-pacote-leva-traz">
+              <div className="flex items-center gap-1">
+                <Label className="flex items-center gap-1.5"><Car className="h-4 w-4 text-primary" /> Leva e traz fixo (opcional)</Label>
+                <Ajuda id="leva-traz-pacote" />
+              </div>
+              <PackageTransportFields
+                value={tr}
+                onChange={setTr}
+                address={trAddr}
+                onAddress={setTrAddr}
+                districts={transportCtx.districts}
+                sessions={mode === "fixed" && visits ? withServices : Math.max(0, ...t.services.map((x) => x.sessions))}
+                price={t.price}
+                testPrefix="venda"
+              />
             </div>
           )}
 

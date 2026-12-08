@@ -69,6 +69,35 @@ const AJUDA_TEXTOS = {
       "Mudar o valor do bairro não muda os agendamentos que já existem.",
     ],
   },
+  "leva-traz-pacote": {
+    titulo: "Leva e traz fixo no pacote",
+    serve:
+      "Deixa o leva e traz combinado no pacote do pet. Todas as sessões já saem com a busca e/ou a entrega marcadas, e o motorista recebe as paradas.",
+    passos: [
+      "Na venda do pacote, ou depois em “Leva e traz fixo” no card do pacote, escolha só ida, só volta ou ida e volta.",
+      "Confira o endereço do tutor. A taxa por sessão vem do bairro dele, e você pode mudar o valor.",
+      "Em “Leva e traz no preço”, informe quanto do preço do pacote é do leva e traz. A sugestão é a taxa vezes o número de sessões.",
+    ],
+    atencao: [
+      "O valor do leva e traz já está dentro do preço do pacote, ou seja, o cliente não paga a mais. No caixa, cada pagamento do pacote é dividido e a parte do leva e traz entra separada, na categoria “Leva e traz”.",
+      "Mudar ou tirar o leva e traz vale para as sessões de hoje em diante. Uma sessão cuja busca ou entrega já começou fica como estava.",
+      "Na renovação automática, o pacote novo continua com o mesmo leva e traz.",
+    ],
+  },
+  "dar-baixa-agenda": {
+    titulo: "Dar baixa em pacote pela Agenda",
+    serve:
+      "Registra uma sessão de pacote usada fora da agenda (por exemplo, o cliente chegou sem horário marcado) sem precisar abrir a ficha.",
+    passos: [
+      "Toque em “Dar baixa” e procure o cliente pelo nome ou pelo WhatsApp.",
+      "Escolha o pacote e o serviço, confira a data e, se quiser, escreva uma observação.",
+      "Toque em “Dar baixa”. O saldo do pacote diminui na hora.",
+    ],
+    atencao: [
+      "A baixa não cria agendamento nem lançamento no caixa. Para devolver a sessão, use a ficha do cliente, no card do pacote.",
+      "Se a baixa fechar o ciclo de um pacote com renovação automática, o próximo pacote nasce na hora.",
+    ],
+  },
   "em-atendimento": {
     titulo: "Em atendimento",
     serve:

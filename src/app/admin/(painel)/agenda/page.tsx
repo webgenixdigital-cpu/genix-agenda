@@ -13,6 +13,7 @@ import { MobileCalendar, MonthCalendar } from "@/components/admin/agenda/month-c
 import { ViewPreference } from "@/components/admin/agenda/view-preference";
 import { WeekGrid } from "@/components/admin/agenda/week-grid";
 import { NewBookingDialog } from "@/components/admin/agenda/new-booking-dialog";
+import { PackageUsageDialog } from "@/components/admin/agenda/package-usage-dialog";
 import { PendingPaymentsList } from "@/components/admin/agenda/pending-payments-list";
 
 export const dynamic = "force-dynamic";
@@ -42,6 +43,8 @@ export default async function AgendaPage({ searchParams }: Props) {
   const { business, role, professionalId } = ctx;
   const wholeTeam = seesWholeTeam(role);
   const plan = await getPlanContext(business.id);
+  // 86: “Dar baixa” em pacote direto pela Agenda (matriz e recepção, Profissional+)
+  const canUsage = (role === "owner" || role === "reception") && allows(plan, "profissional");
 
   // "hoje" no fuso do espaço (o servidor da Vercel roda em UTC)
   const today = todayInZone(business.timezone);
@@ -96,7 +99,10 @@ export default async function AgendaPage({ searchParams }: Props) {
               {activeCount} {activeCount === 1 ? "atendimento" : "atendimentos"} em {monthTitle(month).replace(/ de \d+$/, "")}
             </p>
           </div>
-          <NewBookingDialog defaultDate={month === today.slice(0, 7) ? today : `${month}-01`} services={data.services} professionals={data.pros} fitAccess={allows(plan, "profissional")} packagesAccess={allows(plan, "profissional")} canSellPackages={wholeTeam} canOverlay={role === "owner" || role === "reception" || role === "staff"} />
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <NewBookingDialog defaultDate={month === today.slice(0, 7) ? today : `${month}-01`} services={data.services} professionals={data.pros} fitAccess={allows(plan, "profissional")} packagesAccess={allows(plan, "profissional")} canSellPackages={wholeTeam} canOverlay={role === "owner" || role === "reception" || role === "staff"} />
+            {canUsage && <PackageUsageDialog today={today} />}
+          </div>
         </header>
 
         <AgendaToolbar
@@ -152,7 +158,10 @@ export default async function AgendaPage({ searchParams }: Props) {
               {activeCount} {activeCount === 1 ? "atendimento" : "atendimentos"} de {shortISO(weekStart)} a {shortISO(weekEnd)}
             </p>
           </div>
-          <NewBookingDialog defaultDate={date} services={data.services} professionals={data.pros} fitAccess={allows(plan, "profissional")} packagesAccess={allows(plan, "profissional")} canSellPackages={wholeTeam} canOverlay={role === "owner" || role === "reception" || role === "staff"} />
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <NewBookingDialog defaultDate={date} services={data.services} professionals={data.pros} fitAccess={allows(plan, "profissional")} packagesAccess={allows(plan, "profissional")} canSellPackages={wholeTeam} canOverlay={role === "owner" || role === "reception" || role === "staff"} />
+            {canUsage && <PackageUsageDialog today={today} />}
+          </div>
         </header>
 
         <AgendaToolbar
@@ -248,6 +257,7 @@ export default async function AgendaPage({ searchParams }: Props) {
         </div>
         <div className="flex flex-wrap items-center justify-center gap-2">
           <NewBookingDialog defaultDate={date} services={services} professionals={pros} fitAccess={allows(plan, "profissional")} packagesAccess={allows(plan, "profissional")} canSellPackages={wholeTeam} canOverlay={role === "owner" || role === "reception" || role === "staff"} />
+          {canUsage && <PackageUsageDialog today={today} />}
           <Link
             href={calendarHref}
             className="inline-flex h-11 items-center gap-2 rounded-md border bg-card px-4 text-sm font-semibold hover:bg-secondary md:hidden"

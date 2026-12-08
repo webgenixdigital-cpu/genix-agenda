@@ -142,9 +142,18 @@ async function attachTransport(supabase: Supa, business: Biz, bookingIds: string
   for (const b of (bks ?? []) as { id: string; booking_date: string; start_time: string }[]) {
     driverOf.set(b.id, await pickDriver(supabase, business.id, b, pet.transportDriverId));
   }
+  // 86: sessão de pacote com leva e traz fixo já nasce com as paradas do pacote; aqui fica o escolhido
+  const { data: existing } = await supabase
+    .from("transport_routes").select("id, booking_id, kind, status").in("booking_id", bookingIds).eq("business_id", business.id);
+  const extra = (existing ?? []).filter((r) => !kinds.includes(r.kind as string) && r.status === "aguardando").map((r) => r.id as string);
+  if (extra.length) await supabase.from("transport_routes").delete().in("id", extra).eq("business_id", business.id);
+  const has = new Set((existing ?? []).map((r) => `${r.booking_id}|${r.kind}`));
   const rows = bookingIds.flatMap((id) =>
-    kinds.map((kind) => ({ business_id: business.id, booking_id: id, kind, driver_id: driverOf.get(id) ?? null }))
+    kinds
+      .filter((kind) => !has.has(`${id}|${kind}`))
+      .map((kind) => ({ business_id: business.id, booking_id: id, kind, driver_id: driverOf.get(id) ?? null }))
   );
+  if (rows.length === 0) return null;
   const { error: routeErr } = await supabase.from("transport_routes").insert(rows);
   return routeErr ? fail : null;
 }
@@ -1384,4 +1393,59 @@ export async function setBookingDiscount(
   if (error) return { ok: false, error: editError(error.message) };
   refreshEdit();
   return { ok: true };
+}
+
+// ---------------------------------------------------------------------
+// 86 — “Dar baixa” pela Agenda: pacotes ativos do cliente com saldo
+// (a baixa em si é a mesma da ficha: addPackageUsage → package_usage_add, 74)
+// ---------------------------------------------------------------------
+export type UsagePackage = {
+  id: string;
+  name: string;
+  petName: string | null;
+  expiresAt: string | null;
+  /** dia da venda (yyyy-mm-dd, fuso do espaço): primeira data aceita na baixa */
+  soldOn: string;
+  items: { id: string; serviceName: string; remaining: number; total: number }[];
+};
+
+export async function packagesForUsage(customerId: string): Promise<{ ok: true; packages: UsagePackage[] } | { ok: false; error: string }> {
+  const { business, role } = await getAdminContext();
+  if (role !== "owner" && role !== "reception") return { ok: false, error: "Só a matriz e a recepção dão baixa em pacote." };
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("customer_package_item_balance")
+    .select("id, customer_package_id, package_name, service_name, sessions_total, remaining, expires_at, sold_at, position")
+    .eq("customer_id", customerId)
+    .eq("business_id", business.id)
+    .eq("package_status", "active")
+    .order("sold_at")
+    .order("position");
+  if (error) return { ok: false, error: "Não foi possível carregar os pacotes." };
+  type Row = {
+    id: string; customer_package_id: string; package_name: string; service_name: string;
+    sessions_total: number; remaining: number; expires_at: string | null; sold_at: string;
+  };
+  const map = new Map<string, UsagePackage>();
+  for (const r of (data ?? []) as Row[]) {
+    const p = map.get(r.customer_package_id) ?? {
+      id: r.customer_package_id,
+      name: r.package_name,
+      petName: null,
+      expiresAt: r.expires_at,
+      soldOn: new Intl.DateTimeFormat("sv-SE", { timeZone: business.timezone || "America/Sao_Paulo" }).format(new Date(r.sold_at)),
+      items: [],
+    };
+    p.items.push({ id: r.id, serviceName: r.service_name, remaining: Number(r.remaining), total: Number(r.sessions_total) });
+    map.set(r.customer_package_id, p);
+  }
+  if (isPetBusiness(business) && map.size > 0) {
+    const { data: pk } = await supabase
+      .from("customer_packages").select("id, pet:pets(name)").in("id", Array.from(map.keys()));
+    for (const r of (pk ?? []) as unknown as { id: string; pet: { name: string } | null }[]) {
+      const p = map.get(r.id);
+      if (p) p.petName = r.pet?.name ?? null;
+    }
+  }
+  return { ok: true, packages: Array.from(map.values()) };
 }

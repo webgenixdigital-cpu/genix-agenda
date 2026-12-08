@@ -1,5 +1,6 @@
 "use server";
 
+import { addressColumns, addressProblem, type AddressValue } from "@/lib/address";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getEditorContext } from "@/lib/admin";
@@ -112,27 +113,29 @@ export async function deletePet(customerId: string, petId: string): Promise<Resu
 // ---------------------------------------------------------------------
 export async function updateTutorAddress(
   customerId: string,
-  input: { address: string; addressRef: string; altContact: string }
+  input: { address: AddressValue; altContact: string }
 ): Promise<Result> {
   const { business, role } = await getEditorContext();
   if (business.subcategory !== PET_NICHE_ID) return { ok: false, error: "Disponível só para banho e tosa." };
   if (role !== "owner" && role !== "reception" && role !== "staff") return { ok: false, error: "Sem permissão para editar o endereço." };
-  if (input.address.length > 200 || input.addressRef.length > 120 || input.altContact.length > 120) {
-    return { ok: false, error: "Texto muito longo." };
-  }
+  // 85: endereço em partes (o banco monta o texto que o motorista lê)
+  const problem = addressProblem(input.address, false);
+  if (problem) return { ok: false, error: problem };
+  if (input.altContact.length > 120) return { ok: false, error: "Texto muito longo." };
   const supabase = createClient();
   const { data, error } = await supabase
     .from("customers")
     .update({
-      address: input.address.trim() || null,
-      address_ref: input.addressRef.trim() || null,
+      ...addressColumns(input.address),
       alt_contact: input.altContact.trim() || null,
     })
     .eq("id", customerId)
     .eq("business_id", business.id)
     .select("id")
     .maybeSingle();
-  if (error || !data) return { ok: false, error: "Não foi possível salvar o endereço." };
+  if (error || !data) {
+    return { ok: false, error: error?.message.includes("BAIRRO_INVALIDO") ? "Esse bairro não é deste espaço." : "Não foi possível salvar o endereço." };
+  }
   revalidatePath(`/admin/clientes/${customerId}`);
   return { ok: true };
 }

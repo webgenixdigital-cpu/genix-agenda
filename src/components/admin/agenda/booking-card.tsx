@@ -1,8 +1,10 @@
 // Cartão de um agendamento (lista do Dia e lista do dia no Mês) + aviso de bloqueio.
 // Sem "use client": serve na página (servidor) e no calendário (cliente).
 import Link from "next/link";
-import { CalendarOff, Car, Globe, Layers2, Package, PawPrint, Phone, Repeat, StickyNote } from "lucide-react";
-import { TRANSPORT_LABEL, attendeeName, tutorLine } from "@/lib/pets";
+import { CalendarOff, Car, Globe, Layers2, Package, PawPrint, Phone, Repeat, StickyNote, UserRound } from "lucide-react";
+import { TRANSPORT_LABEL, attendeeName, petHref, tutorHref, tutorLine } from "@/lib/pets";
+import { GroomingBadge } from "@/components/admin/agenda/grooming-badge";
+import { PACKAGE_CARD, PACKAGE_CARD_BG, PACKAGE_CHIP, TRANSPORT_CHIP } from "@/components/admin/agenda/status-colors";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { Ajuda } from "@/components/ajuda";
 import { AutoConfirmBadge } from "@/components/admin/auto-confirm-badge";
@@ -38,6 +40,9 @@ export function BookingCard({
       bookingId={b.id}
       className={cn(
         "rounded-2xl border bg-card p-4 md:p-5",
+        // 84: sessão de pacote: faixa e fundo verde-água
+        b.customer_package_id && PACKAGE_CARD,
+        b.customer_package_id && !(b.status === "confirmed" && b.service_started_at) && PACKAGE_CARD_BG,
         b.status === "cancelled" && "opacity-60",
         b.status === "pending" && "border-amber-300",
         // 83: em atendimento: card violeta, fácil de achar na lista do dia
@@ -54,23 +59,45 @@ export function BookingCard({
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             {b.customer_id ? (
-              <Link href={`/admin/clientes/${b.customer_id}`} className="tap-target font-semibold hover:underline" data-testid={`link-cliente-${b.id}`}>
+              // 84: pet → card dele na ficha do tutor; sem pet → ficha do cliente
+              <Link
+                href={b.pet_name && b.pet_id ? petHref(b.customer_id, b.pet_id) : tutorHref(b.customer_id)}
+                className="tap-target font-semibold hover:underline"
+                data-testid={b.pet_name ? `link-pet-${b.id}` : `link-cliente-${b.id}`}
+              >
                 {b.pet_name && <PawPrint className="mr-1 inline h-4 w-4 text-primary" aria-hidden />}
                 {attendeeName(b)}
               </Link>
             ) : (
               <p className="font-semibold">{attendeeName(b)}</p>
             )}
+            {b.customer_package_id && (
+              <span className={cn(PACKAGE_CHIP, "px-2.5 py-0.5 text-sm")} data-testid={`selo-pacote-${b.id}`}>
+                <Package className="h-3.5 w-3.5" aria-hidden /> {sessionLabel ?? "Pacote"}
+              </span>
+            )}
             {b.transport && b.transport !== "nenhum" && (
               <Link
                 href={`/admin/leva-e-traz?data=${b.booking_date}`}
-                className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-xs font-medium hover:underline"
+                className={cn(TRANSPORT_CHIP, "px-2 py-0.5 text-xs hover:underline")}
                 data-testid={`selo-leva-traz-${b.id}`}
               >
-                <Car className="h-3 w-3" aria-hidden /> {TRANSPORT_LABEL[b.transport]}
+                <Car className="h-3.5 w-3.5" aria-hidden /> {TRANSPORT_LABEL[b.transport]}
               </Link>
             )}
-            {tutorLine(b) && <span className="w-full text-xs text-muted-foreground" data-testid={`tutor-${b.id}`}>{tutorLine(b)}</span>}
+            {b.grooming && <GroomingBadge grooming={b.grooming} testId={`selo-tosa-${b.id}`} />}
+            {tutorLine(b) &&
+              (b.customer_id ? (
+                <Link
+                  href={tutorHref(b.customer_id)}
+                  className="tap-target inline-flex w-full items-center gap-1 text-xs text-muted-foreground hover:text-primary hover:underline"
+                  data-testid={`link-tutor-${b.id}`}
+                >
+                  <UserRound className="h-3 w-3" aria-hidden /> {tutorLine(b)}
+                </Link>
+              ) : (
+                <span className="w-full text-xs text-muted-foreground" data-testid={`tutor-${b.id}`}>{tutorLine(b)}</span>
+              ))}
             <StatusBadge status={b.status} startedTime={b.started_time} />
             {b.status === "confirmed" && b.started_time && <Ajuda id="em-atendimento" className="-mx-2" />}
             <AutoConfirmBadge status={b.status} reason={b.auto_confirm_reason} testId={`selo-auto-confirmado-${b.id}`} />
@@ -98,16 +125,7 @@ export function BookingCard({
           </div>
           <p className="text-sm">
             {b.service_name} com {b.professional_name}
-            {b.customer_package_id ? (
-              <span
-                className="ml-2 inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-primary"
-                data-testid={`selo-pacote-${b.id}`}
-              >
-                <Package className="h-3 w-3" /> {sessionLabel ?? "Pacote"}
-              </span>
-            ) : (
-              <span className="text-muted-foreground"> · {brl(b.price)}</span>
-            )}
+            {!b.customer_package_id && <span className="text-muted-foreground"> · {brl(b.price)}</span>}
           </p>
           <p className="inline-flex items-center gap-1 text-sm text-muted-foreground">
             <Phone className="h-3.5 w-3.5" /> {formatPhone(b.customer_phone, b.customer_phone_country)}

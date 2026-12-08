@@ -19,7 +19,7 @@ export default async function ServicosPage() {
   const [{ data }, { data: templates }, { data: comboItems }, plan, { data: costRows }, { data: petRows }] = await Promise.all([
     supabase
       .from("services")
-      .select("id, kind, name, description, category, price, duration_min, return_after_days, active, bookable_online, show_in_catalog, sort_order")
+      .select("id, kind, name, description, category, price, duration_min, return_after_days, grooming, active, bookable_online, show_in_catalog, sort_order")
       .eq("business_id", business.id)
       .order("active", { ascending: false })
       .order("sort_order"),

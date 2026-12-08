@@ -41,7 +41,7 @@ export async function loadAgenda(ctx: AdminContext, wholeTeam: boolean, o: Optio
   const page = (n: number) => {
     let q = supabase
       .from("bookings")
-      .select(`id, booking_date, start_time, end_time, customer_name, customer_phone, customer_phone_country, customer_notes, customer_id, service_name, professional_name, professional_id, service_id, price, status, source, customer_package_id, series_id, auto_confirm_reason, items_count, payment_status, ${withPaid ? "amount_paid, " : ""}overlay, service_started_at${isPet ? ", transport, pet:pets(name)" : ""}`)
+      .select(`id, booking_date, start_time, end_time, customer_name, customer_phone, customer_phone_country, customer_notes, customer_id, service_name, professional_name, professional_id, service_id, price, status, source, customer_package_id, series_id, auto_confirm_reason, items_count, payment_status, ${withPaid ? "amount_paid, " : ""}overlay, service_started_at${isPet ? ", transport, pet_id, pet:pets(name), items:booking_items(service_id)" : ""}`)
       .eq("business_id", business.id)
       .order("booking_date")
       .order("start_time")
@@ -62,6 +62,8 @@ export async function loadAgenda(ctx: AdminContext, wholeTeam: boolean, o: Optio
         withPaid = false;
         ({ data, error } = await page(n));
       }
+      // erro de consulta não pode passar como “agenda vazia” sem deixar rastro (log da Vercel)
+      if (error) console.error("loadAgenda: consulta dos agendamentos falhou", error.code, error.message);
       rows.push(...(data ?? []));
       if (!data || data.length < PAGE) break;
     }
@@ -87,6 +89,15 @@ export async function loadAgenda(ctx: AdminContext, wholeTeam: boolean, o: Optio
       getPlanContext(business.id),
     ]);
 
+  // 84: tipo de tosa por serviço (consulta à parte: booking_items tem 2 ligações com services,
+  // service_id e combo_id, e o embed direto fica ambíguo no PostgREST)
+  const groomingOf = new Map<string, string>();
+  if (isPet) {
+    const { data: groomed } = await supabase
+      .from("services").select("id, grooming").eq("business_id", business.id).not("grooming", "is", null);
+    for (const s of (groomed ?? []) as { id: string; grooming: string }[]) groomingOf.set(s.id, s.grooming);
+  }
+
   // combos (32_combos) só nos planos pagos; components = serviços de cada combo
   const services = (allServices ?? []).filter((s) => s.kind !== "combo" || allows(plan, "profissional"));
   const components = new Map<string, string[]>();
@@ -97,9 +108,16 @@ export async function loadAgenda(ctx: AdminContext, wholeTeam: boolean, o: Optio
   const hhmm = new Intl.DateTimeFormat("pt-BR", { timeZone: business.timezone || "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
   for (const b of list) b.started_time = b.status === "confirmed" && b.service_started_at ? hhmm.format(new Date(b.service_started_at)) : null;
   if (isPet) {
-    for (const b of list as (AgendaItem & { pet?: { name: string } | null })[]) {
+    type Raw = AgendaItem & { pet?: { name: string } | null; items?: { service_id: string | null }[] };
+    for (const b of list as Raw[]) {
       b.pet_name = b.pet?.name ?? null;
+      // 84: tosa do atendimento = a mais forte dos serviços (completa > higiênica)
+      // (agendamento antigo sem itens: vale o serviço do agendamento)
+      const ids = b.items?.length ? b.items.map((i) => i.service_id) : [b.service_id];
+      const kinds = ids.map((id) => (id ? groomingOf.get(id) : undefined));
+      b.grooming = kinds.includes("completa") ? "completa" : kinds.includes("higienica") ? "higienica" : null;
       delete b.pet;
+      delete b.items;
     }
   }
 

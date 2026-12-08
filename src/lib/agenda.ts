@@ -53,3 +53,8 @@ export function monthTitle(month: string) {
   const [y, m] = month.split("-").map(Number);
   return new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" }).format(Date.UTC(y, m - 1, 15));
 }
+
+/** 84: “Banho 3/4 · Tosa 1/2” → “3/4” (contagem curta para bloco pequeno) */
+export function sessionCount(label: string) {
+  return label.match(/\d+\/\d+/)?.[0] ?? label;
+}

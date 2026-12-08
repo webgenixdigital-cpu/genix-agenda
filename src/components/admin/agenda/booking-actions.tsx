@@ -54,6 +54,10 @@ export type AgendaBooking = {
   overlay?: boolean;
   /** 64: banho e tosa — nome do pet atendido (o tutor segue em customer_name) */
   pet_name?: string | null;
+  /** 64: pet atendido (link para o card dele na ficha do tutor) */
+  pet_id?: string | null;
+  /** 84: tosa do atendimento (a mais forte dos serviços dele); null = sem tosa */
+  grooming?: "higienica" | "completa" | null;
   /** 4a: leva e traz (só banho e tosa traz o campo) */
   transport?: "nenhum" | "busca" | "entrega" | "busca_entrega";
   /** 83: início do atendimento (“Em atendimento”); o status continua confirmed */

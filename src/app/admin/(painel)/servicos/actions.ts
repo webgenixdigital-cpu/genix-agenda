@@ -20,6 +20,8 @@ export type ServiceInput = {
   cost?: { material: number | null; other: number | null };
   /** pet: grade porte × pelagem (célula vazia = sem linha); undefined = não mexe */
   petPrices?: PetPriceCell[];
+  /** 84: tipo de tosa (só nicho pet); undefined = não mexe */
+  grooming?: "higienica" | "completa" | null;
 };
 
 function refresh(slug: string) {
@@ -50,6 +52,10 @@ export async function saveService(input: ServiceInput): Promise<Result> {
     price: Math.round(input.price * 100) / 100,
     duration_min: input.duration_min,
     return_after_days: ret,
+    // 84: tipo de tosa, só no nicho pet
+    ...(business.subcategory === PET_NICHE_ID && input.grooming !== undefined
+      ? { grooming: input.grooming === "higienica" || input.grooming === "completa" ? input.grooming : null }
+      : {}),
   };
 
   let id = input.id;

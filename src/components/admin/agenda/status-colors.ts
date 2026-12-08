@@ -28,3 +28,13 @@ export const STATUS_DOT: Record<string, string> = {
   completed: "bg-green-600",
   cancelled: "bg-red-400",
 };
+
+/** 84: sessão de pacote — cor própria (verde-água), por cima da cor do status */
+export const PACKAGE_CARD = "border-l-[6px] border-l-teal-500";
+export const PACKAGE_CARD_BG = "bg-teal-50/70";
+/** faixa à direita nos blocos da Semana e do Mês (a esquerda é a cor do profissional) */
+export const PACKAGE_STRIPE = "border-r-4 border-r-teal-500";
+/** contagem da sessão em destaque (“Banho 3/4”) */
+export const PACKAGE_CHIP = "inline-flex items-center gap-1 rounded-full bg-teal-600 font-bold text-white";
+/** leva e traz em destaque */
+export const TRANSPORT_CHIP = "inline-flex items-center gap-1 rounded-full bg-sky-100 font-semibold text-sky-900";

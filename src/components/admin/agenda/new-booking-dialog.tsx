@@ -888,7 +888,7 @@ export function NewBookingDialog({
                   ) : (
                     <Button asChild variant="outline" className="h-11 w-full" data-testid="btn-liberar-pacotes-agenda">
                       <Link href="/admin/assinatura">
-                        <Lock className="mr-1.5 h-4 w-4" /> Vender pacote · planos Profissional e Equipe
+                        <Lock className="mr-1.5 h-4 w-4" /> Vender pacote · requer o plano Profissional do Genix
                       </Link>
                     </Button>
                   )

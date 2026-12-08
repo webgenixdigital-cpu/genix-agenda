@@ -93,8 +93,10 @@ export const LOCKED_FEATURES: Record<
     minPlan: minOf("faturamento"),
   },
   pacotes: {
-    title: "Pacotes de sessões",
-    description: "Venda pacotes como “10 drenagens” e acompanhe o saldo de cada cliente sem caderno.",
+    title: "Pacotes para os seus clientes",
+    // 84: deixa claro que o cadeado é o plano do Genix (assinatura do sistema), não o pacote do cliente
+    description:
+      "Venda pacotes como “10 drenagens” ou “4 banhos” e acompanhe o saldo de cada cliente sem caderno. Para liberar, assine o plano Profissional do Genix ou superior.",
     bullets: [
       "Modelos de pacote com preço e validade",
       "Saldo de sessões na ficha do cliente",

@@ -1406,19 +1406,29 @@ export type UsagePackage = {
   expiresAt: string | null;
   /** dia da venda (yyyy-mm-dd, fuso do espaço): primeira data aceita na baixa */
   soldOn: string;
-  items: { id: string; serviceName: string; remaining: number; total: number }[];
+  items: {
+    id: string;
+    serviceName: string;
+    /** sessões livres (sem agendamento nem baixa) */
+    remaining: number;
+    total: number;
+    /** sessões deste serviço já agendadas (pendentes/confirmadas): baixa = concluir a sessão */
+    scheduled: { bookingId: string; date: string; time: string }[];
+  }[];
 };
 
 export async function packagesForUsage(customerId: string): Promise<{ ok: true; packages: UsagePackage[] } | { ok: false; error: string }> {
   const { business, role } = await getAdminContext();
   if (role !== "owner" && role !== "reception") return { ok: false, error: "Só a matriz e a recepção dão baixa em pacote." };
   const supabase = createClient();
+  // “finished” na view conta as sessões AGENDADAS como usadas: pacote com tudo agendado
+  // aparece como concluído, mas ainda tem sessão para dar baixa (concluir a agendada)
   const { data, error } = await supabase
     .from("customer_package_item_balance")
     .select("id, customer_package_id, package_name, service_name, sessions_total, remaining, expires_at, sold_at, position")
     .eq("customer_id", customerId)
     .eq("business_id", business.id)
-    .eq("package_status", "active")
+    .in("package_status", ["active", "finished"])
     .order("sold_at")
     .order("position");
   if (error) return { ok: false, error: "Não foi possível carregar os pacotes." };
@@ -1426,8 +1436,29 @@ export async function packagesForUsage(customerId: string): Promise<{ ok: true; 
     id: string; customer_package_id: string; package_name: string; service_name: string;
     sessions_total: number; remaining: number; expires_at: string | null; sold_at: string;
   };
+  const rows = (data ?? []) as Row[];
+
+  // sessões agendadas de cada serviço do pacote
+  const itemIds = rows.map((r) => r.id);
+  const { data: sched } = itemIds.length
+    ? await supabase
+        .from("booking_items")
+        .select("customer_package_item_id, booking:bookings!inner(id, booking_date, start_time, status)")
+        .in("customer_package_item_id", itemIds)
+        .in("booking.status", ["pending", "confirmed"])
+    : { data: [] };
+  const schedOf = new Map<string, { bookingId: string; date: string; time: string }[]>();
+  for (const r of (sched ?? []) as unknown as { customer_package_item_id: string; booking: { id: string; booking_date: string; start_time: string } | null }[]) {
+    if (!r.booking) continue;
+    const list = schedOf.get(r.customer_package_item_id) ?? [];
+    if (!list.some((x) => x.bookingId === r.booking!.id)) {
+      list.push({ bookingId: r.booking.id, date: r.booking.booking_date, time: r.booking.start_time.slice(0, 5) });
+    }
+    schedOf.set(r.customer_package_item_id, list);
+  }
+
   const map = new Map<string, UsagePackage>();
-  for (const r of (data ?? []) as Row[]) {
+  for (const r of rows) {
     const p = map.get(r.customer_package_id) ?? {
       id: r.customer_package_id,
       name: r.package_name,
@@ -1436,8 +1467,13 @@ export async function packagesForUsage(customerId: string): Promise<{ ok: true; 
       soldOn: new Intl.DateTimeFormat("sv-SE", { timeZone: business.timezone || "America/Sao_Paulo" }).format(new Date(r.sold_at)),
       items: [],
     };
-    p.items.push({ id: r.id, serviceName: r.service_name, remaining: Number(r.remaining), total: Number(r.sessions_total) });
+    const scheduled = (schedOf.get(r.id) ?? []).sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time));
+    p.items.push({ id: r.id, serviceName: r.service_name, remaining: Number(r.remaining), total: Number(r.sessions_total), scheduled });
     map.set(r.customer_package_id, p);
+  }
+  // só o que ainda tem o que baixar (sessão livre ou agendada)
+  for (const [id, p] of Array.from(map.entries())) {
+    if (!p.items.some((i) => i.remaining > 0 || i.scheduled.length > 0)) map.delete(id);
   }
   if (isPetBusiness(business) && map.size > 0) {
     const { data: pk } = await supabase
@@ -1448,4 +1484,37 @@ export async function packagesForUsage(customerId: string): Promise<{ ok: true; 
     }
   }
   return { ok: true, packages: Array.from(map.values()) };
+}
+
+/**
+ * 86: “Dar baixa” numa sessão de pacote agendada (card da Agenda, ficha e diálogo da Agenda):
+ * o banho já foi feito ou precisa contar como usado → conclui a sessão sem caixa.
+ * Só quando tudo é pago pelo pacote (sem valor a cobrar); com adicional, use “Concluir”.
+ */
+export async function completePackageSession(bookingId: string): Promise<{ ok: true; customerId: string | null } | { ok: false; error: string }> {
+  const { business } = await getEditorContext();
+  const supabase = createClient();
+  const { data: b } = await supabase
+    .from("bookings")
+    .select("id, status, price, customer_id, customer_package_id, items:booking_items(price, paid_by_package)")
+    .eq("id", bookingId).eq("business_id", business.id).maybeSingle();
+  if (!b) return { ok: false, error: "Agendamento não encontrado." };
+  if (b.status !== "pending" && b.status !== "confirmed") return { ok: false, error: "Só dá para dar baixa em sessão agendada (pendente ou confirmada)." };
+  const items = (b.items ?? []) as { price: number; paid_by_package: boolean }[];
+  const byPackage = items.filter((i) => i.paid_by_package);
+  if (!b.customer_package_id && byPackage.length === 0) return { ok: false, error: "Esse agendamento não é sessão de pacote." };
+  // espelho do booking_charge (68): preço − itens pagos pelo pacote
+  const paidByPackage = byPackage.length ? byPackage.reduce((s, i) => s + Number(i.price), 0) : b.customer_package_id ? Number(b.price) : 0;
+  const charge = Math.max(Number(b.price) - paidByPackage, 0);
+  if (charge > 0.004) {
+    return { ok: false, error: "Essa sessão tem valor a cobrar além do pacote. Use “Concluir” para registrar o pagamento." };
+  }
+  const { error } = await supabase.rpc("complete_booking", { p_booking: b.id, p_method: null });
+  if (error) {
+    const key = Object.keys(COMPLETE_ERRORS).find((k) => error.message.includes(k));
+    return { ok: false, error: key ? COMPLETE_ERRORS[key] : "Não foi possível dar baixa na sessão." };
+  }
+  refresh();
+  if (b.customer_id) revalidatePath(`/admin/clientes/${b.customer_id}`);
+  return { ok: true, customerId: (b.customer_id as string | null) ?? null };
 }

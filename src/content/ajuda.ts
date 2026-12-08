@@ -85,16 +85,18 @@ const AJUDA_TEXTOS = {
     ],
   },
   "dar-baixa-agenda": {
-    titulo: "Dar baixa em pacote pela Agenda",
+    titulo: "Dar baixa em pacote",
     serve:
-      "Registra uma sessão de pacote usada fora da agenda (por exemplo, o cliente chegou sem horário marcado) sem precisar abrir a ficha.",
+      "Acerta a contagem de sessões do pacote: marca como feita uma sessão agendada (por exemplo, quando esqueceram de concluir) ou registra uma sessão usada fora da agenda.",
     passos: [
-      "Toque em “Dar baixa” e procure o cliente pelo nome ou pelo WhatsApp.",
-      "Escolha o pacote e o serviço, confira a data e, se quiser, escreva uma observação.",
-      "Toque em “Dar baixa”. O saldo do pacote diminui na hora.",
+      "No card da sessão de pacote na Agenda, toque em “Dar baixa no pacote” e confirme. A sessão fica concluída.",
+      "Ou toque em “Dar baixa” no topo da Agenda e procure o cliente. Escolha o serviço e depois a sessão agendada (“Já foi feita”) ou, se houver sessão livre, a data da sessão usada fora da agenda.",
+      "Na ficha do cliente, em “Editar” no card do pacote, há as mesmas opções para cada serviço.",
     ],
     atencao: [
-      "A baixa não cria agendamento nem lançamento no caixa. Para devolver a sessão, use a ficha do cliente, no card do pacote.",
+      "A baixa não lança nada no caixa. Sessão com valor a cobrar além do pacote (um adicional, por exemplo) precisa do “Concluir”.",
+      "Quando todas as sessões do pacote já estão agendadas, não há sessão livre: a baixa vai numa das agendadas.",
+      "Baixa numa sessão agendada se desfaz reabrindo o atendimento na Agenda. Baixa fora da agenda se devolve no “Editar” do pacote.",
       "Se a baixa fechar o ciclo de um pacote com renovação automática, o próximo pacote nasce na hora.",
     ],
   },

@@ -6,7 +6,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { CalendarCheck, Loader2, PawPrint } from "lucide-react";
 import { toast } from "sonner";
-import { packagesForUsage, type CustomerHit, type UsagePackage } from "@/app/admin/(painel)/agenda/actions";
+import { completePackageSession, packagesForUsage, type CustomerHit, type UsagePackage } from "@/app/admin/(painel)/agenda/actions";
 import { addPackageUsage } from "@/app/admin/(painel)/clientes/actions";
 import { CustomerSearch } from "@/components/admin/agenda/customer-search";
 import { Ajuda } from "@/components/ajuda";
@@ -24,6 +24,8 @@ export function PackageUsageDialog({ today }: { today: string }) {
   const [customer, setCustomer] = useState<CustomerHit | null>(null);
   const [packages, setPackages] = useState<UsagePackage[] | null>(null);
   const [itemId, setItemId] = useState("");
+  // 86: sessão agendada escolhida para a baixa (pede confirmação)
+  const [sessionId, setSessionId] = useState<string | null>(null);
   const [date, setDate] = useState(today);
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -35,6 +37,7 @@ export function PackageUsageDialog({ today }: { today: string }) {
     setCustomer(null);
     setPackages(null);
     setItemId("");
+    setSessionId(null);
     setDate(today);
     setNote("");
     setError(null);
@@ -50,16 +53,33 @@ export function PackageUsageDialog({ today }: { today: string }) {
       if (!r) return;
       if (!r.ok) return setError(r.error);
       setPackages(r.packages);
-      // um serviço só com saldo: já vem escolhido
-      const withBalance = r.packages.flatMap((p) => p.items.filter((i) => i.remaining > 0));
+      // um serviço só com o que baixar: já vem escolhido
+      const withBalance = r.packages.flatMap((p) => p.items.filter((i) => i.remaining > 0 || i.scheduled.length > 0));
       if (withBalance.length === 1) setItemId(withBalance[0].id);
     });
   }
 
   const pkg = packages?.find((p) => p.items.some((i) => i.id === itemId)) ?? null;
+  const item = pkg?.items.find((i) => i.id === itemId) ?? null;
+
+  // sessão agendada: o banho já foi feito (ou precisa contar) → conclui a sessão, sem caixa
+  function baixaAgendada(bookingId: string) {
+    if (!customer) return;
+    setError(null);
+    start(async () => {
+      const r = await completePackageSession(bookingId);
+      if (!r) return; // demonstração: o servidor redirecionou
+      setSessionId(null);
+      if (!r.ok) return setError(r.error);
+      toast.success(`Baixa feita · sessão de ${item?.serviceName ?? "pacote"} concluída`);
+      reset();
+      setOpen(false);
+    });
+  }
 
   function save() {
     if (!customer || !itemId || !pkg) return setError("Escolha o serviço do pacote.");
+    if (!item || item.remaining <= 0) return setError("Esse serviço não tem sessão livre. Dê baixa numa sessão agendada.");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > today || date < pkg.soldOn) {
       return setError("Escolha uma data entre a venda do pacote e hoje.");
     }
@@ -68,7 +88,6 @@ export function PackageUsageDialog({ today }: { today: string }) {
       const r = await addPackageUsage(customer.id, itemId, date, note);
       if (!r) return; // demonstração: o servidor redirecionou
       if (!r.ok) return setError(r.error);
-      const item = pkg.items.find((i) => i.id === itemId);
       toast.success(`Baixa feita · ${item?.serviceName ?? "sessão"} de ${customer.name}${r.renewed ? " · pacote renovado" : ""}`);
       reset();
       setOpen(false);
@@ -145,10 +164,11 @@ export function PackageUsageDialog({ today }: { today: string }) {
                         <button
                           key={i.id}
                           type="button"
-                          disabled={i.remaining <= 0}
+                          disabled={i.remaining <= 0 && i.scheduled.length === 0}
                           aria-pressed={itemId === i.id}
                           onClick={() => {
                             setItemId(i.id);
+                            setSessionId(null);
                             if (date < p.soldOn) setDate(today);
                           }}
                           className={cn(
@@ -159,18 +179,62 @@ export function PackageUsageDialog({ today }: { today: string }) {
                         >
                           <span className="min-w-0 truncate">{i.serviceName}</span>
                           <span className="shrink-0 text-xs">
-                            {i.remaining > 0 ? `${i.remaining}/${i.total} livres` : "sem saldo"}
+                            {i.remaining > 0
+                              ? `${i.remaining}/${i.total} livres`
+                              : i.scheduled.length > 0
+                                ? `${i.scheduled.length} ${i.scheduled.length === 1 ? "agendada" : "agendadas"}`
+                                : "sem saldo"}
                           </span>
                         </button>
                       ))}
                     </div>
                   </div>
                 ))}
-                <p className="text-xs text-muted-foreground">Sessões já agendadas não contam como livres.</p>
+                <p className="text-xs text-muted-foreground">Sessão agendada não conta como livre: para ela, dê baixa na própria sessão.</p>
               </div>
             )}
 
-            {pkg && (
+            {item && item.scheduled.length > 0 && (
+              <div className="space-y-2 rounded-xl bg-teal-50 p-3 text-sm text-teal-900" data-testid="baixa-agendadas">
+                <p className="font-semibold">
+                  {item.remaining > 0 ? "Ou dê baixa numa sessão agendada" : "Dê baixa numa sessão agendada"}
+                </p>
+                <p className="text-xs">A sessão fica concluída e conta como usada. Nada entra no caixa.</p>
+                <ul className="space-y-1">
+                  {item.scheduled.map((x) => (
+                    <li key={x.bookingId} className="flex items-center gap-2">
+                      <span className="min-w-0 flex-1">{br(x.date)} às {x.time}</span>
+                      {sessionId === x.bookingId ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          className="h-11 shrink-0 bg-teal-700 hover:bg-teal-800"
+                          disabled={pending}
+                          onClick={() => baixaAgendada(x.bookingId)}
+                          data-testid={`btn-confirmar-baixa-sessao-${x.bookingId}`}
+                        >
+                          {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Confirmar baixa"}
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-11 shrink-0"
+                          disabled={pending}
+                          onClick={() => setSessionId(x.bookingId)}
+                          data-testid={`btn-baixa-sessao-${x.bookingId}`}
+                        >
+                          Já foi feita
+                        </Button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {item && item.remaining > 0 && pkg && (
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="baixa-data">Data</Label>
@@ -202,8 +266,8 @@ export function PackageUsageDialog({ today }: { today: string }) {
 
             {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-destructive">{error}</p>}
 
-            <Button type="submit" className="h-12 w-full text-base" disabled={pending || !pkg} data-testid="btn-confirmar-baixa-agenda">
-              {pending ? <Loader2 className="h-5 w-5 animate-spin" /> : "Dar baixa"}
+            <Button type="submit" className="h-12 w-full text-base" disabled={pending || !item || item.remaining <= 0} data-testid="btn-confirmar-baixa-agenda">
+              {pending ? <Loader2 className="h-5 w-5 animate-spin" /> : item && item.remaining <= 0 ? "Escolha a sessão agendada acima" : "Dar baixa (sessão livre)"}
             </Button>
           </form>
         </DialogContent>

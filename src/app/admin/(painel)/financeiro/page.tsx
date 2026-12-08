@@ -16,7 +16,7 @@ import { entryPeople, loadCashEntries, loadCashMonthly, loadCashSummary } from "
 import { PAGE_SIZE, PRESETS, TIPOS, cashHref, customPeriodLabel, parseCashFilters, presetRange } from "@/lib/cash-period";
 import { Button } from "@/components/ui/button";
 import { PanelCard } from "@/components/ui/panel-card";
-import { RevenueChart } from "@/components/admin/financeiro/revenue-chart";
+import { RevenueChart } from "@/components/admin/financeiro/revenue-chart-lazy";
 import { CashEntryDialog } from "@/components/admin/financeiro/cash-entry-dialog";
 import { DeleteEntryButton } from "@/components/admin/financeiro/delete-entry-button";
 import { FinanceTabs } from "@/components/admin/financeiro/finance-tabs";
@@ -34,20 +34,21 @@ const METHODS = Object.keys(METHOD_LABEL) as CashMethod[];
 // ---------------------------------------------------------------------
 export default async function FinanceiroPage({ searchParams }: Props) {
   const { business } = await requireRoles(["owner", "viewer"]);
-  const plan = await getPlanContext(business.id);
-  if (plan.tier === "gratis") return <LockedFeature feature="financeiro" />;
-
   const supabase = createClient();
   const tz = business.timezone || "America/Sao_Paulo";
   const today = todayInZone(tz);
   const f = parseCashFilters(searchParams, today);
-  const [rows, summary, monthly, margin] = await Promise.all([
+  // plano e dados saem juntos (antes: o caixa esperava o plano). O plano só decide a tela;
+  // quem barra a leitura do caixa é o RLS.
+  const [plan, rows, summary, monthly, margin] = await Promise.all([
+    getPlanContext(business.id),
     loadCashEntries(supabase, business.id, f, f.limite),
     loadCashSummary(supabase, business.id, f),
     loadCashMonthly(supabase, business.id, f.ate),
     // 69: margem pelo valor cobrado dos atendimentos concluídos no período
     loadMarginSummary(supabase, business.id, f.de, f.ate),
   ]);
+  if (plan.tier === "gratis") return <LockedFeature feature="financeiro" />;
   const chart =
     monthly?.map((m) => ({
       label: format(parseISO(`${m.month}-01`), "MMM", { locale: ptBR }).replace(".", ""),

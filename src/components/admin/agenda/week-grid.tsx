@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { usePlanFlags } from "@/components/admin/plan-flags";
-import { useRouter } from "next/navigation";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Car, Clock, Layers2, Package, Repeat } from "lucide-react";
@@ -100,7 +99,6 @@ type Drag = {
 // ---------------------------------------------------------------------
 export function WeekGrid(props: Props) {
   const { weekStart, today, bookings, blocks, hours, slotStep, professionals, selectedProfessional } = props;
-  const router = useRouter();
   const [, startTransition] = useTransition();
 
   // guarda só o id: o diálogo acompanha a lista nova (cancelado some, remarcado atualiza)
@@ -253,7 +251,7 @@ export function WeekGrid(props: Props) {
         return;
       }
       toast.success(`Remarcado para ${format(parseISO(r.date), "dd/MM")} às ${r.time}`);
-      router.refresh();
+      // a action revalida a Agenda: a resposta já traz a grade nova (router.refresh redesenhava 2 vezes)
     });
   }
 

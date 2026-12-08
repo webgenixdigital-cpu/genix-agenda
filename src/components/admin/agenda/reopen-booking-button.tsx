@@ -5,7 +5,6 @@
 // ReopenDialog (só o diálogo): Agenda, aberto pelo BookingDialogsProvider (fora do cartão).
 import { Ajuda } from "@/components/ajuda";
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { reopenBooking } from "@/app/admin/(painel)/agenda/actions";
@@ -27,7 +26,6 @@ export function ReopenDialog({
   customerName,
   packageSession = false,
 }: ReopenProps & { open: boolean; onOpenChange: (o: boolean) => void }) {
-  const router = useRouter();
   const [pending, start] = useTransition();
 
   return (
@@ -69,7 +67,7 @@ export function ReopenDialog({
               { duration: 10000 }
             );
           else toast.success("Atendimento reaberto");
-          router.refresh();
+          // a action revalida as telas: a resposta já traz a página nova
         })
       }
     />

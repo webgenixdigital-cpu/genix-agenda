@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Loader2, Lock, SendHorizontal, Sparkles } from "lucide-react";
+import Image from "next/image";
+import { Loader2, Lock, SendHorizontal, X } from "lucide-react";
 import { LockedFeatureCard } from "@/components/admin/locked-feature";
 import { Ajuda } from "@/components/ajuda";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,9 @@ type Evento =
 const MAX = 1000;
 const MAX_HISTORY_MSGS = 20; // 10 trocas, igual ao limite da rota
 const AVISO_PCT = 80;
+const BALAO_KEY = "genix-nix-balao"; // guarda o dia em que o balão já apareceu
+const BALAO_ATRASO_MS = 1500;
+const BALAO_DURACAO_MS = 10000;
 
 const br = (iso: string) =>
   new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date(iso));
@@ -160,18 +164,84 @@ export function NixChat({ mode, trialEndsAt }: { mode: Mode; trialEndsAt?: strin
 
   const locked = mode === "bloqueado";
 
+  // Balão de fala: aparece 1 vez por dia (neste navegador), some sozinho e ao abrir a Nix.
+  const [bubble, setBubble] = useState(false);
+  useEffect(() => {
+    let hoje = "";
+    try {
+      hoje = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+      if (localStorage.getItem(BALAO_KEY) === hoje) return;
+    } catch {
+      return; // sem localStorage (modo privado restrito): não mostra
+    }
+    const show = setTimeout(() => {
+      setBubble(true);
+      try {
+        localStorage.setItem(BALAO_KEY, hoje);
+      } catch {
+        // ignora
+      }
+    }, BALAO_ATRASO_MS);
+    const hide = setTimeout(() => setBubble(false), BALAO_ATRASO_MS + BALAO_DURACAO_MS);
+    return () => {
+      clearTimeout(show);
+      clearTimeout(hide);
+    };
+  }, []);
+  useEffect(() => {
+    if (open) setBubble(false);
+  }, [open]);
+
   return (
     <>
+      {bubble && (
+        <div
+          role="status"
+          className="fixed bottom-6 right-[92px] z-40 flex max-w-[min(12rem,calc(100vw-7rem))] items-start gap-0.5 rounded-xl border border-primary/20 bg-card py-1.5 pl-2.5 pr-0.5 text-xs text-foreground shadow-lg animate-in fade-in slide-in-from-right-2 md:bottom-8 md:right-[100px]"
+          data-testid="nix-balao"
+        >
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="text-left leading-snug"
+            data-testid="btn-nix-balao"
+          >
+            {NIX_TEXT.balao}
+          </button>
+          <button
+            type="button"
+            onClick={() => setBubble(false)}
+            aria-label="Fechar o balão da Nix"
+            className="tap-target shrink-0 rounded-full p-1 text-muted-foreground hover:text-foreground"
+            data-testid="btn-nix-balao-fechar"
+          >
+            <X className="h-3 w-3" />
+          </button>
+          {/* ponta do balão, apontando para a personagem */}
+          <span
+            aria-hidden
+            className="absolute -right-[6px] bottom-3.5 h-2.5 w-2.5 rotate-45 border-r border-t border-primary/20 bg-card"
+          />
+        </div>
+      )}
       <button
         type="button"
         onClick={() => setOpen(true)}
         aria-label={locked ? "Nix, assistente (plano Equipe)" : "Abrir a Nix, assistente"}
-        className="fixed bottom-4 right-4 z-40 grid h-14 w-14 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:bg-primary/90 active:scale-95 md:bottom-6 md:right-6"
+        className="fixed bottom-4 right-4 z-40 h-16 w-16 rounded-full border border-primary/25 bg-[radial-gradient(circle_at_50%_35%,#FFF8EE,#F5D9B4)] shadow-lg transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-95 md:bottom-6 md:right-6"
         data-testid="btn-nix"
       >
-        <Sparkles className="h-6 w-6" />
+        <span className="nix-float pointer-events-none absolute -left-1.5 -top-2.5 block h-[76px] w-[76px]">
+          <Image
+            src="/nix/nix.webp"
+            alt=""
+            width={256}
+            height={256}
+            className="h-full w-full object-contain drop-shadow-[0_2px_3px_rgba(28,25,23,0.25)]"
+          />
+        </span>
         {locked && (
-          <span className="absolute -right-0.5 -top-0.5 grid h-5 w-5 place-items-center rounded-full bg-card text-primary ring-1 ring-border">
+          <span className="absolute right-0 top-0 grid h-5 w-5 place-items-center rounded-full bg-card text-primary ring-1 ring-border">
             <Lock className="h-3 w-3" />
           </span>
         )}
@@ -181,7 +251,7 @@ export function NixChat({ mode, trialEndsAt }: { mode: Mode; trialEndsAt?: strin
         <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-md" data-testid="nix-painel">
           <div className="border-b px-4 py-3 pr-14">
             <SheetTitle className="flex items-center gap-2 font-heading text-2xl">
-              <Sparkles className="h-5 w-5 text-primary" /> Nix
+              <Image src="/nix/nix.webp" alt="" width={40} height={40} className="h-10 w-10 object-contain" /> Nix
               <Ajuda id="nix" className="-ml-1" />
             </SheetTitle>
             <SheetDescription>{NIX_TEXT.subtitulo}</SheetDescription>

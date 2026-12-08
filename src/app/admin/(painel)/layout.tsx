@@ -153,7 +153,7 @@ export default async function PainelLayout({ children }: { children: React.React
           <PlanFlagsProvider value={{ readOnly: plan.freeOver, reviewRequest: allows(plan, "profissional") }}>
             {/* espaço no fim da página para o botão da Nix não cobrir o último item */}
             <NicheFlagsProvider value={{ petMode: ctx.business.subcategory === PET_NICHE_ID }}>
-              {nix.kind === "oculto" ? children : <div className="pb-20">{children}</div>}
+              {nix.kind === "oculto" ? children : <div className="pb-24">{children}</div>}
             </NicheFlagsProvider>
           </PlanFlagsProvider>
         </div>

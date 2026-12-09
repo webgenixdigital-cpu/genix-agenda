@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getEditorContext } from "@/lib/admin";
 import { allows, getPlanContext } from "@/lib/plan";
+import { COAT_KEYS, PET_SIZES, type CoatKey, type PetSize } from "@/lib/pet-price";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -18,6 +19,9 @@ export type PackageTemplateInput = {
   items: PackageTemplateItem[];
   /** 72: “Renovar automaticamente” (undefined = não mexe; só com a chave do espaço ligada) */
   auto_renew?: boolean;
+  /** 89: “Para qual porte” (pet; undefined = não mexe; null = qualquer porte) */
+  pet_size?: PetSize | null;
+  pet_coat?: CoatKey | null;
 };
 
 const ONLY_OWNER = "Somente a matriz pode gerenciar os pacotes.";
@@ -86,6 +90,17 @@ export async function savePackageTemplate(input: PackageTemplateInput): Promise<
           ? "Pacote salvo, mas a renovação automática está desligada em Configurações."
           : "Pacote salvo, mas não foi possível gravar a renovação automática.",
       };
+    }
+  }
+
+  // 89: “Para qual porte” (só pet; o banco confere matriz e plano)
+  if (input.pet_size !== undefined && savedId) {
+    const size = input.pet_size && PET_SIZES.includes(input.pet_size) ? input.pet_size : null;
+    const coat = size && input.pet_coat && COAT_KEYS.includes(input.pet_coat) ? input.pet_coat : null;
+    const { error: vErr } = await supabase.rpc("set_template_variant", { p_template: savedId as string, p_size: size, p_coat: coat });
+    if (vErr) {
+      revalidatePath("/admin/servicos");
+      return { ok: false, error: "Pacote salvo, mas não foi possível gravar o porte. Tente de novo." };
     }
   }
 

@@ -18,6 +18,17 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { brl } from "@/lib/format";
+import { useNicheFlags } from "@/components/admin/niche-flags";
+import {
+  COAT_KEYS,
+  COAT_LABEL,
+  PET_SIZES,
+  PET_SIZE_LABEL,
+  petServicePrice,
+  type CoatKey,
+  type PetPriceCell,
+  type PetSize,
+} from "@/lib/pet-price";
 import { cn } from "@/lib/utils";
 
 export type PackageTemplateItem = { service_id: string; sessions: number };
@@ -32,9 +43,19 @@ export type PackageTemplate = {
   auto_renew: boolean;
   /** 37_plano_fechado: serviços do pacote, na ordem */
   items: PackageTemplateItem[];
+  /** 89: “Para qual porte” (pet; null = qualquer porte) */
+  pet_size?: PetSize | null;
+  pet_coat?: CoatKey | null;
 };
 
-type ServiceOption = { id: string; name: string; price: number };
+/** pet_prices: grade porte × pelagem (89: preço sugerido pelo porte do modelo) */
+type ServiceOption = { id: string; name: string; price: number; pet_prices?: PetPriceCell[] };
+
+/** "Grande · pelagem longa" / "Grande" / "" */
+export function templateVariantText(t: { pet_size?: PetSize | null; pet_coat?: CoatKey | null }) {
+  if (!t.pet_size) return "";
+  return t.pet_coat ? `${PET_SIZE_LABEL[t.pet_size]} · pelagem ${COAT_LABEL[t.pet_coat].toLowerCase()}` : PET_SIZE_LABEL[t.pet_size];
+}
 
 const VALIDITY_PRESETS = [30, 60, 90, 180];
 const MAX_SERVICES = 6;
@@ -116,6 +137,11 @@ export function PackageTemplates({
               <div className="min-w-0 flex-1">
                 <p className={cn("font-semibold", !t.active && "text-muted-foreground")}>{t.name}</p>
                 <p className="text-sm text-muted-foreground">
+                  {t.pet_size && (
+                    <span className="mr-1 font-medium text-primary" data-testid={`selo-pacote-porte-${t.id}`}>
+                      {templateVariantText(t)} ·
+                    </span>
+                  )}
                   {packageItemsText(t.items, serviceName)} · <strong className="text-foreground">{brl(t.price)}</strong>
                   {" · "}
                   {t.validity_days ? `validade ${t.validity_days} dias` : "sem validade"}
@@ -195,6 +221,10 @@ function PackageTemplateDialog({
   const [priceTouched, setPriceTouched] = useState(false);
   const [validity, setValidity] = useState("");
   const [autoRenew, setAutoRenew] = useState(false);
+  const { petMode } = useNicheFlags();
+  // 89: “Para qual porte” ("" = qualquer porte / pelagem)
+  const [vSize, setVSize] = useState<PetSize | "">("");
+  const [vCoat, setVCoat] = useState<CoatKey | "">("");
   const [error, setError] = useState<string | null>(null);
   const [loadedId, setLoadedId] = useState<string | null | undefined>(undefined);
 
@@ -211,11 +241,20 @@ function PackageTemplateDialog({
     setPriceTouched(!!template);
     setValidity(template?.validity_days ? String(template.validity_days) : "");
     setAutoRenew(template?.auto_renew ?? false);
+    setVSize(template?.pet_size ?? "");
+    setVCoat(template?.pet_coat ?? "");
     setError(null);
   }
   if (!open && loadedId !== undefined) setLoadedId(undefined);
 
-  const byId = (id: string) => services.find((s) => s.id === id);
+  /** 89: preço do serviço para o porte do modelo (sem porte = preço normal) */
+  const priceFor = (s: ServiceOption, size: PetSize | "" = vSize, coat: CoatKey | "" = vCoat) =>
+    petMode && size ? petServicePrice(s.price, s.pet_prices ?? [], { size, coat_type: coat || null }).price : s.price;
+  const byIdRaw = (id: string) => services.find((s) => s.id === id);
+  const byId = (id: string) => {
+    const s = byIdRaw(id);
+    return s ? { ...s, price: priceFor(s) } : undefined;
+  };
   const chosen = rows.filter((r) => r.service_id);
   const totalSessions = chosen.reduce((s, r) => s + (Number(r.sessions) || 0), 0);
   // valor avulso: soma de preço × sessões de cada serviço
@@ -240,6 +279,17 @@ function PackageTemplateDialog({
     return picked.map((r) => byId(r.service_id)!.name).join(" + ").slice(0, 80);
   }
 
+  function changeVariant(size: PetSize | "", coat: CoatKey | "") {
+    setVSize(size);
+    setVCoat(size ? coat : "");
+    if (priceTouched) return;
+    const picked = rows.filter((r) => r.service_id && byIdRaw(r.service_id));
+    const cents = Math.round(
+      picked.reduce((s, r) => s + priceFor(byIdRaw(r.service_id)!, size, size ? coat : "") * (Number(r.sessions) || 0), 0) * 100
+    );
+    if (picked.length) setPrice(maskMoney(String(cents)));
+  }
+
   function setRow(i: number, patch: Partial<Row>) {
     update(rows.map((r, n) => (n === i ? { ...r, ...patch } : r)));
   }
@@ -256,6 +306,8 @@ function PackageTemplateDialog({
         items: chosen.map((x) => ({ service_id: x.service_id, sessions: Number(x.sessions) || 0 })),
         // 72: só manda com a chave do espaço ligada (sem ela o campo nem aparece)
         auto_renew: renewEnabled ? autoRenew : undefined,
+        // 89: porte do modelo (só pet)
+        ...(petMode ? { pet_size: vSize || null, pet_coat: (vSize && vCoat) || null } : {}),
       });
       if (!r) return; // demonstração: o servidor redirecionou
       if (r.ok) {
@@ -280,6 +332,41 @@ function PackageTemplateDialog({
             submit();
           }}
         >
+          {petMode && (
+            <div className="grid grid-cols-2 gap-2" data-testid="secao-pacote-porte">
+              <div className="space-y-1.5">
+                <Label className="flex items-center gap-1">
+                  Para qual porte <Ajuda id="pacote-porte" className="-my-2" />
+                </Label>
+                <Select value={vSize || "todos"} onValueChange={(v) => changeVariant(v === "todos" ? "" : (v as PetSize), vCoat)}>
+                  <SelectTrigger className="h-11" data-testid="select-pacote-porte"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="todos">Qualquer porte</SelectItem>
+                    {PET_SIZES.map((z) => (
+                      <SelectItem key={z} value={z}>{PET_SIZE_LABEL[z]}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Pelagem</Label>
+                <Select
+                  value={vCoat || "todas"}
+                  onValueChange={(v) => changeVariant(vSize, v === "todas" ? "" : (v as CoatKey))}
+                  disabled={!vSize}
+                >
+                  <SelectTrigger className="h-11" data-testid="select-pacote-pelagem"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="todas">Qualquer pelagem</SelectItem>
+                    {COAT_KEYS.map((c) => (
+                      <SelectItem key={c} value={c}>{COAT_LABEL[c]}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          )}
+
           <div className="space-y-2">
             <Label>Serviços e sessões</Label>
             <ul className="space-y-2" data-testid="lista-servicos-pacote">
@@ -293,7 +380,7 @@ function PackageTemplateDialog({
                       {services
                         .filter((s) => s.id === r.service_id || !rows.some((x) => x.service_id === s.id))
                         .map((s) => (
-                          <SelectItem key={s.id} value={s.id}>{s.name} · {brl(s.price)}</SelectItem>
+                          <SelectItem key={s.id} value={s.id}>{s.name} · {brl(priceFor(s))}</SelectItem>
                         ))}
                     </SelectContent>
                   </Select>

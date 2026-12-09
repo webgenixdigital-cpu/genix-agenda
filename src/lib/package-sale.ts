@@ -14,6 +14,9 @@ export type SaleTemplate = {
   services: { id: string; name: string; sessions: number }[];
   /** 72: padrão do "Renovar automaticamente" na venda */
   auto_renew: boolean;
+  /** 89 (pet): “Para qual porte” do modelo (null = qualquer porte) */
+  pet_size?: string | null;
+  pet_coat?: string | null;
 };
 
 export type SaleProfessional = { id: string; name: string; serviceIds: string[] };
@@ -28,7 +31,7 @@ export async function loadSaleOptions(
   const [{ data: templates }, { data: pros }, { data: biz }] = await Promise.all([
     supabase
       .from("package_templates")
-      .select("id, name, sessions, price, validity_days, auto_renew, package_template_items(service_id, sessions, position, services(name))")
+      .select("id, name, sessions, price, validity_days, auto_renew, pet_size, pet_coat, package_template_items(service_id, sessions, position, services(name))")
       .eq("business_id", businessId)
       .eq("active", true)
       .order("sort_order"),

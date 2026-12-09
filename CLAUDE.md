@@ -269,6 +269,15 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   `save_service_pet_costs` (`petCosts`). No Novo agendamento, `petPricesFor(pet)` mostra valor e tempo do pet **antes**
   de salvar, e `listManualSlots(..., petId)` usa o tempo do porte. Conta pura em `lib/pet-price.ts`
   (`petServicePrice`, `petServiceDuration`, espelhos do banco). Ajuda `preco-pet`.
+- **Porte e pelagem escolhidos (89):** cada linha da grade é uma **opção** do serviço. `get_service_variant(serviço,
+  porte, pelagem)` (campo a campo; `get_pet_service_price/duration` usam ela com a ficha do pet). `bookings.pet_size/pet_coat`
+  = opção do atendimento (Novo agendamento: “Porte e pelagem”, já marcado com o do pet; grava no `attachPet`);
+  `booking_variant(id)` = escolhida > do pacote da sessão (`customer_packages.pet_size/pet_coat`, via
+  `customer_package_id` ou itens) > ficha do pet; `apply_pet_prices` e a foto do custo (`service_variant_cost`) usam ela.
+  Modelo de pacote: `package_templates.pet_size/pet_coat` (“Para qual porte”, `set_template_variant`); venda copia
+  do modelo e a renovação do ciclo anterior (gatilho); a venda mostra só os modelos do porte do pet (+ “ver outros”).
+  `manual_booking_slots(..., p_pet, p_size, p_coat)`. Serviço com preço 0 e opções = “a partir de R$ X” (lista de
+  Serviços, Novo agendamento, vitrine `from_price`). Conta pura: `variantOptions`/`variantTerms`/`variantRange`.
 - **Renovação automática de pacote (72, Profissional+, opcional; pensado para pet shop):** opt-in em 2 níveis —
   `businesses.package_auto_renew` (Configurações, `save_package_settings`, desligado) e `auto_renew` no modelo
   (`set_template_auto_renew`, padrão da venda) e no pacote vendido (`set_package_auto_renew`; false = “Parar renovação”,

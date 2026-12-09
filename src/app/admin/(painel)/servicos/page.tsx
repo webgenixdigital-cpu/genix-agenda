@@ -12,6 +12,17 @@ import type { PetCostCell, PetPriceCell } from "@/lib/pet-price";
 export const dynamic = "force-dynamic";
 
 type PetRow = { service_id: string; size: string; coat_key: string | null; price: number | string | null; duration_min: number | null };
+type TemplateRow = {
+  id: string;
+  name: string;
+  price: number | string;
+  validity_days: number | null;
+  active: boolean;
+  auto_renew: boolean;
+  pet_size?: PetCostCell["size"] | null;
+  pet_coat?: PetCostCell["coat_key"];
+  package_template_items: { service_id: string; sessions: number; position: number }[] | null;
+};
 type PetCostRow = { service_id: string; size: string; coat_key: string | null; cost: number | string };
 
 export default async function ServicosPage() {
@@ -28,7 +39,8 @@ export default async function ServicosPage() {
       .order("sort_order"),
     supabase
       .from("package_templates")
-      .select("id, name, price, validity_days, active, auto_renew, package_template_items(service_id, sessions, position)")
+      // 89: “Para qual porte” só no pet (as colunas vêm da migration 89)
+      .select(`id, name, price, validity_days, active, auto_renew, ${isPet ? "pet_size, pet_coat, " : ""}package_template_items(service_id, sessions, position)`)
       .eq("business_id", business.id)
       .order("active", { ascending: false })
       .order("sort_order"),
@@ -108,14 +120,16 @@ export default async function ServicosPage() {
 
       {allows(plan, "profissional") ? (
         <PackageTemplates
-          templates={(templates ?? []).map(({ package_template_items: items, ...t }) => ({
+          templates={((templates ?? []) as unknown as TemplateRow[]).map(({ package_template_items: items, ...t }) => ({
             ...t,
             price: Number(t.price),
             items: [...(items ?? [])]
               .sort((a, b) => a.position - b.position)
               .map((i) => ({ service_id: i.service_id as string, sessions: i.sessions })),
           }))}
-          services={services.filter((s) => s.active).map((s) => ({ id: s.id, name: s.name, price: s.price }))}
+          services={services
+            .filter((s) => s.active)
+            .map((s) => ({ id: s.id, name: s.name, price: s.price, pet_prices: "pet_prices" in s ? s.pet_prices : undefined }))}
           renewEnabled={!!(business as { package_auto_renew?: boolean }).package_auto_renew}
         />
       ) : (

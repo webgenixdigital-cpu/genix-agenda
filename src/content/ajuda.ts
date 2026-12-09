@@ -808,15 +808,30 @@ const AJUDA_TEXTOS = {
       "Toque em “Por porte e pelagem” e escolha a aba do porte.",
       "Preencha “Qualquer pelagem” para valer em todas as pelagens daquele porte.",
       "Se uma pelagem leva mais tempo ou custa diferente, preencha a linha dela. Ela vence o “Qualquer pelagem”.",
-      "Salve. No Novo agendamento, ao escolher o pet, o valor e o tempo dele aparecem antes de salvar, e os horários livres já contam com esse tempo.",
+      "Salve. Cada linha preenchida vira uma opção do serviço. No Novo agendamento, em “Porte e pelagem”, já vem marcada a do pet, e dá para trocar. Os horários livres contam com o tempo da opção escolhida.",
     ],
     atencao: [
       "Campo vazio usa o de cima: o “Qualquer pelagem” do porte, ou o tempo, o valor e o custo normais do serviço.",
+      "Serviço com valor normal R$ 0,00 aparece como “a partir de” o menor valor das opções.",
       "O porte vem do peso do pet e a pelagem, da ficha dele. Pet sem porte segue o serviço normal.",
       "Vale para os próximos agendamentos e para os já marcados que mudarem de pet. Mudar a tabela não mexe nos agendamentos que já existem. Atendimento concluído não muda.",
       "Se o tempo maior bater em outro atendimento ou bloqueio, o agendamento fica com o tempo normal e o card avisa. Na vitrine o cliente escolhe o horário antes de dizer o pet, então vale o mesmo.",
       "O custo do porte só aparece para a matriz e entra na margem do Financeiro quando o atendimento é concluído.",
       "Combos somam o tempo dos serviços que têm e seguem os preços por porte deles, na mesma proporção do desconto do combo.",
+    ],
+  },
+  "pacote-porte": {
+    titulo: "Pacote para um porte",
+    serve:
+      "Faz um modelo de pacote só para um porte (e, se quiser, uma pelagem). Ex.: “4 banhos — Grande” e “4 banhos — Pequeno”, cada um com o seu preço.",
+    passos: [
+      "Escolha o porte e, se precisar, a pelagem.",
+      "Os valores dos serviços mudam para os do porte, e o preço sugerido acompanha. Ajuste o preço fechado se quiser dar desconto.",
+      "Na venda, para um pet daquele porte, aparecem só os pacotes do porte dele e os de “Qualquer porte”.",
+    ],
+    atencao: [
+      "As sessões do pacote já nascem com o porte do modelo: o tempo na agenda segue esse porte.",
+      "Pacotes já vendidos não mudam. Na renovação, o próximo ciclo mantém o porte do anterior.",
     ],
   },
   "tempo-pet-nao-coube": {

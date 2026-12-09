@@ -28,6 +28,8 @@ import { brl } from "@/lib/format";
 import { FREQUENCY_LABEL, SKIP_REASON } from "@/lib/series";
 import { cn } from "@/lib/utils";
 import type { SaleProfessional, SaleTemplate } from "@/lib/package-sale";
+import { templateVariantText } from "@/components/admin/servicos/package-templates";
+import type { CoatKey, PetSize } from "@/lib/pet-price";
 import { PaymentPendingBadge } from "@/components/admin/payment-pending-badge";
 import { PanelCard } from "@/components/ui/panel-card";
 import { RegisterPaymentDialog, type PaymentTarget } from "@/components/admin/register-payment-dialog";
@@ -112,7 +114,8 @@ function cycleEndedIncomplete(p: CustomerPackage) {
 export type TransportCtx = { address: AddressValue; districts: District[] };
 
 /** 65: pets do tutor para a venda (banho e tosa) */
-export type SalePet = { id: string; name: string };
+/** size: porte (89: a venda mostra os pacotes do porte do pet) */
+export type SalePet = { id: string; name: string; size?: string | null };
 
 export type { SaleTemplate };
 
@@ -725,6 +728,14 @@ export function SellPackageDialog({
   const [ovConfirm, setOvConfirm] = useState<OverlapDate[] | null>(null);
   const [nextKey, setNextKey] = useState(1);
   const t = templates.find((x) => x.id === templateId);
+  // 89: pet escolhido com porte → só os pacotes do porte dele e os de qualquer porte
+  const [allSizes, setAllSizes] = useState(false);
+  const petSize = petMode ? (pets ?? []).find((p) => p.id === petId)?.size ?? null : null;
+  const shownTemplates =
+    petSize && !allSizes
+      ? templates.filter((x) => !x.pet_size || x.pet_size === petSize || x.id === templateId)
+      : templates;
+  const hiddenBySize = templates.length - shownTemplates.length;
   const total = t?.services.reduce((s, i) => s + i.sessions, 0) ?? 0;
   // validade contada a partir de hoje (o banco usa o fuso do espaço e confere de novo)
   const expires = t?.validity_days ? addDays(todaySP(), t.validity_days) : null;
@@ -997,11 +1008,26 @@ export function SellPackageDialog({
             <Select value={templateId} onValueChange={chooseTemplate}>
               <SelectTrigger className="h-11" data-testid="select-vender-pacote"><SelectValue placeholder="Escolha o pacote" /></SelectTrigger>
               <SelectContent className="max-h-64">
-                {templates.map((x) => (
-                  <SelectItem key={x.id} value={x.id}>{x.name} · {brl(x.price)}</SelectItem>
+                {shownTemplates.map((x) => (
+                  <SelectItem key={x.id} value={x.id}>
+                    {x.name}
+                    {x.pet_size ? ` (${templateVariantText({ pet_size: x.pet_size as PetSize, pet_coat: (x.pet_coat ?? null) as CoatKey | null })})` : ""}
+                    {" · "}
+                    {brl(x.price)}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
+            {hiddenBySize > 0 && (
+              <button
+                type="button"
+                className="tap-target text-xs text-primary underline-offset-2 hover:underline"
+                onClick={() => setAllSizes(true)}
+                data-testid="btn-pacotes-outros-portes"
+              >
+                Ver também {hiddenBySize} {hiddenBySize === 1 ? "pacote" : "pacotes"} de outros portes
+              </button>
+            )}
             {t && (
               <p className="text-xs text-muted-foreground">
                 {t.contents || `${t.sessions} sessões`} · {t.validity_days ? `validade de ${t.validity_days} dias a partir de hoje` : "sem validade"}

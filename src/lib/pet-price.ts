@@ -86,3 +86,101 @@ export function petComboPrice(comboPrice: number, parts: { base: number; pet: nu
   if (base <= 0) return comboPrice;
   return Math.round((comboPrice * pet * 100) / base) / 100;
 }
+
+// ---------------------------------------------------------------------
+// 89 — Opção (porte, pelagem) escolhida no agendamento e no pacote
+// ---------------------------------------------------------------------
+/** "grande:longa" | "grande:*" */
+export type VariantKey = string;
+export const variantKey = (size: PetSize, coat: CoatKey | null): VariantKey => `${size}:${coat ?? "*"}`;
+export function parseVariantKey(k: string | null | undefined): { size: PetSize; coat: CoatKey | null } | null {
+  if (!k) return null;
+  const [s, c] = k.split(":");
+  if (!PET_SIZES.includes(s as PetSize)) return null;
+  const coat = c && c !== "*" && COAT_KEYS.includes(c as CoatKey) ? (c as CoatKey) : null;
+  return { size: s as PetSize, coat };
+}
+/** "Grande · pelagem longa" / "Grande · qualquer pelagem" */
+export function variantLabel(size: PetSize, coat: CoatKey | null): string {
+  return `${PET_SIZE_LABEL[size]} · ${coat ? `pelagem ${COAT_LABEL[coat].toLowerCase()}` : "qualquer pelagem"}`;
+}
+
+/** Grade de todos os serviços do espaço (para escolher a opção antes de salvar) */
+export type VariantData = {
+  cells: Record<string, PetPriceCell[]>;
+  base: Record<string, { price: number; duration: number }>;
+  /** combo → serviços dele */
+  combos: Record<string, string[]>;
+};
+
+/** Opções de um serviço (combo: as dos serviços dele), na ordem porte → pelagem */
+export function variantOptions(serviceId: string, d: VariantData): { size: PetSize; coat: CoatKey | null }[] {
+  const ids = d.combos[serviceId] ?? [serviceId];
+  const keys = new Set<string>();
+  for (const id of ids) for (const c of d.cells[id] ?? []) keys.add(variantKey(c.size, c.coat_key));
+  const out: { size: PetSize; coat: CoatKey | null }[] = [];
+  for (const size of PET_SIZES) {
+    for (const coat of [null, ...COAT_KEYS] as (CoatKey | null)[]) {
+      if (keys.has(variantKey(size, coat))) out.push({ size, coat });
+    }
+  }
+  return out;
+}
+
+/** Opção que a ficha do pet escolheria (mesma ordem do banco): exata > qualquer pelagem > nenhuma */
+export function defaultVariant(
+  options: { size: PetSize; coat: CoatKey | null }[],
+  pet: { size: string | null; coat: string | null } | null
+): VariantKey {
+  if (!pet?.size) return "";
+  const exact = options.find((o) => o.size === pet.size && o.coat !== null && o.coat === pet.coat);
+  if (exact) return variantKey(exact.size, exact.coat);
+  const any = options.find((o) => o.size === pet.size && o.coat === null);
+  return any ? variantKey(any.size, null) : "";
+}
+
+/** Valor e tempo do serviço (ou combo) para a opção — espelho de get_service_variant + combo da 76 */
+export function variantTerms(
+  serviceId: string,
+  d: VariantData,
+  v: { size: PetSize; coat: CoatKey | null } | null
+): { price: number; duration: number } | null {
+  const own = d.base[serviceId];
+  if (!own) return null;
+  if (!v) return { price: own.price, duration: own.duration };
+  const pet = { size: v.size, coat_type: v.coat };
+  const items = d.combos[serviceId];
+  if (!items) {
+    const cells = d.cells[serviceId] ?? [];
+    return { price: petServicePrice(own.price, cells, pet).price, duration: petServiceDuration(own.duration, cells, pet).duration };
+  }
+  const parts = items
+    .filter((id) => d.base[id])
+    .map((id) => {
+      const b = d.base[id];
+      const cells = d.cells[id] ?? [];
+      return {
+        base: b.price,
+        pet: petServicePrice(b.price, cells, pet).price,
+        dur: petServiceDuration(b.duration, cells, pet).duration,
+        touched: petServicePrice(b.price, cells, pet).source !== "base",
+      };
+    });
+  const price = parts.some((p) => p.touched) ? petComboPrice(own.price, parts) : own.price;
+  const dur = parts.reduce((s, p) => s + p.dur, 0);
+  return { price, duration: dur > 0 ? dur : own.duration };
+}
+
+/** “a partir de”: menor valor entre o do serviço (se > 0) e as opções; null = sem opções */
+export function variantRange(
+  basePrice: number,
+  baseDuration: number,
+  cells: PetPriceCell[] | undefined
+): { minPrice: number; maxPrice: number; minDur: number; maxDur: number } | null {
+  if (!cells || cells.length === 0) return null;
+  const prices = cells.map((c) => c.price).filter((p): p is number => p != null);
+  const durs = cells.map((c) => c.duration_min).filter((p): p is number => p != null);
+  if (basePrice > 0 || prices.length === 0) prices.push(basePrice);
+  durs.push(baseDuration);
+  return { minPrice: Math.min(...prices), maxPrice: Math.max(...prices), minDur: Math.min(...durs), maxDur: Math.max(...durs) };
+}

@@ -8,22 +8,18 @@ import {
   addBookingItem,
   getBookingEditInfo,
   removeBookingItem,
-  setBookingDiscount,
   type BookingEditInfo,
-  type DiscountKind,
   type EditConflict,
 } from "@/app/admin/(painel)/agenda/actions";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { PackageVisitServices } from "@/components/admin/agenda/package-visit-services";
 import { ActionTile } from "@/components/admin/agenda/action-tile";
 import { ChangeMainService } from "@/components/admin/agenda/change-main-service";
+import { DiscountEditor, pctText } from "@/components/admin/agenda/discount-editor";
 import { brl, duration } from "@/lib/format";
-import { cn } from "@/lib/utils";
 
 /** Valores do agendamento a partir dos itens (mesma conta do banco: recalc_booking) */
 export function bookingTotals(info: BookingEditInfo) {
@@ -81,8 +77,6 @@ export function itemGroups(items: BookingEditInfo["items"]): ItemGroup[] {
   return out;
 }
 
-const pctText = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
-
 /** Carrega os dados de edição do agendamento quando `open` */
 export function useBookingEditInfo(bookingId: string, open: boolean) {
   const [info, setInfo] = useState<BookingEditInfo | null>(null);
@@ -138,11 +132,7 @@ export function EditBookingDialog({
   // 37_plano_fechado: adicional pago por um serviço do pacote da cliente
   const [usePackage, setUsePackage] = useState(false);
   const [conflict, setConflict] = useState<{ kind: EditConflict; message: string } | null>(null);
-  const [kind, setKind] = useState<DiscountKind>("valor");
-  const [value, setValue] = useState("");
-  const [reason, setReason] = useState("");
-
-  // abre sempre limpo; o desconto começa com o que já está no agendamento
+  // abre sempre limpo (o desconto começa com o que já está no agendamento: DiscountEditor)
   useEffect(() => {
     if (!open) return;
     setServiceId("");
@@ -150,17 +140,9 @@ export function EditBookingDialog({
     setUsePackage(false);
     setConflict(null);
   }, [open]);
-  useEffect(() => {
-    if (!info) return;
-    setKind(info.discount_kind ?? "valor");
-    setValue(info.discount_input ? String(info.discount_input).replace(".", ",") : "");
-    setReason(info.discount_reason ?? "");
-  }, [info]);
 
   const canEdit = info?.status === "pending" || info?.status === "confirmed";
   const totals = info ? bookingTotals(info) : null;
-  const limit = info?.discount_limit ?? null; // null = sem limite
-  const canDiscount = limit === null || limit > 0;
   const selected = info?.services.find((s) => s.id === serviceId);
   // o primeiro pacote (mais antigo) com saldo desse serviço
   const packageOption = info?.package_options?.find((o) => o.service_id === serviceId) ?? null;
@@ -195,19 +177,6 @@ export function EditBookingDialog({
       if (!r) return;
       if (!r.ok) return void toast.error(r.error);
       toast.success("Serviço removido");
-      await reload();
-    });
-  }
-
-  function applyDiscount(clear = false) {
-    // "1.234,56" ou "10,5" (vírgula decimal) e também "10.5"
-    const n = Number(value.includes(",") ? value.replace(/\./g, "").replace(",", ".") : value);
-    if (!clear && (!Number.isFinite(n) || n <= 0)) return void toast.error("Informe o valor do desconto.");
-    start(async () => {
-      const r = await setBookingDiscount(bookingId, clear ? null : kind, clear ? null : n, reason);
-      if (!r) return;
-      if (!r.ok) return void toast.error(r.error);
-      toast.success(clear ? "Desconto removido" : "Desconto aplicado");
       await reload();
     });
   }
@@ -385,76 +354,8 @@ export function EditBookingDialog({
             {/* Desconto */}
             {canEdit && (
               <section className="space-y-3">
-                <h3 className="text-sm font-semibold">
-                  Desconto
-                  {limit !== null && limit > 0 && (
-                    <span className="font-normal text-muted-foreground"> · seu limite: {pctText(limit)}%</span>
-                  )}
-                </h3>
-                {!canDiscount ? (
-                  <p className="text-sm text-muted-foreground">
-                    Desconto só pela matriz ou pela recepção.
-                    {info.discount_amount > 0 && ` Desconto atual: ${brl(info.discount_amount)}.`}
-                  </p>
-                ) : (
-                  <>
-                    <div className="flex gap-2">
-                      <div className="flex shrink-0 rounded-lg border p-1" role="group" aria-label="Tipo de desconto">
-                        {(["valor", "percentual"] as const).map((k) => (
-                          <button
-                            key={k}
-                            type="button"
-                            onClick={() => setKind(k)}
-                            className={cn(
-                              "h-9 min-w-[44px] rounded-md px-3 text-sm font-semibold",
-                              kind === k ? "bg-primary text-primary-foreground" : "text-muted-foreground"
-                            )}
-                            data-testid={`desconto-tipo-${k}`}
-                          >
-                            {k === "valor" ? "R$" : "%"}
-                          </button>
-                        ))}
-                      </div>
-                      <Input
-                        inputMode="decimal"
-                        placeholder={kind === "valor" ? "0,00" : "0"}
-                        value={value}
-                        onChange={(e) => setValue(e.target.value.replace(/[^\d,.]/g, ""))}
-                        className="h-11"
-                        aria-label="Valor do desconto"
-                        data-testid="input-desconto"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor={`motivo-${bookingId}`} className="text-xs text-muted-foreground">Motivo (opcional)</Label>
-                      <Input
-                        id={`motivo-${bookingId}`}
-                        maxLength={120}
-                        value={reason}
-                        onChange={(e) => setReason(e.target.value)}
-                        className="h-11"
-                        placeholder="Ex.: cliente fiel"
-                        data-testid="input-motivo-desconto"
-                      />
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      <Button variant="outline" className="h-11" disabled={pending} onClick={() => applyDiscount()} data-testid="btn-aplicar-desconto">
-                        Aplicar desconto
-                      </Button>
-                      {info.discount_kind && (
-                        <Button
-                          variant="ghost"
-                          className="h-11 text-destructive hover:bg-red-50 hover:text-destructive"
-                          disabled={pending}
-                          onClick={() => applyDiscount(true)}
-                          data-testid="btn-remover-desconto"
-                        >
-                          Remover desconto
-                        </Button>
-                      )}
-                    </div>
-                  </>
-                )}
+                <h3 className="text-sm font-semibold">Desconto</h3>
+                <DiscountEditor bookingId={bookingId} info={info} onChanged={reload} disabled={pending} />
               </section>
             )}
 

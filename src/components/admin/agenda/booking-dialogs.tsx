@@ -13,7 +13,7 @@
 // agendamento e só fecha quando o usuário fecha.
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCheck, Loader2, Plus, RefreshCw } from "lucide-react";
+import { BadgePercent, CheckCheck, Loader2, Plus, RefreshCw } from "lucide-react";
 import { attendeeText } from "@/lib/pets";
 import { toast } from "sonner";
 import {
@@ -31,6 +31,7 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { brl } from "@/lib/format";
 import { RescheduleDialog } from "@/components/admin/agenda/reschedule-dialog";
 import { EditBookingDialog, bookingTotals, itemGroups, useBookingEditInfo } from "@/components/admin/agenda/edit-booking-dialog";
+import { DiscountEditor } from "@/components/admin/agenda/discount-editor";
 import { ReopenDialog } from "@/components/admin/agenda/reopen-booking-button";
 import { RegisterPaymentDialog } from "@/components/admin/register-payment-dialog";
 import { PAYMENT_METHODS, PaymentSplit, newRow, splitParts, splitSummary, type SplitRow } from "@/components/admin/payment-split";
@@ -186,8 +187,18 @@ function CompleteDialog({ active, open, onClose }: { active: Active; open: boole
   const charge = totals?.charge ?? 0;
   const pay = splitSummary(rows, charge);
 
+  // desconto na hora: só com valor a cobrar (sessão de pacote sem adicional: não)
+  const [discountOpen, setDiscountOpen] = useState(false);
+  const canDiscountHere =
+    !!summary.info &&
+    (summary.info.status === "pending" || summary.info.status === "confirmed") &&
+    (totals ? totals.subtotal - totals.byPackage > 0 : false);
+
   useEffect(() => {
-    if (!open) setEditOpen(false);
+    if (!open) {
+      setEditOpen(false);
+      setDiscountOpen(false);
+    }
   }, [open]);
   // abre (ou o valor muda pelo Editar): recomeça sem forma escolhida
   useEffect(() => {
@@ -374,6 +385,38 @@ function CompleteDialog({ active, open, onClose }: { active: Active; open: boole
             </div>
           )}
 
+          {/* Desconto negociado na hora: direto aqui, sem abrir o Editar */}
+          {summary.info && canDiscountHere && !discountOpen && (
+            <Button
+              variant="outline"
+              className="h-11"
+              disabled={pending}
+              onClick={() => setDiscountOpen(true)}
+              data-testid={`btn-concluir-desconto-${b.id}`}
+            >
+              <BadgePercent className="mr-1.5 h-4 w-4" />
+              {totals && totals.discount > 0 ? `Mudar desconto (− ${brl(totals.discount)})` : "Dar desconto"}
+            </Button>
+          )}
+          {summary.info && canDiscountHere && discountOpen && (
+            <section className="space-y-2 rounded-xl border p-3" data-testid={`concluir-desconto-${b.id}`}>
+              <div className="flex items-center gap-1">
+                <h3 className="text-sm font-semibold">Desconto</h3>
+                <Ajuda id="desconto-concluir" />
+              </div>
+              <DiscountEditor
+                bookingId={b.id}
+                info={summary.info}
+                onChanged={async () => {
+                  await summary.reload();
+                  setDiscountOpen(false);
+                }}
+                disabled={pending}
+                testIdPrefix="concluir-"
+              />
+            </section>
+          )}
+
           <Button
             variant="outline"
             className="h-11"
@@ -381,7 +424,7 @@ function CompleteDialog({ active, open, onClose }: { active: Active; open: boole
             onClick={() => setEditOpen(true)}
             data-testid={`btn-concluir-editar-${b.id}`}
           >
-            <Plus className="mr-1.5 h-4 w-4" /> Adicionar serviço ou desconto
+            <Plus className="mr-1.5 h-4 w-4" /> Adicionar serviço
           </Button>
 
           {!askMethod && (

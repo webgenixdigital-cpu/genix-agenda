@@ -174,7 +174,10 @@ export function PackagesCard({
     p.sessions.find((s) => (s.status === "pending" || s.status === "confirmed") && s.booking_date >= today) ?? null;
   function openFixed(p: CustomerPackage) {
     const next = nextSession(p);
-    if (!next) return;
+    if (!next) {
+      toast.info("Este pacote não tem sessão agendada daqui para frente. Agende a próxima na Agenda e depois mude o horário fixo aqui.", { duration: 8000 });
+      return;
+    }
     startFixed(async () => {
       const b = await bookingForReschedule(next.id);
       if (!b) return void toast.error("Não foi possível abrir a próxima sessão.");
@@ -458,7 +461,7 @@ export function PackagesCard({
 
                 {canSell && p.effective_status !== "cancelled" && (
                   <div className="mt-3 flex flex-wrap justify-end gap-2 border-t pt-3">
-                    {!locked && nextSession(p) && (
+                    {!locked && p.effective_status !== "expired" && (
                       <Button
                         variant="outline"
                         size="sm"

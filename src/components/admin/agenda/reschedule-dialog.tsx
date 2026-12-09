@@ -103,6 +103,8 @@ export function RescheduleDialog({
       alive = false;
     };
   }, [open, b.id, b.series_id, b.customer_package_id]);
+  // sessão de pacote ou de série: a escolha aparece sempre (sem próximas, só explica)
+  const inGroup = !!b.series_id || !!b.customer_package_id;
   const canFollow = !!following && following > 0 && !overlay;
   const applyAll = canFollow && scope === "following";
 
@@ -365,7 +367,7 @@ export function RescheduleDialog({
             )}
 
             {/* 87: sessão de pacote ou de série — só esta ou esta e as próximas */}
-            {canFollow && (
+            {inGroup && !overlay && (
               <div className="space-y-2 rounded-xl border p-3" data-testid="remarcar-escopo">
                 <div className="flex items-center gap-1">
                   <Label>Aplicar em</Label>
@@ -374,16 +376,17 @@ export function RescheduleDialog({
                 <div className="grid gap-2 sm:grid-cols-2">
                   {([
                     ["one", "Só esta data"],
-                    ["following", `Esta e as próximas (${following})`],
+                    ["following", following === null ? "Esta e as próximas (…)" : `Esta e as próximas (${following})`],
                   ] as const).map(([v, label]) => (
                     <button
                       key={v}
                       type="button"
-                      aria-pressed={scope === v}
+                      aria-pressed={v === "following" ? applyAll : !applyAll}
+                      disabled={v === "following" && !canFollow}
                       onClick={() => setScope(v)}
                       className={cn(
-                        "min-h-11 rounded-lg border px-3 text-sm font-medium",
-                        scope === v ? "border-primary bg-primary text-primary-foreground" : "bg-white",
+                        "min-h-11 rounded-lg border px-3 text-sm font-medium disabled:opacity-50",
+                        (v === "following" ? applyAll : !applyAll) ? "border-primary bg-primary text-primary-foreground" : "bg-white",
                       )}
                       data-testid={`btn-remarcar-escopo-${v}`}
                     >
@@ -391,7 +394,10 @@ export function RescheduleDialog({
                     </button>
                   ))}
                 </div>
-                {scope === "following" && (
+                {following === 0 && (
+                  <p className="text-xs text-muted-foreground">Não há outras sessões agendadas depois desta.</p>
+                )}
+                {applyAll && (
                   <p className="text-xs text-muted-foreground">
                     As próximas andam os mesmos dias que esta e ficam no novo horário e profissional. A que não couber fica como estava, e você vê qual.
                   </p>

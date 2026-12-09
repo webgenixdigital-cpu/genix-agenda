@@ -250,14 +250,25 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   AFTER UPDATE OF `pet_id` em `bookings` e AFTER INSERT em `booking_items`; depois `recalc_booking`.
   Vale para todo caminho (manual, sobreposto, recorrência, datas fixas, renovação, adicional, troca de serviço,
   `set_package_pet`/`change_package_pet`). Combo: preço do combo × (soma dos preços do pet ÷ soma dos preços base),
-  dividido na proporção. Só pending/confirmed (concluído/cancelado não muda); sem pet nada muda. A **duração** por
-  porte (`service_pet_prices.duration_min`) não é aplicada.
-- **Tela de preço por porte e pelagem (pet):** no cadastro do serviço (só no nicho pet), `PetPriceGrid`
-  (`components/admin/servicos/pet-price-grid.tsx`): grade porte × (Qualquer + 5 pelagens), célula vazia = preço normal.
-  Grava em `service_pet_prices` (71) pela `saveService` (`petPrices`, só a diferença; RLS: só a matriz). No Novo
-  agendamento, `petPricesFor(pet)` mostra o valor do pet **antes** de salvar (lista de serviços e linha “Valor para…”).
-  Conta pura em `lib/pet-price.ts`, espelho do `get_pet_service_price` e do combo da 76 (quem grava é o banco, 76).
-  Duração por porte: fora por enquanto. Ajuda `preco-pet`.
+  dividido na proporção. Só pending/confirmed (concluído/cancelado não muda); sem pet nada muda.
+- **Tempo e custo por porte e pelagem (88):** `service_pet_prices` vale **campo a campo** (preço pode ser null; linha só
+  com tempo) — porte+pelagem > porte > serviço (`get_pet_service_price`, `get_pet_service_duration`,
+  `pet_service_total_duration` com combo = soma). `apply_pet_prices` também ajusta a **duração** dos itens (só quando há
+  tempo por porte) e o `recalc_booking` refaz o término, **sem nunca derrubar o agendamento**: se o tempo maior bater
+  em outro atendimento (23P01), em bloqueio que o horário antigo não pegava, na meia-noite, ou se for encaixe
+  sobreposto, fica o tempo anterior e `bookings.pet_duration_wanted` guarda o que não coube (aviso no card, ajuda
+  `tempo-pet-nao-coube`); remarcar (data/horário/profissional) tenta de novo (`trg_zz_booking_pet_duration_retry`).
+  Mudar a grade **não** mexe nos agendamentos que já existem. `manual_booking_slots(..., p_pet)`: horários do Novo
+  agendamento com o tempo do pet. Vitrine e prévias de recorrência/datas fixas usam o tempo do serviço. Custo por porte
+  em `service_pet_costs` (**só matriz/demo leem**; a tabela de preços é pública), grava `save_service_pet_costs`
+  (matriz, Básico+); `service_direct_cost(serviço, pet)` e `booking_cost_snapshot` usam o pet → margem certa.
+- **Tela por porte e pelagem (pet, 88):** no cadastro do serviço (só no nicho pet), `PetPriceGrid`
+  (`components/admin/servicos/pet-price-grid.tsx`): uma aba por porte; dentro, “Qualquer pelagem” + 5 pelagens, cada
+  uma com tempo, valor e custo (custo só com `costAllowed`); campo vazio = o de cima ou o do serviço.
+  Grava em `service_pet_prices` pela `saveService` (`petPrices`, só a diferença; RLS: só a matriz) e o custo por
+  `save_service_pet_costs` (`petCosts`). No Novo agendamento, `petPricesFor(pet)` mostra valor e tempo do pet **antes**
+  de salvar, e `listManualSlots(..., petId)` usa o tempo do porte. Conta pura em `lib/pet-price.ts`
+  (`petServicePrice`, `petServiceDuration`, espelhos do banco). Ajuda `preco-pet`.
 - **Renovação automática de pacote (72, Profissional+, opcional; pensado para pet shop):** opt-in em 2 níveis —
   `businesses.package_auto_renew` (Configurações, `save_package_settings`, desligado) e `auto_renew` no modelo
   (`set_template_auto_renew`, padrão da venda) e no pacote vendido (`set_package_auto_renew`; false = “Parar renovação”,

@@ -41,7 +41,7 @@ export async function loadAgenda(ctx: AdminContext, wholeTeam: boolean, o: Optio
   const page = (n: number) => {
     let q = supabase
       .from("bookings")
-      .select(`id, booking_date, start_time, end_time, customer_name, customer_phone, customer_phone_country, customer_notes, customer_id, service_name, professional_name, professional_id, service_id, price, status, source, customer_package_id, series_id, auto_confirm_reason, items_count, payment_status, ${withPaid ? "amount_paid, " : ""}overlay, service_started_at${isPet ? ", transport, pet_id, pet:pets(name), items:booking_items(service_id)" : ""}`)
+      .select(`id, booking_date, start_time, end_time, customer_name, customer_phone, customer_phone_country, customer_notes, customer_id, service_name, professional_name, professional_id, service_id, price, status, source, customer_package_id, series_id, auto_confirm_reason, items_count, payment_status, ${withPaid ? "amount_paid, " : ""}overlay, service_started_at${isPet ? ", transport, pet_id, pet_duration_wanted, pet:pets(name), items:booking_items(service_id)" : ""}`)
       .eq("business_id", business.id)
       .order("booking_date")
       .order("start_time")

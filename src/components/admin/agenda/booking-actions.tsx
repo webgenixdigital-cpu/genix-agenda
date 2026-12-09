@@ -64,6 +64,8 @@ export type AgendaBooking = {
   service_started_at?: string | null;
   /** 83: hora do início (HH:MM) no fuso do espaço, montada no servidor */
   started_time?: string | null;
+  /** 88: tempo do porte do pet (min) que não coube na agenda; null = tudo certo */
+  pet_duration_wanted?: number | null;
 };
 
 /** Dados para o botão "Remarcar" (opcional: sem ele, o botão não aparece) */

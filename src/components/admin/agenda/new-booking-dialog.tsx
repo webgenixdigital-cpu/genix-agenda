@@ -222,7 +222,13 @@ export function NewBookingDialog({
   const petLabel = petId ? pets.find((p) => p.id === petId)?.name ?? "" : newPetName.trim();
 
   // preço do pet escolhido (porte × pelagem), mostrado ANTES de salvar; o banco grava o mesmo (76)
-  const [petPrices, setPetPrices] = useState<{ petId: string; size: string | null; coat: string | null; prices: Record<string, PetPriceInfo> } | null>(null);
+  const [petPrices, setPetPrices] = useState<{
+    petId: string;
+    size: string | null;
+    coat: string | null;
+    prices: Record<string, PetPriceInfo>;
+    durations?: Record<string, number>;
+  } | null>(null);
   useEffect(() => {
     if (!open || !petMode || !petId) return setPetPrices(null);
     let alive = true;
@@ -232,6 +238,8 @@ export function NewBookingDialog({
     };
   }, [open, petMode, petId]);
   const petPriceOf = (serviceId: string) => (petPrices?.petId === petId ? petPrices?.prices[serviceId] : undefined);
+  /** 88: tempo do porte do pet (min), quando muda */
+  const petDurationOf = (serviceId: string) => (petPrices?.petId === petId ? petPrices?.durations?.[serviceId] : undefined);
   /** " (Grande, pelagem longa)" / " (Grande)" */
   const petPriceWhy = (source: PetPriceInfo["source"]) => {
     const size = petPrices?.size ? PET_SIZE_LABEL[petPrices.size as PetSize] ?? petPrices.size : null;
@@ -341,7 +349,8 @@ export function NewBookingDialog({
     setSlotsError(null);
     if (!open || !serviceId) return;
     let alive = true;
-    listManualSlots(serviceId, date).then((r) => {
+    // 88: com pet, os horários livres usam o tempo do porte dele
+    listManualSlots(serviceId, date, null, petMode ? petId : null).then((r) => {
       if (!alive || !r) return;
       if (r.ok) setSlots(r.slots);
       else setSlotsError(r.error);
@@ -349,20 +358,20 @@ export function NewBookingDialog({
     return () => {
       alive = false;
     };
-  }, [open, serviceId, date]);
+  }, [open, serviceId, date, petMode, petId]);
 
   useEffect(() => {
     setFitSlot(undefined);
     if (!open || !fit || !serviceId || !fitTime) return;
     let alive = true;
-    listManualSlots(serviceId, date, fitTime).then((r) => {
+    listManualSlots(serviceId, date, fitTime, petMode ? petId : null).then((r) => {
       if (!alive || !r) return;
       setFitSlot(r.ok ? (r.slots[0] ?? null) : null);
     });
     return () => {
       alive = false;
     };
-  }, [open, fit, serviceId, date, fitTime]);
+  }, [open, fit, serviceId, date, fitTime, petMode, petId]);
 
   // horários chegaram: aplica o clique da grade; senão, tira o horário que deixou de valer
   useEffect(() => {
@@ -928,7 +937,7 @@ export function NewBookingDialog({
                 <SelectContent>
                   {services.map((s) => (
                     <SelectItem key={s.id} value={s.id}>
-                      {s.kind === "combo" ? "Combo " : ""}{s.name} · {duration(s.duration_min)} · {brl(petPriceOf(s.id)?.price ?? s.price)}
+                      {s.kind === "combo" ? "Combo " : ""}{s.name} · {duration(petDurationOf(s.id) ?? s.duration_min)} · {brl(petPriceOf(s.id)?.price ?? s.price)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -940,6 +949,17 @@ export function NewBookingDialog({
                   <span>
                     Valor para {petLabel || "este pet"}{petPriceWhy(petPriceOf(service.id)!.source)}:{" "}
                     <strong className="text-foreground">{brl(petPriceOf(service.id)!.price)}</strong> · preço normal {brl(service.price)}
+                  </span>
+                </p>
+              )}
+              {/* 88: tempo do porte (os horários abaixo já contam com ele) */}
+              {petMode && service && petDurationOf(service.id) !== undefined && (
+                <p className="flex items-start gap-1.5 text-xs text-muted-foreground" data-testid="tempo-pet-agendamento">
+                  <PawPrint className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                  <span>
+                    Tempo para {petLabel || "este pet"}:{" "}
+                    <strong className="text-foreground">{duration(petDurationOf(service.id)!)}</strong> · normal{" "}
+                    {duration(service.duration_min)}. Os horários abaixo já contam com esse tempo.
                   </span>
                 </p>
               )}

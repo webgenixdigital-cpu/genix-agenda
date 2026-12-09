@@ -362,8 +362,9 @@ export default async function ClientePage({ params }: Props) {
       used_on: u.used_on,
       note: u.note,
     })),
+    // 87: sessão ligada pelos serviços do pacote OU pelo próprio agendamento
     sessions: list
-      .filter((b) => linked(b).some((i) => i.customer_package_id === p.id))
+      .filter((b) => b.customer_package_id === p.id || linked(b).some((i) => i.customer_package_id === p.id))
       .sort((a, b) => (a.booking_date + a.start_time).localeCompare(b.booking_date + b.start_time))
       .map((b) => ({
         id: b.id,

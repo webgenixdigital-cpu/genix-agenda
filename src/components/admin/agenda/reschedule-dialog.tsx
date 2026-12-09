@@ -55,6 +55,8 @@ export function RescheduleDialog({
   const [pending, start] = useTransition();
   // 87: sessões depois desta (mesma série ou pacote); null = ainda contando
   const [following, setFollowing] = useState<number | null>(null);
+  // sessão de pacote/série (o servidor confere também o pacote ligado pelos serviços)
+  const [inGroup, setInGroup] = useState(!!b.series_id || !!b.customer_package_id);
   const [scope, setScope] = useState<"one" | "following">(defaultScope);
   const [result, setResult] = useState<{ moved: number; skipped: FollowingSkip[] } | null>(null);
   const [calOpen, setCalOpen] = useState(false);
@@ -88,23 +90,27 @@ export function RescheduleDialog({
     setDone(null);
     setScope(defaultScope);
     setFollowing(null);
+    setInGroup(!!b.series_id || !!b.customer_package_id);
     setResult(null);
   }
   if (!open && loadedFor) setLoadedFor(false);
 
-  // 87: conta as próximas sessões (só sessão de pacote ou de série)
+  // 87: conta as próximas sessões (pacote ligado pelo agendamento ou pelos serviços, ou série)
   useEffect(() => {
-    if (!open || (!b.series_id && !b.customer_package_id)) return;
+    if (!open) return;
     let alive = true;
-    countFollowingSessions(b.id).then((n) => {
-      if (alive) setFollowing(typeof n === "number" ? n : 0);
-    });
+    countFollowingSessions(b.id)
+      .then((r) => {
+        if (!alive || !r) return;
+        setInGroup(r.inGroup);
+        setFollowing(r.count);
+      })
+      .catch(() => alive && setFollowing(0));
     return () => {
       alive = false;
     };
-  }, [open, b.id, b.series_id, b.customer_package_id]);
+  }, [open, b.id]);
   // sessão de pacote ou de série: a escolha aparece sempre (sem próximas, só explica)
-  const inGroup = !!b.series_id || !!b.customer_package_id;
   const canFollow = !!following && following > 0 && !overlay;
   const applyAll = canFollow && scope === "following";
 

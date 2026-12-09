@@ -1057,22 +1057,55 @@ export async function rescheduleBooking(input: {
 // ---------------------------------------------------------------------
 // 87 — Remarcar “Esta e as próximas” (sessões de pacote e de série)
 // ---------------------------------------------------------------------
-/** Quantas sessões vêm depois desta (mesma série; sem série, mesmo pacote), pendentes ou confirmadas */
-export async function countFollowingSessions(bookingId: string): Promise<number> {
+/**
+ * Sessões depois desta, pendentes ou confirmadas: mesma série; sem série, mesmo pacote
+ * (ligado pelo agendamento OU pelos serviços do pacote). inGroup = é sessão de pacote/série.
+ */
+export async function countFollowingSessions(bookingId: string): Promise<{ inGroup: boolean; count: number }> {
   const { business } = await getAdminContext();
   const supabase = createClient();
   const { data: b } = await supabase
-    .from("bookings").select("id, booking_date, start_time, series_id, customer_package_id")
+    .from("bookings")
+    .select("id, booking_date, start_time, series_id, customer_package_id, items:booking_items(customer_package_items(customer_package_id))")
     .eq("id", bookingId).eq("business_id", business.id).maybeSingle();
-  if (!b || (!b.series_id && !b.customer_package_id)) return 0;
-  let q = supabase
-    .from("bookings").select("id, booking_date, start_time")
-    .eq("business_id", business.id).neq("id", b.id).in("status", ["pending", "confirmed"])
-    .gte("booking_date", b.booking_date);
-  q = b.series_id ? q.eq("series_id", b.series_id) : q.eq("customer_package_id", b.customer_package_id);
-  const { data } = await q;
+  if (!b) return { inGroup: false, count: 0 };
+  type Link = { customer_package_id: string } | null;
+  const pkgs = new Set<string>();
+  if (b.customer_package_id) pkgs.add(b.customer_package_id as string);
+  for (const i of (b.items ?? []) as unknown as { customer_package_items: Link | Link[] }[]) {
+    const links = Array.isArray(i.customer_package_items) ? i.customer_package_items : [i.customer_package_items];
+    for (const l of links) if (l?.customer_package_id) pkgs.add(l.customer_package_id);
+  }
+  if (!b.series_id && pkgs.size === 0) return { inGroup: false, count: 0 };
+
   const key = `${b.booking_date} ${b.start_time}`;
-  return (data ?? []).filter((x) => `${x.booking_date} ${x.start_time}` > key).length;
+  const later = (rows: { id: string; booking_date: string; start_time: string }[] | null) =>
+    (rows ?? []).filter((x) => x.id !== b.id && `${x.booking_date} ${x.start_time}` > key);
+  const base = () =>
+    supabase.from("bookings").select("id, booking_date, start_time")
+      .eq("business_id", business.id).in("status", ["pending", "confirmed"]).gte("booking_date", b.booking_date);
+
+  if (b.series_id) {
+    const { data } = await base().eq("series_id", b.series_id);
+    return { inGroup: true, count: later(data).length };
+  }
+  const ids = Array.from(pkgs);
+  const [{ data: direct }, { data: viaItems }] = await Promise.all([
+    base().in("customer_package_id", ids),
+    supabase
+      .from("booking_items")
+      .select("booking:bookings!inner(id, booking_date, start_time, status, business_id), customer_package_items!inner(customer_package_id)")
+      .in("customer_package_items.customer_package_id", ids)
+      .in("booking.status", ["pending", "confirmed"])
+      .eq("booking.business_id", business.id),
+  ]);
+  const all = new Map<string, { id: string; booking_date: string; start_time: string }>();
+  for (const x of later(direct)) all.set(x.id, x);
+  const fromItems = ((viaItems ?? []) as unknown as { booking: { id: string; booking_date: string; start_time: string } | null }[])
+    .map((r) => r.booking)
+    .filter((x): x is { id: string; booking_date: string; start_time: string } => !!x);
+  for (const x of later(fromItems)) all.set(x.id, x);
+  return { inGroup: true, count: all.size };
 }
 
 export type FollowingSkip = { date: string; time: string; newDate: string; reason: string };

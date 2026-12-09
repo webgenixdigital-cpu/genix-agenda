@@ -680,6 +680,7 @@ const AJUDA_TEXTOS = {
     serve: "Marca que o atendimento foi feito e lança o valor no caixa.",
     passos: [
       "Toque em “Concluir” e confira o valor.",
+      "Negociou um valor menor com o cliente? Toque em “Dar desconto” e aplique em R$ ou %.",
       "Toque na forma de pagamento: ela fica marcada e aparece o campo Valor, já com o total.",
       "Pagou em mais de uma forma (ex.: parte no débito e parte no crédito)? Mude o valor e toque em “Outra forma”.",
       "Confira o resumo (Total · Lançado · Falta) e toque em “Concluir e lançar”.",
@@ -689,6 +690,21 @@ const AJUDA_TEXTOS = {
       "Se o cliente pagou só uma parte, ponha o valor pago: o botão vira “Concluir com R$ … pendente” e o resto fica como Pagamento pendente.",
       "Sessão de pacote não entra no caixa de novo: já foi paga na venda.",
       `Depois de concluir, você pode mandar ao cliente o link de avaliação. ${planNote("pedidoAvaliacao")}`,
+    ],
+  },
+  "desconto-concluir": {
+    titulo: "Desconto na hora de concluir",
+    serve: "Dá um desconto negociado com o cliente no momento do pagamento, sem sair do Concluir.",
+    passos: [
+      "No Concluir, toque em “Dar desconto”.",
+      "Escolha R$ (valor) ou % (porcentagem) e informe quanto.",
+      "Se quiser, escreva o motivo (ex.: “negociado na hora”). Toque em “Aplicar desconto”.",
+      "O total a cobrar é refeito na hora; depois escolha a forma de pagamento e conclua.",
+    ],
+    atencao: [
+      "O profissional só dá desconto até o limite definido em Configurações. Acima disso, peça para a matriz ou a recepção.",
+      "O desconto vale só para este atendimento e fica registrado com o motivo.",
+      "Sessão de pacote sem serviço adicional não mostra o desconto: não há nada a cobrar.",
     ],
   },
   "pagamento-pendente": {

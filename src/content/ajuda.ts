@@ -84,6 +84,22 @@ const AJUDA_TEXTOS = {
       "Na renovação automática, o pacote novo continua com o mesmo leva e traz.",
     ],
   },
+  "remarcar-proximas": {
+    titulo: "Esta e as próximas",
+    serve:
+      "Ao remarcar uma sessão de pacote ou de série, leva a mudança também para as sessões seguintes. É o jeito de trocar o horário fixo do cliente.",
+    passos: [
+      "Escolha o novo dia, horário e profissional como num Remarcar comum.",
+      "Em “Aplicar em”, toque em “Esta e as próximas”.",
+      "As sessões seguintes andam o mesmo número de dias que esta e ficam no novo horário e profissional. Se você mudou de segunda para terça, todas passam para terça.",
+    ],
+    atencao: [
+      "Cada sessão passa pelas regras de sempre: expediente, bloqueios e horários ocupados. A que não couber fica como estava, e a tela mostra qual e por quê.",
+      "Só mudam as sessões pendentes ou confirmadas que vêm depois desta. As anteriores e as concluídas ficam como estão.",
+      "Na ficha do cliente, o botão “Horário fixo” do pacote abre este mesmo Remarcar na próxima sessão.",
+      "Numa série com renovação automática, o novo horário vale também para os próximos ciclos.",
+    ],
+  },
   "dar-baixa-agenda": {
     titulo: "Dar baixa em pacote",
     serve:

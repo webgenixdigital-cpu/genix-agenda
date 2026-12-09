@@ -11,6 +11,7 @@ import { PET_NICHE_ID } from "@/lib/pets";
 import { petCoatKey, petComboPrice, petServicePrice, type CoatKey, type PetPriceCell, type PetSize } from "@/lib/pet-price";
 import { activeDrivers, pickDriver, type ActiveDriver } from "@/lib/drivers";
 import { overlapToConfirm } from "@/lib/overlap";
+import type { AgendaBooking } from "@/components/admin/agenda/booking-actions";
 import { customerIdsByPetName, petNamesByCustomer } from "@/lib/pet-search";
 import { ADDRESS_SELECT, EMPTY_ADDRESS, addressColumns, addressFromRow, addressProblem, loadDistricts, type AddressRow, type AddressValue, type District } from "@/lib/address";
 
@@ -1000,6 +1001,8 @@ const RESCHEDULE_ERRORS: Record<string, string> = {
   SEM_PERMISSAO: "Você não pode remarcar este agendamento para essa agenda.",
   NAO_ENCONTRADO: "Agendamento não encontrado.",
   DADOS_INVALIDOS: "Escolha a data e o horário.",
+  // 87: “Esta e as próximas”
+  SEM_PROXIMAS: "Essa sessão não faz parte de um pacote nem de uma série.",
 };
 const rescheduleError = (message?: string) =>
   RESCHEDULE_ERRORS[Object.keys(RESCHEDULE_ERRORS).find((k) => message?.includes(k)) ?? ""] ??
@@ -1049,6 +1052,113 @@ export async function rescheduleBooking(input: {
   revalidatePath("/admin/clientes");
   const r = data as { date: string; time: string; professional: string };
   return { ok: true, date: r.date, time: r.time, professional: r.professional };
+}
+
+// ---------------------------------------------------------------------
+// 87 — Remarcar “Esta e as próximas” (sessões de pacote e de série)
+// ---------------------------------------------------------------------
+/**
+ * Sessões depois desta, pendentes ou confirmadas: mesma série; sem série, mesmo pacote
+ * (ligado pelo agendamento OU pelos serviços do pacote). inGroup = é sessão de pacote/série.
+ */
+export async function countFollowingSessions(bookingId: string): Promise<{ inGroup: boolean; count: number }> {
+  const { business } = await getAdminContext();
+  const supabase = createClient();
+  const { data: b } = await supabase
+    .from("bookings")
+    .select("id, booking_date, start_time, series_id, customer_package_id, items:booking_items(customer_package_items(customer_package_id))")
+    .eq("id", bookingId).eq("business_id", business.id).maybeSingle();
+  if (!b) return { inGroup: false, count: 0 };
+  type Link = { customer_package_id: string } | null;
+  const pkgs = new Set<string>();
+  if (b.customer_package_id) pkgs.add(b.customer_package_id as string);
+  for (const i of (b.items ?? []) as unknown as { customer_package_items: Link | Link[] }[]) {
+    const links = Array.isArray(i.customer_package_items) ? i.customer_package_items : [i.customer_package_items];
+    for (const l of links) if (l?.customer_package_id) pkgs.add(l.customer_package_id);
+  }
+  if (!b.series_id && pkgs.size === 0) return { inGroup: false, count: 0 };
+
+  const key = `${b.booking_date} ${b.start_time}`;
+  const later = (rows: { id: string; booking_date: string; start_time: string }[] | null) =>
+    (rows ?? []).filter((x) => x.id !== b.id && `${x.booking_date} ${x.start_time}` > key);
+  const base = () =>
+    supabase.from("bookings").select("id, booking_date, start_time")
+      .eq("business_id", business.id).in("status", ["pending", "confirmed"]).gte("booking_date", b.booking_date);
+
+  if (b.series_id) {
+    const { data } = await base().eq("series_id", b.series_id);
+    return { inGroup: true, count: later(data).length };
+  }
+  const ids = Array.from(pkgs);
+  const [{ data: direct }, { data: viaItems }] = await Promise.all([
+    base().in("customer_package_id", ids),
+    supabase
+      .from("booking_items")
+      .select("booking:bookings!inner(id, booking_date, start_time, status, business_id), customer_package_items!inner(customer_package_id)")
+      .in("customer_package_items.customer_package_id", ids)
+      .in("booking.status", ["pending", "confirmed"])
+      .eq("booking.business_id", business.id),
+  ]);
+  const all = new Map<string, { id: string; booking_date: string; start_time: string }>();
+  for (const x of later(direct)) all.set(x.id, x);
+  const fromItems = ((viaItems ?? []) as unknown as { booking: { id: string; booking_date: string; start_time: string } | null }[])
+    .map((r) => r.booking)
+    .filter((x): x is { id: string; booking_date: string; start_time: string } => !!x);
+  for (const x of later(fromItems)) all.set(x.id, x);
+  return { inGroup: true, count: all.size };
+}
+
+export type FollowingSkip = { date: string; time: string; newDate: string; reason: string };
+
+export async function rescheduleFollowing(input: {
+  bookingId: string;
+  professionalId: string;
+  date: string;
+  time: string;
+  fit: boolean;
+}): Promise<
+  | { ok: true; date: string; time: string; professional: string; moved: number; skipped: FollowingSkip[] }
+  | { ok: false; error: string }
+> {
+  await getEditorContext();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date) || !/^\d{2}:\d{2}$/.test(input.time)) {
+    return { ok: false, error: "Escolha a data e o horário." };
+  }
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("reschedule_booking_following", {
+    p_booking: input.bookingId,
+    p_professional: input.professionalId,
+    p_date: input.date,
+    p_time: input.time,
+    p_fit: input.fit,
+  });
+  if (error) return { ok: false, error: rescheduleError(error.message) };
+  refresh();
+  revalidatePath("/admin/lembretes");
+  revalidatePath("/admin/clientes");
+  revalidatePath("/admin/leva-e-traz");
+  const r = data as {
+    date: string; time: string; professional: string; moved: number;
+    skipped: { date: string; time: string; new_date: string; issue: string }[];
+  };
+  return {
+    ok: true,
+    date: r.date,
+    time: r.time,
+    professional: r.professional,
+    moved: Number(r.moved ?? 0),
+    skipped: (r.skipped ?? []).map((s) => ({ date: s.date, time: s.time, newDate: s.new_date, reason: rescheduleError(s.issue) })),
+  };
+}
+
+/** 87: dados para abrir o Remarcar fora da Agenda (ficha: “Horário fixo” do pacote) */
+export async function bookingForReschedule(bookingId: string): Promise<AgendaBooking | null> {
+  const { business } = await getAdminContext();
+  const { data } = await createClient()
+    .from("bookings")
+    .select("id, booking_date, start_time, end_time, customer_name, customer_phone, customer_phone_country, customer_notes, service_name, professional_name, professional_id, service_id, price, status, source, customer_package_id, series_id, overlay")
+    .eq("id", bookingId).eq("business_id", business.id).maybeSingle();
+  return (data as AgendaBooking | null) ?? null;
 }
 
 // ---------------------------------------------------------------------

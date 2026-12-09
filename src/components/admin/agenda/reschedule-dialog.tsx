@@ -4,10 +4,10 @@ import { Ajuda } from "@/components/ajuda";
 import { useEffect, useState, useTransition } from "react";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { CalendarDays, CheckCircle2, Layers2, Loader2, Lock, MessageCircle } from "lucide-react";
+import { AlertTriangle, CalendarDays, CheckCircle2, Layers2, Loader2, Lock, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { listRescheduleSlots, rescheduleBooking, rescheduleOverlay } from "@/app/admin/(painel)/agenda/actions";
+import { countFollowingSessions, listRescheduleSlots, rescheduleBooking, rescheduleFollowing, rescheduleOverlay, type FollowingSkip } from "@/app/admin/(painel)/agenda/actions";
 import { OverlayPreview } from "@/components/admin/agenda/overlay-preview";
 import type { AgendaBooking } from "@/components/admin/agenda/booking-actions";
 import { Button } from "@/components/ui/button";
@@ -35,6 +35,7 @@ export function RescheduleDialog({
   canFit = true,
   canOverlay = false,
   today,
+  defaultScope = "one",
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -48,8 +49,16 @@ export function RescheduleDialog({
   /** 50/51: matriz, recepção e profissional (na própria agenda) remarcam como encaixe sobreposto */
   canOverlay?: boolean;
   today: string;
+  /** 87: “following” = abre em “Esta e as próximas” (horário fixo do pacote) */
+  defaultScope?: "one" | "following";
 }) {
   const [pending, start] = useTransition();
+  // 87: sessões depois desta (mesma série ou pacote); null = ainda contando
+  const [following, setFollowing] = useState<number | null>(null);
+  // sessão de pacote/série (o servidor confere também o pacote ligado pelos serviços)
+  const [inGroup, setInGroup] = useState(!!b.series_id || !!b.customer_package_id);
+  const [scope, setScope] = useState<"one" | "following">(defaultScope);
+  const [result, setResult] = useState<{ moved: number; skipped: FollowingSkip[] } | null>(null);
   const [calOpen, setCalOpen] = useState(false);
   const [professionalId, setProfessionalId] = useState(b.professional_id);
   const [date, setDate] = useState(b.booking_date);
@@ -79,8 +88,31 @@ export function RescheduleDialog({
     setOvOk(false);
     setError(null);
     setDone(null);
+    setScope(defaultScope);
+    setFollowing(null);
+    setInGroup(!!b.series_id || !!b.customer_package_id);
+    setResult(null);
   }
   if (!open && loadedFor) setLoadedFor(false);
+
+  // 87: conta as próximas sessões (pacote ligado pelo agendamento ou pelos serviços, ou série)
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    countFollowingSessions(b.id)
+      .then((r) => {
+        if (!alive || !r) return;
+        setInGroup(r.inGroup);
+        setFollowing(r.count);
+      })
+      .catch(() => alive && setFollowing(0));
+    return () => {
+      alive = false;
+    };
+  }, [open, b.id]);
+  // sessão de pacote ou de série: a escolha aparece sempre (sem próximas, só explica)
+  const canFollow = !!following && following > 0 && !overlay;
+  const applyAll = canFollow && scope === "following";
 
   const pros = professionals.filter((p) => !b.service_id || !p.serviceIds || p.serviceIds.includes(b.service_id));
 
@@ -110,6 +142,15 @@ export function RescheduleDialog({
     setError(null);
     if (!/^\d{2}:\d{2}$/.test(chosen)) return setError("Escolha o horário.");
     start(async () => {
+      if (applyAll) {
+        const r = await rescheduleFollowing({ bookingId: b.id, professionalId, date, time: chosen, fit });
+        if (!r) return; // demonstração: o servidor redirecionou
+        if (!r.ok) return setError(r.error);
+        toast.success(r.moved > 0 ? `Remarcado · esta e mais ${r.moved} ${r.moved === 1 ? "sessão" : "sessões"}` : "Agendamento remarcado");
+        setResult({ moved: r.moved, skipped: r.skipped });
+        setDone({ date: r.date, time: r.time, professional: r.professional });
+        return;
+      }
       const r = overlay
         ? await rescheduleOverlay({ bookingId: b.id, professionalId, date, time: chosen })
         : await rescheduleBooking({ bookingId: b.id, professionalId, date, time: chosen, fit });
@@ -148,8 +189,29 @@ export function RescheduleDialog({
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
               <span>
                 Novo horário: <strong className="first-letter:uppercase">{longDate(done.date)}</strong>, às {done.time}, com {done.professional}.
+                {result && result.moved > 0 && (
+                  <span className="block">
+                    E mais {result.moved} {result.moved === 1 ? "sessão seguinte" : "sessões seguintes"}, no mesmo horário.
+                  </span>
+                )}
               </span>
             </p>
+            {result && result.skipped.length > 0 && (
+              <div className="space-y-1 rounded-xl bg-amber-50 p-3 text-sm text-amber-900" data-testid="remarcar-proximas-puladas">
+                <p className="flex items-center gap-1.5 font-semibold">
+                  <AlertTriangle className="h-4 w-4 shrink-0" />
+                  {result.skipped.length === 1 ? "1 sessão ficou como estava:" : `${result.skipped.length} sessões ficaram como estavam:`}
+                </p>
+                <ul className="space-y-0.5 text-xs">
+                  {result.skipped.map((s) => (
+                    <li key={`${s.date}-${s.time}`}>
+                      {s.date.split("-").reverse().join("/")} às {s.time} (iria para {s.newDate.split("-").reverse().join("/")}) — {s.reason}
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-xs">Remarque essas sessões uma a uma, se precisar.</p>
+              </div>
+            )}
             {wa && (
               <Button asChild className="h-12 w-full bg-whatsapp text-base text-white hover:bg-whatsapp-hover">
                 <a href={wa} target="_blank" rel="noopener noreferrer" data-testid={`btn-avisar-remarcacao-${b.id}`}>
@@ -310,6 +372,45 @@ export function RescheduleDialog({
               </div>
             )}
 
+            {/* 87: sessão de pacote ou de série — só esta ou esta e as próximas */}
+            {inGroup && !overlay && (
+              <div className="space-y-2 rounded-xl border p-3" data-testid="remarcar-escopo">
+                <div className="flex items-center gap-1">
+                  <Label>Aplicar em</Label>
+                  <Ajuda id="remarcar-proximas" />
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {([
+                    ["one", "Só esta data"],
+                    ["following", following === null ? "Esta e as próximas (…)" : `Esta e as próximas (${following})`],
+                  ] as const).map(([v, label]) => (
+                    <button
+                      key={v}
+                      type="button"
+                      aria-pressed={v === "following" ? applyAll : !applyAll}
+                      disabled={v === "following" && !canFollow}
+                      onClick={() => setScope(v)}
+                      className={cn(
+                        "min-h-11 rounded-lg border px-3 text-sm font-medium disabled:opacity-50",
+                        (v === "following" ? applyAll : !applyAll) ? "border-primary bg-primary text-primary-foreground" : "bg-white",
+                      )}
+                      data-testid={`btn-remarcar-escopo-${v}`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {following === 0 && (
+                  <p className="text-xs text-muted-foreground">Não há outras sessões agendadas depois desta.</p>
+                )}
+                {applyAll && (
+                  <p className="text-xs text-muted-foreground">
+                    As próximas andam os mesmos dias que esta e ficam no novo horário e profissional. A que não couber fica como estava, e você vê qual.
+                  </p>
+                )}
+              </div>
+            )}
+
             {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-destructive">{error}</p>}
 
             <Button
@@ -318,7 +419,13 @@ export function RescheduleDialog({
               onClick={save}
               data-testid="btn-salvar-remarcacao"
             >
-              {pending ? <Loader2 className="h-5 w-5 animate-spin" /> : chosen ? `Remarcar para ${chosen}` : "Escolha o horário"}
+              {pending ? (
+                <Loader2 className="h-5 w-5 animate-spin" />
+              ) : chosen ? (
+                applyAll ? `Remarcar esta e as próximas para ${chosen}` : `Remarcar para ${chosen}`
+              ) : (
+                "Escolha o horário"
+              )}
             </Button>
           </div>
         )}

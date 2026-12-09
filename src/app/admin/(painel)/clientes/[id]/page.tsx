@@ -362,8 +362,9 @@ export default async function ClientePage({ params }: Props) {
       used_on: u.used_on,
       note: u.note,
     })),
+    // 87: sessão ligada pelos serviços do pacote OU pelo próprio agendamento
     sessions: list
-      .filter((b) => linked(b).some((i) => i.customer_package_id === p.id))
+      .filter((b) => b.customer_package_id === p.id || linked(b).some((i) => i.customer_package_id === p.id))
       .sort((a, b) => (a.booking_date + a.start_time).localeCompare(b.booking_date + b.start_time))
       .map((b) => ({
         id: b.id,
@@ -497,6 +498,7 @@ export default async function ClientePage({ params }: Props) {
           renewEnabled={sale.renewEnabled || !!(business as { package_auto_renew?: boolean }).package_auto_renew}
           today={todayInZone(business.timezone)}
           pets={isPet ? ((pets ?? []) as Pet[]).filter((p) => p.active).map((p) => ({ id: p.id, name: p.name })) : undefined}
+          businessName={business.name}
           transportCtx={isPet ? { address: addressFromRow(tutorAddress as AddressRow | null), districts } : undefined}
         />
       )}

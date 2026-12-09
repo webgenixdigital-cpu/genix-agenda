@@ -497,6 +497,7 @@ export default async function ClientePage({ params }: Props) {
           renewEnabled={sale.renewEnabled || !!(business as { package_auto_renew?: boolean }).package_auto_renew}
           today={todayInZone(business.timezone)}
           pets={isPet ? ((pets ?? []) as Pet[]).filter((p) => p.active).map((p) => ({ id: p.id, name: p.name })) : undefined}
+          businessName={business.name}
           transportCtx={isPet ? { address: addressFromRow(tutorAddress as AddressRow | null), districts } : undefined}
         />
       )}

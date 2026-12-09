@@ -11,6 +11,7 @@ import { PET_NICHE_ID } from "@/lib/pets";
 import { petCoatKey, petComboPrice, petServicePrice, type CoatKey, type PetPriceCell, type PetSize } from "@/lib/pet-price";
 import { activeDrivers, pickDriver, type ActiveDriver } from "@/lib/drivers";
 import { overlapToConfirm } from "@/lib/overlap";
+import type { AgendaBooking } from "@/components/admin/agenda/booking-actions";
 import { customerIdsByPetName, petNamesByCustomer } from "@/lib/pet-search";
 import { ADDRESS_SELECT, EMPTY_ADDRESS, addressColumns, addressFromRow, addressProblem, loadDistricts, type AddressRow, type AddressValue, type District } from "@/lib/address";
 
@@ -1000,6 +1001,8 @@ const RESCHEDULE_ERRORS: Record<string, string> = {
   SEM_PERMISSAO: "Você não pode remarcar este agendamento para essa agenda.",
   NAO_ENCONTRADO: "Agendamento não encontrado.",
   DADOS_INVALIDOS: "Escolha a data e o horário.",
+  // 87: “Esta e as próximas”
+  SEM_PROXIMAS: "Essa sessão não faz parte de um pacote nem de uma série.",
 };
 const rescheduleError = (message?: string) =>
   RESCHEDULE_ERRORS[Object.keys(RESCHEDULE_ERRORS).find((k) => message?.includes(k)) ?? ""] ??
@@ -1049,6 +1052,80 @@ export async function rescheduleBooking(input: {
   revalidatePath("/admin/clientes");
   const r = data as { date: string; time: string; professional: string };
   return { ok: true, date: r.date, time: r.time, professional: r.professional };
+}
+
+// ---------------------------------------------------------------------
+// 87 — Remarcar “Esta e as próximas” (sessões de pacote e de série)
+// ---------------------------------------------------------------------
+/** Quantas sessões vêm depois desta (mesma série; sem série, mesmo pacote), pendentes ou confirmadas */
+export async function countFollowingSessions(bookingId: string): Promise<number> {
+  const { business } = await getAdminContext();
+  const supabase = createClient();
+  const { data: b } = await supabase
+    .from("bookings").select("id, booking_date, start_time, series_id, customer_package_id")
+    .eq("id", bookingId).eq("business_id", business.id).maybeSingle();
+  if (!b || (!b.series_id && !b.customer_package_id)) return 0;
+  let q = supabase
+    .from("bookings").select("id, booking_date, start_time")
+    .eq("business_id", business.id).neq("id", b.id).in("status", ["pending", "confirmed"])
+    .gte("booking_date", b.booking_date);
+  q = b.series_id ? q.eq("series_id", b.series_id) : q.eq("customer_package_id", b.customer_package_id);
+  const { data } = await q;
+  const key = `${b.booking_date} ${b.start_time}`;
+  return (data ?? []).filter((x) => `${x.booking_date} ${x.start_time}` > key).length;
+}
+
+export type FollowingSkip = { date: string; time: string; newDate: string; reason: string };
+
+export async function rescheduleFollowing(input: {
+  bookingId: string;
+  professionalId: string;
+  date: string;
+  time: string;
+  fit: boolean;
+}): Promise<
+  | { ok: true; date: string; time: string; professional: string; moved: number; skipped: FollowingSkip[] }
+  | { ok: false; error: string }
+> {
+  await getEditorContext();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date) || !/^\d{2}:\d{2}$/.test(input.time)) {
+    return { ok: false, error: "Escolha a data e o horário." };
+  }
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("reschedule_booking_following", {
+    p_booking: input.bookingId,
+    p_professional: input.professionalId,
+    p_date: input.date,
+    p_time: input.time,
+    p_fit: input.fit,
+  });
+  if (error) return { ok: false, error: rescheduleError(error.message) };
+  refresh();
+  revalidatePath("/admin/lembretes");
+  revalidatePath("/admin/clientes");
+  revalidatePath("/admin/leva-e-traz");
+  const r = data as {
+    date: string; time: string; professional: string; moved: number;
+    skipped: { date: string; time: string; new_date: string; issue: string }[];
+  };
+  return {
+    ok: true,
+    date: r.date,
+    time: r.time,
+    professional: r.professional,
+    moved: Number(r.moved ?? 0),
+    skipped: (r.skipped ?? []).map((s) => ({ date: s.date, time: s.time, newDate: s.new_date, reason: rescheduleError(s.issue) })),
+  };
+}
+
+/** 87: dados para abrir o Remarcar fora da Agenda (ficha: “Horário fixo” do pacote) */
+export async function bookingForReschedule(bookingId: string): Promise<AgendaBooking | null> {
+  const { business } = await getAdminContext();
+  const { data } = await createClient()
+    .from("bookings")
+    .select("id, booking_date, start_time, end_time, customer_name, customer_phone, customer_phone_country, customer_notes, service_name, professional_name, professional_id, service_id, price, status, source, customer_package_id, series_id, overlay")
+    .eq("id", bookingId).eq("business_id", business.id).maybeSingle();
+  return (data as AgendaBooking | null) ?? null;
 }
 
 // ---------------------------------------------------------------------

@@ -4,7 +4,7 @@ import { Ajuda } from "@/components/ajuda";
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { useNicheFlags } from "@/components/admin/niche-flags";
-import { AlertTriangle, CalendarDays, Car, Check, Layers2, Loader2, Lock, Package, PawPrint, Pencil, Plus, RefreshCw, Trash2, Wallet } from "lucide-react";
+import { AlertTriangle, CalendarClock, CalendarDays, Car, Check, Layers2, Loader2, Lock, Package, PawPrint, Pencil, Plus, RefreshCw, Trash2, Wallet } from "lucide-react";
 import { OverlapConfirmDialog, type OverlapDate } from "@/components/admin/agenda/overlap-confirm-dialog";
 import { toast } from "sonner";
 import {
@@ -39,6 +39,9 @@ import {
   type PackageTransportValue,
 } from "@/components/admin/clientes/package-transport-fields";
 import { PackageTransportDialog } from "@/components/admin/clientes/package-transport-dialog";
+import { RescheduleDialog } from "@/components/admin/agenda/reschedule-dialog";
+import type { AgendaBooking } from "@/components/admin/agenda/booking-actions";
+import { bookingForReschedule } from "@/app/admin/(painel)/agenda/actions";
 import { EMPTY_ADDRESS, addressProblem, type AddressValue, type District, type TransportKind } from "@/lib/address";
 import { TRANSPORT_LABEL } from "@/lib/pets";
 
@@ -140,6 +143,7 @@ export function PackagesCard({
   pets,
   renewEnabled = false,
   transportCtx,
+  businessName = "",
 }: {
   customerId: string;
   packages: CustomerPackage[];
@@ -155,11 +159,29 @@ export function PackagesCard({
   renewEnabled?: boolean;
   /** 86: banho e tosa — endereço do tutor e bairros (leva e traz fixo no pacote) */
   transportCtx?: TransportCtx;
+  /** 87: nome do espaço (mensagem de remarcação no WhatsApp) */
+  businessName?: string;
 }) {
   const [sellOpen, setSellOpen] = useState(false);
   // 86: leva e traz fixo (diálogo fora da lista, com cópia do pacote)
   const [toTransport, setToTransport] = useState<CustomerPackage | null>(null);
   const [transportOpen, setTransportOpen] = useState(false);
+  // 87: “Horário fixo” = Remarcar a próxima sessão com “Esta e as próximas”
+  const [fixedBooking, setFixedBooking] = useState<AgendaBooking | null>(null);
+  const [fixedOpen, setFixedOpen] = useState(false);
+  const [loadingFixed, startFixed] = useTransition();
+  const nextSession = (p: CustomerPackage) =>
+    p.sessions.find((s) => (s.status === "pending" || s.status === "confirmed") && s.booking_date >= today) ?? null;
+  function openFixed(p: CustomerPackage) {
+    const next = nextSession(p);
+    if (!next) return;
+    startFixed(async () => {
+      const b = await bookingForReschedule(next.id);
+      if (!b) return void toast.error("Não foi possível abrir a próxima sessão.");
+      setFixedBooking(b);
+      setFixedOpen(true);
+    });
+  }
   const [toStop, setToStop] = useState<CustomerPackage | null>(null);
   // 73: editar pacote vendido (diálogo fora da lista, com cópia do pacote)
   const [toEdit, setToEdit] = useState<CustomerPackage | null>(null);
@@ -436,6 +458,19 @@ export function PackagesCard({
 
                 {canSell && p.effective_status !== "cancelled" && (
                   <div className="mt-3 flex flex-wrap justify-end gap-2 border-t pt-3">
+                    {!locked && nextSession(p) && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-11"
+                        disabled={loadingFixed}
+                        onClick={() => openFixed(p)}
+                        data-testid={`btn-horario-fixo-pacote-${p.id}`}
+                      >
+                        {loadingFixed ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <CalendarClock className="mr-1.5 h-4 w-4" />}
+                        Horário fixo
+                      </Button>
+                    )}
                     {!locked && transportCtx && (
                       <Button
                         variant="outline"
@@ -507,6 +542,20 @@ export function PackagesCard({
         renewEnabled={renewEnabled}
         transportCtx={transportCtx}
       />
+
+      {fixedBooking && (
+        <RescheduleDialog
+          open={fixedOpen}
+          onOpenChange={setFixedOpen}
+          booking={fixedBooking}
+          businessName={businessName}
+          professionals={professionals.map((x) => ({ id: x.id, name: x.name, serviceIds: x.serviceIds.length ? x.serviceIds : null }))}
+          canChooseProfessional
+          canFit={!locked}
+          today={today}
+          defaultScope="following"
+        />
+      )}
 
       {transportCtx && (
         <PackageTransportDialog

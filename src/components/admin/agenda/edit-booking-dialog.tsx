@@ -1,6 +1,7 @@
 "use client";
 
 import { Ajuda } from "@/components/ajuda";
+import { useConfirm } from "@/components/use-confirm";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { AlertTriangle, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -133,6 +134,7 @@ export function EditBookingDialog({
   // 57: depois de trocar o principal, os "Serviços do pacote nesta data" recarregam
   const [swaps, setSwaps] = useState(0);
   const [pending, start] = useTransition();
+  const [ask, confirmDialog] = useConfirm();
   const [serviceId, setServiceId] = useState("");
   const [extend, setExtend] = useState(true);
   // 37_plano_fechado: adicional pago por um serviço do pacote da cliente
@@ -188,8 +190,8 @@ export function EditBookingDialog({
     });
   }
 
-  function remove(itemId: string, name: string) {
-    if (!confirm(`Remover ${name} deste agendamento?`)) return;
+  async function remove(itemId: string, name: string) {
+    if (!(await ask(`Remover ${name} deste agendamento?`, { title: "Remover serviço", confirmLabel: "Remover", destructive: true, testId: "confirmar-remover-item" }))) return;
     start(async () => {
       const r = await removeBookingItem(bookingId, itemId);
       if (!r) return;
@@ -214,6 +216,7 @@ export function EditBookingDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
+      {confirmDialog}
       <DialogContent className="max-h-[92svh] max-w-md overflow-y-auto rounded-2xl">
         <DialogHeader>
           <DialogTitle className="font-heading text-2xl">Editar agendamento <Ajuda id="editar-agendamento" className="-ml-2" /></DialogTitle>

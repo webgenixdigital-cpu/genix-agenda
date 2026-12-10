@@ -7,7 +7,7 @@ import { customerSearchFilter } from "@/lib/customer-search";
 import { cleanCountry, phoneError } from "@/lib/phone";
 import { parseCustomerPhone } from "@/lib/phone-intl";
 import { LOCKED_FEATURES, PLAN_ERRORS, minPlanLabel } from "@/lib/plan-features";
-import { PET_NICHE_ID } from "@/lib/pets";
+import { PET_NICHE_ID, petSizeCoatProblem } from "@/lib/pets";
 import {
   COAT_KEYS,
   PET_SIZES,
@@ -64,6 +64,9 @@ const packageError = (message?: string) =>
 export type PetChoice = {
   petId?: string | null;
   newPetName?: string;
+  /** 90: pet novo já nasce com porte e pelagem (obrigatórios) */
+  newPetSize?: string;
+  newPetCoatType?: string;
   transport?: Transport;
   /** "15,00" */
   transportFee?: string;
@@ -102,6 +105,16 @@ async function checkPetChoice(supabase: Supa, business: Biz, pet: PetChoice, pac
   const newName = pet.newPetName?.trim() ?? "";
   if (!pet.petId && !newName) return "Escolha o pet que vai ser atendido.";
   if (!pet.petId && newName.length > 60) return "Nome do pet: no máximo 60 caracteres.";
+  // 90: porte e pelagem obrigatórios (pet novo junto; pet antigo completa antes pelo bloco da tela)
+  if (!pet.petId) {
+    const problem = petSizeCoatProblem(pet.newPetSize, pet.newPetCoatType);
+    if (problem) return problem;
+  } else {
+    const { data: row } = await supabase
+      .from("pets").select("name, size, coat_type").eq("id", pet.petId).eq("business_id", business.id).maybeSingle();
+    if (!row) return "Pet não encontrado.";
+    if (petSizeCoatProblem(row.size, row.coat_type)) return `Complete o porte e a pelagem de ${row.name} antes de agendar.`;
+  }
   if (packageId) {
     const { data: p } = await supabase
       .from("customer_packages").select("pet_id").eq("id", packageId).eq("business_id", business.id).maybeSingle();
@@ -120,9 +133,17 @@ async function attachPet(supabase: Supa, business: Biz, bookingIds: string[], pe
     if (!b?.customer_id) return "Agendamento criado, mas não achei o tutor para cadastrar o pet. Edite pela ficha do cliente.";
     const { data: created, error } = await supabase
       .from("pets")
-      .insert({ business_id: business.id, customer_id: b.customer_id, name: pet.newPetName!.trim() })
+      .insert({
+        business_id: business.id,
+        customer_id: b.customer_id,
+        name: pet.newPetName!.trim(),
+        size: pet.newPetSize || null,
+        coat_type: pet.newPetCoatType || null,
+      })
       .select("id").single();
-    if (error || !created) return "Agendamento criado, mas não foi possível cadastrar o pet.";
+    if (error || !created) {
+      return `Agendamento criado, mas não foi possível cadastrar o pet${error?.message.includes("PET_PORTE_OBRIGATORIO") ? " (faltou porte ou pelagem)" : ""}.`;
+    }
     petId = created.id as string;
   }
   // 89: opção escolhida (porte e pelagem) vai junto; o banco refaz valor e tempo
@@ -183,6 +204,7 @@ const PET_ERRORS: Record<string, string> = {
   "Este pet é de outro tutor": "este pet é de outro tutor",
   "Este pacote é de outro pet": "o pacote é de outro pet",
   "Pet não pertence a este espaço": "pet de outro espaço",
+  PET_PORTE_OBRIGATORIO: "informe o porte e a pelagem do pet",
 };
 const petError = (message?: string) =>
   PET_ERRORS[Object.keys(PET_ERRORS).find((k) => message?.includes(k)) ?? ""];
@@ -720,7 +742,7 @@ export type CustomerPackage = {
   items: { serviceId: string; serviceName: string; remaining: number }[];
 };
 
-export type LookupPet = { id: string; name: string; size: string | null };
+export type LookupPet = { id: string; name: string; size: string | null; coat_type: string | null };
 
 /** 4b: motoristas ativos (o novo agendamento só mostra a escolha com 2 ou mais) */
 /** Pet: preço e tempo de cada serviço (e combo) para o pet escolhido, para mostrar ANTES de salvar.
@@ -869,7 +891,7 @@ export async function lookupCustomer(
     address = addressFromRow(addr as AddressRow | null);
     const ids = Array.from(packages.keys());
     const [{ data: petRows }, { data: pkgPets }] = await Promise.all([
-      supabase.from("pets").select("id, name, size").eq("customer_id", customer.id).eq("active", true).order("created_at"),
+      supabase.from("pets").select("id, name, size, coat_type").eq("customer_id", customer.id).eq("active", true).order("created_at"),
       ids.length
         ? supabase.from("customer_packages").select("id, pet_id").in("id", ids)
         : Promise.resolve({ data: [] as { id: string; pet_id: string | null }[] }),

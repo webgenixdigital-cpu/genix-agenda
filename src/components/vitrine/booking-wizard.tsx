@@ -20,6 +20,9 @@ import { PhoneInput } from "@/components/phone-input-lazy";
 import type { BusinessHour, Professional, Service } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { createPublicBooking } from "@/app/v/[slug]/actions";
+import { PetSizeCoatFields } from "@/components/pet-size-coat-fields";
+import { PET_SIZES, labelOf, petSizeCoatProblem } from "@/lib/pets";
+import { petServicePrice, type PetPriceCell } from "@/lib/pet-price";
 
 // ---------------------------------------------------------------------
 // PARTE 1 — Tipos e constantes
@@ -35,6 +38,8 @@ type Props = {
   onlineClosed?: boolean;
   /** 64: banho e tosa — pede o nome do pet */
   petMode?: boolean;
+  /** 90: valores por porte e pelagem de cada serviço (para mostrar o valor do porte escolhido) */
+  petCells?: Record<string, PetPriceCell[]>;
 };
 
 type Slot = { slot_time: string; professional_ids: string[] };
@@ -72,7 +77,7 @@ declare global {
 // ---------------------------------------------------------------------
 // PARTE 2 — Componente
 // ---------------------------------------------------------------------
-export function BookingWizard({ slug, businessName, whatsapp, services, professionals, hours, onlineClosed = false, petMode = false }: Props) {
+export function BookingWizard({ slug, businessName, whatsapp, services, professionals, hours, onlineClosed = false, petMode = false, petCells }: Props) {
   const supabase = useMemo(() => createClient(), []);
 
   const [open, setOpen] = useState(false);
@@ -90,6 +95,9 @@ export function BookingWizard({ slug, businessName, whatsapp, services, professi
   const [phoneCountry, setPhoneCountry] = useState(BR);
   const [notes, setNotes] = useState("");
   const [petName, setPetName] = useState("");
+  // 90: porte e pelagem obrigatórios (definem o valor)
+  const [petSize, setPetSize] = useState("");
+  const [petCoat, setPetCoat] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<Confirmation | null>(null);
@@ -188,7 +196,7 @@ export function BookingWizard({ slug, businessName, whatsapp, services, professi
       notes: notes || null,
       professionalId: proId === ANY ? null : proId,
       token,
-      ...(petMode ? { petName } : {}),
+      ...(petMode ? { petName, petSize, petCoatType: petCoat } : {}),
     });
     setSending(false);
     if (!r) return;
@@ -210,7 +218,7 @@ export function BookingWizard({ slug, businessName, whatsapp, services, professi
 
   // regra do banco; a validação completa (libphonenumber) roda na server action
   const phoneOk = isPhoneShapeValid(phoneCountry, normalizePhone(phone, phoneCountry));
-  const canSubmit = name.trim().length >= 2 && phoneOk && !!token && !sending && (!petMode || petName.trim().length >= 1);
+  const canSubmit = name.trim().length >= 2 && phoneOk && !!token && !sending && (!petMode || (petName.trim().length >= 1 && !petSizeCoatProblem(petSize, petCoat)));
 
   const confirmed = done?.status === "confirmed";
   const waText = done
@@ -491,6 +499,15 @@ export function BookingWizard({ slug, businessName, whatsapp, services, professi
                         data-testid="input-nome-pet"
                       />
                       <p className="text-xs text-muted-foreground">Tem mais de um pet? Faça um agendamento para cada um.</p>
+                      <div className="pt-2">
+                        <PetSizeCoatFields size={petSize} coatType={petCoat} onSize={setPetSize} onCoatType={setPetCoat} idPrefix="bk-pet" />
+                      </div>
+                      {service && petSize && petCoat && service.kind !== "combo" && (petCells?.[service.id]?.length ?? 0) > 0 && (
+                        <p className="text-sm" data-testid="valor-porte-vitrine">
+                          Valor para {labelOf(PET_SIZES, petSize).split(" (")[0].toLowerCase()}:{" "}
+                          <strong>{brl(petServicePrice(Number(service.price), petCells![service.id], { size: petSize, coat_type: petCoat }).price)}</strong>
+                        </p>
+                      )}
                     </div>
                   )}
                   <div className="space-y-1.5">

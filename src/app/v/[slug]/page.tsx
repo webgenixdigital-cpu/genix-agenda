@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { BookTrigger } from "@/components/vitrine/book-trigger";
 import { BookingWizard } from "@/components/vitrine/booking-wizard";
+import type { PetPriceCell } from "@/lib/pet-price";
 import { CardCartProvider, CardServiceToggle } from "@/components/vitrine/card-cart";
 import { Button } from "@/components/ui/button";
 import { hasPrice } from "@/lib/cart-message";
@@ -51,12 +52,19 @@ async function loadVitrine(slug: string) {
     supabase.from("combo_items").select("combo_id, service_id, position").eq("business_id", business.id).order("position"),
     // 89 (pet): opções por porte e pelagem, para o “a partir de” de serviço com preço normal 0
     business.subcategory === "pet"
-      ? supabase.from("service_pet_prices").select("service_id, price").eq("business_id", business.id)
-      : Promise.resolve({ data: [] as { service_id: string; price: number | null }[] }),
+      ? supabase.from("service_pet_prices").select("service_id, size, coat_key, price").eq("business_id", business.id)
+      : Promise.resolve({ data: [] as { service_id: string; size: string; coat_key: string | null; price: number | null }[] }),
   ]);
   const fromPrice = new Map<string, number>();
-  for (const r of (petPrices.data ?? []) as { service_id: string; price: number | string | null }[]) {
+  // 90: valores por porte e pelagem (públicos), para a vitrine mostrar o valor do porte escolhido
+  const petCells: Record<string, PetPriceCell[]> = {};
+  for (const r of (petPrices.data ?? []) as { service_id: string; size: string; coat_key: string | null; price: number | string | null }[]) {
     if (r.price == null) continue;
+    (petCells[r.service_id] ??= []).push({
+      size: r.size as PetPriceCell["size"],
+      coat_key: (r.coat_key ?? null) as PetPriceCell["coat_key"],
+      price: Number(r.price),
+    });
     const v = Number(r.price);
     fromPrice.set(r.service_id, Math.min(v, fromPrice.get(r.service_id) ?? v));
   }
@@ -95,6 +103,7 @@ async function loadVitrine(slug: string) {
       niche_name: niche.data?.name ?? null,
     } as Business,
     services: list,
+    petCells,
     professionals: (professionals.data ?? []) as Professional[],
     hours: (hours.data ?? []) as BusinessHour[],
     reviews: reviews.data ?? [],
@@ -183,7 +192,7 @@ export default async function VitrinePage({ params }: Props) {
   if (!data) notFound();
   if (data.linkOff) return <LinkOffPage />;
 
-  const { business: b, services: all, professionals, hours, reviews, blocked, onlineClosed, cardOnly, showBadge } = data;
+  const { business: b, services: all, petCells, professionals, hours, reviews, blocked, onlineClosed, cardOnly, showBadge } = data;
   const wa = whatsappLink(b.whatsapp, b.whatsapp_message ?? undefined);
   // 59: cartão de visita (Grátis e Básico): sem combos, sem agendamento online; tudo pelo WhatsApp
   const services = cardOnly ? all.filter((s) => s.kind !== "combo") : all;
@@ -535,6 +544,7 @@ export default async function VitrinePage({ params }: Props) {
         hours={hours}
         onlineClosed={onlineClosed}
         petMode={b.subcategory === PET_NICHE_ID}
+        petCells={b.subcategory === PET_NICHE_ID ? petCells : undefined}
       />
       )}
 

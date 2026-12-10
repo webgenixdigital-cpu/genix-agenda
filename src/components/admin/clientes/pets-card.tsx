@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { ReadOnlyLink, usePlanFlags } from "@/components/admin/plan-flags";
 import { BAND_LOCKED, PanelCard } from "@/components/ui/panel-card";
-import { Archive, Loader2, PawPrint, Pencil, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, Archive, Loader2, PawPrint, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { archivePet, deletePet, savePet } from "@/app/admin/(painel)/clientes/pet-actions";
@@ -13,14 +13,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Ajuda } from "@/components/ajuda";
+import { PetSizeCoatFields } from "@/components/admin/clientes/pet-complete";
 import {
   PET_BEHAVIORS,
   PET_COAT_CONDITIONS,
-  PET_COAT_TYPES,
   PET_SEXES,
   PET_SIZES,
   PET_SPECIES,
   labelOf,
+  petIncomplete,
+  petSizeCoatProblem,
   petSizeFromWeight,
   type Pet,
   type PetInput,
@@ -100,6 +103,11 @@ export function PetsCard({ customerId, pets, canDelete }: { customerId: string; 
   }
 
   function save() {
+    const problem = petSizeCoatProblem(values.size, values.coatType);
+    if (problem) {
+      toast.error(problem);
+      return;
+    }
     start(async () => {
       const r = await savePet(customerId, editing?.id ?? null, values);
       if (!r) return; // demonstração
@@ -187,6 +195,20 @@ export function PetsCard({ customerId, pets, canDelete }: { customerId: string; 
                     </Button>
                   )}
                 </div>
+                {petIncomplete(p) && (
+                  readOnly ? (
+                    <p className="mt-2 flex items-center gap-1 text-xs font-medium text-amber-800" data-testid={`pet-incompleto-${p.id}`}>
+                      <AlertTriangle className="h-3.5 w-3.5" /> Cadastro incompleto: falta {!p.size ? "porte" : "pelagem"}{!p.size && !p.coat_type ? " e pelagem" : ""}
+                    </p>
+                  ) : (
+                    <button type="button" onClick={() => openEdit(p)}
+                      className="mt-2 flex min-h-11 items-center gap-1.5 rounded-lg bg-amber-50 px-3 text-left text-xs font-medium text-amber-900"
+                      data-testid={`btn-completar-pet-${p.id}`}>
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                      Cadastro incompleto: falta {!p.size ? "porte" : "pelagem"}{!p.size && !p.coat_type ? " e pelagem" : ""}. Completar
+                    </button>
+                  )
+                )}
                 {p.behavior.length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {p.behavior.map((b) => (
@@ -209,9 +231,10 @@ export function PetsCard({ customerId, pets, canDelete }: { customerId: string; 
           </DialogHeader>
 
           <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
+            {/* 90: ordem do atendimento — quem é, porte e pelagem (valor e tempo), depois o resto */}
             {/* PARTE 1 — Identificação */}
             <div className="space-y-1.5">
-              <Label htmlFor="pet-nome">Nome</Label>
+              <Label htmlFor="pet-nome">Nome *</Label>
               <Input id="pet-nome" className="h-11" value={values.name} maxLength={60}
                 onChange={(e) => set({ name: e.target.value })} data-testid="pet-nome" />
             </div>
@@ -230,24 +253,14 @@ export function PetsCard({ customerId, pets, canDelete }: { customerId: string; 
                 <Input id="pet-raca" className="h-11" value={values.breed} maxLength={60}
                   onChange={(e) => set({ breed: e.target.value })} data-testid="pet-raca" />
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="pet-sexo">Sexo</Label>
-                <OptSelect id="pet-sexo" value={values.sex} onChange={(v) => set({ sex: v })} options={[...PET_SEXES]} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="pet-castrado">Castrado</Label>
-                <OptSelect id="pet-castrado" value={values.neutered} onChange={(v) => set({ neutered: v })}
-                  options={[{ value: "sim", label: "Sim" }, { value: "nao", label: "Não" }]} />
-              </div>
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="pet-nascimento">Nascimento</Label>
-                <Input id="pet-nascimento" type="date" className="h-11" value={values.birthDate}
-                  onChange={(e) => set({ birthDate: e.target.value })} data-testid="pet-nascimento" />
-              </div>
             </div>
 
-            {/* PARTE 2 — Porte e pelagem (definem tempo e preço do serviço) */}
-            <div className="grid gap-4 sm:grid-cols-2">
+            {/* PARTE 2 — Porte e pelagem (obrigatórios: definem tempo e preço do serviço) */}
+            <div className="space-y-3 rounded-xl border p-3">
+              <p className="flex items-center gap-1 text-sm font-medium">
+                Porte e pelagem <span className="font-normal text-muted-foreground">· definem valor e tempo</span>
+                <Ajuda id="porte-obrigatorio" className="-my-2" />
+              </p>
               <div className="space-y-1.5">
                 <Label htmlFor="pet-peso">Peso (kg)</Label>
                 <Input id="pet-peso" inputMode="decimal" className="h-11" placeholder="ex.: 8,5" value={values.weightKg}
@@ -258,19 +271,13 @@ export function PetsCard({ customerId, pets, canDelete }: { customerId: string; 
                     set(auto ? { weightKg, size: auto } : { weightKg });
                   }} data-testid="pet-peso" />
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="pet-porte">Porte</Label>
-                <OptSelect id="pet-porte" value={values.size} onChange={(v) => set({ size: v })} options={[...PET_SIZES]} />
-                {values.size && petSizeFromWeight(values.weightKg) === values.size ? (
-                  <p className="text-xs text-muted-foreground">Calculado pelo peso</p>
-                ) : values.size && petSizeFromWeight(values.weightKg) ? (
-                  <p className="text-xs text-muted-foreground">Ajustado na mão (pelo peso seria {labelOf(PET_SIZES, petSizeFromWeight(values.weightKg)).split(" (")[0]})</p>
-                ) : null}
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="pet-pelagem">Tipo de pelagem</Label>
-                <OptSelect id="pet-pelagem" value={values.coatType} onChange={(v) => set({ coatType: v })} options={asOptions(PET_COAT_TYPES)} />
-              </div>
+              <PetSizeCoatFields size={values.size} coatType={values.coatType}
+                onSize={(v) => set({ size: v })} onCoatType={(v) => set({ coatType: v })} idPrefix="pet" />
+              {values.size && petSizeFromWeight(values.weightKg) === values.size ? (
+                <p className="text-xs text-muted-foreground">Porte calculado pelo peso</p>
+              ) : values.size && petSizeFromWeight(values.weightKg) ? (
+                <p className="text-xs text-muted-foreground">Porte ajustado na mão (pelo peso seria {labelOf(PET_SIZES, petSizeFromWeight(values.weightKg)).split(" (")[0]})</p>
+              ) : null}
               <div className="space-y-1.5">
                 <Label htmlFor="pet-estado-pelagem">Estado da pelagem</Label>
                 <OptSelect id="pet-estado-pelagem" value={values.coatCondition} onChange={(v) => set({ coatCondition: v })}
@@ -300,6 +307,29 @@ export function PetsCard({ customerId, pets, canDelete }: { customerId: string; 
               <Textarea id="pet-obs" rows={3} value={values.fixedNotes} placeholder="ex.: não cortar o bigode, laço azul"
                 onChange={(e) => set({ fixedNotes: e.target.value.slice(0, 500) })} data-testid="pet-obs" />
             </div>
+
+            {/* PARTE 4 — Mais detalhes (opcional) */}
+            <details className="group rounded-xl border p-3" open={!!(values.sex || values.neutered || values.birthDate)}>
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-medium" data-testid="btn-pet-mais-detalhes">
+                Mais detalhes <span className="font-normal text-muted-foreground">sexo, castrado, nascimento</span>
+              </summary>
+              <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="pet-sexo">Sexo</Label>
+                  <OptSelect id="pet-sexo" value={values.sex} onChange={(v) => set({ sex: v })} options={[...PET_SEXES]} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="pet-castrado">Castrado</Label>
+                  <OptSelect id="pet-castrado" value={values.neutered} onChange={(v) => set({ neutered: v })}
+                    options={[{ value: "sim", label: "Sim" }, { value: "nao", label: "Não" }]} />
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="pet-nascimento">Nascimento</Label>
+                  <Input id="pet-nascimento" type="date" className="h-11" value={values.birthDate}
+                    onChange={(e) => set({ birthDate: e.target.value })} data-testid="pet-nascimento" />
+                </div>
+              </div>
+            </details>
 
             <Button type="submit" className="h-12 w-full text-base" disabled={pending} data-testid="btn-salvar-pet">
               {pending ? <Loader2 className="h-5 w-5 animate-spin" /> : editing ? "Salvar alterações" : "Cadastrar pet"}

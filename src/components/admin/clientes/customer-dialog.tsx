@@ -7,6 +7,7 @@ import { Loader2, Pencil, Plus, ShieldAlert, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { createCustomer, deleteCustomer, updateCustomer } from "@/app/admin/(painel)/clientes/actions";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/use-confirm";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -106,10 +107,7 @@ export function CustomerDialog({ customer }: { customer?: Customer }) {
               submit();
             }}
           >
-            <div className="space-y-1.5">
-              <Label htmlFor="ct-name">Nome</Label>
-              <Input id="ct-name" className="h-11" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value.slice(0, 80) })} data-testid="input-cliente-nome" />
-            </div>
+            {/* 90: WhatsApp primeiro (é ele que identifica o cliente e evita ficha duplicada) */}
             <div className="space-y-1.5">
               <Label htmlFor="ct-phone">WhatsApp</Label>
               <PhoneInput
@@ -119,6 +117,10 @@ export function CustomerDialog({ customer }: { customer?: Customer }) {
                 onChange={(phone, phoneCountry) => setF({ ...f, phone, phoneCountry })}
                 testId="input-cliente-whatsapp"
               />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="ct-name">Nome</Label>
+              <Input id="ct-name" className="h-11" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value.slice(0, 80) })} data-testid="input-cliente-nome" />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="ct-email">E-mail (opcional)</Label>
@@ -199,14 +201,16 @@ export function CustomerDialog({ customer }: { customer?: Customer }) {
 export function DeleteCustomerButton({ id, name }: { id: string; name: string }) {
   const router = useRouter();
   const [pending, start] = useTransition();
+  const [ask, confirmDialog] = useConfirm();
   return (
+    <>
     <Button
       variant="ghost"
       className="h-11 text-muted-foreground hover:bg-red-50 hover:text-destructive"
       disabled={pending}
       data-testid="btn-excluir-cliente"
-      onClick={() => {
-        if (!confirm(`Excluir a ficha de ${name}? Os agendamentos continuam no histórico do espaço.`)) return;
+      onClick={async () => {
+        if (!(await ask(`Excluir a ficha de ${name}? Os agendamentos continuam no histórico do espaço.`, { title: "Excluir cliente", confirmLabel: "Excluir", destructive: true, testId: "confirmar-excluir-cliente" }))) return;
         start(async () => {
           const r = await deleteCustomer(id);
           if (!r) return; // demonstração
@@ -219,5 +223,7 @@ export function DeleteCustomerButton({ id, name }: { id: string; name: string })
     >
       {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="mr-1.5 h-4 w-4" />} Excluir
     </Button>
+    {confirmDialog}
+    </>
   );
 }

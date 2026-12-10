@@ -33,6 +33,9 @@ import {
 } from "@/app/admin/(painel)/agenda/actions";
 import { startPackageSale } from "@/app/admin/(painel)/clientes/actions";
 import { SellPackageDialog } from "@/components/admin/clientes/packages-card";
+import { PetCompleteBlock, PetSizeCoatFields } from "@/components/admin/clientes/pet-complete";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { PET_SIZES, labelOf, petIncomplete, petSizeCoatProblem } from "@/lib/pets";
 import type { SaleProfessional, SaleTemplate } from "@/lib/package-sale";
 import { FREQUENCY_LABEL, SKIP_REASON } from "@/lib/series";
 import {
@@ -173,6 +176,11 @@ export function NewBookingDialog({
   /** pet já cadastrado do tutor; null + newPetName = cadastra junto */
   const [petId, setPetId] = useState<string | null>(null);
   const [newPetName, setNewPetName] = useState("");
+  // 90: pet novo nasce com porte e pelagem (obrigatórios)
+  const [newPetSize, setNewPetSize] = useState("");
+  const [newPetCoat, setNewPetCoat] = useState("");
+  /** sobe quando o porte/pelagem de um pet é completado (recarrega valores e tempos) */
+  const [petRev, setPetRev] = useState(0);
   // 89: porte e pelagem escolhidos para o atendimento ("" = segue a ficha do pet)
   const [vKey, setVKey] = useState("");
   const chosenVariant = petMode ? parseVariantKey(vKey) : null;
@@ -232,6 +240,7 @@ export function NewBookingDialog({
     ? {
         petId,
         newPetName: petId ? "" : newPetName,
+        ...(petId ? {} : { newPetSize, newPetCoatType: newPetCoat }),
         ...(chosenVariant ? { petSize: chosenVariant.size, petCoat: chosenVariant.coat } : {}),
         ...(canTransport && transport !== "nenhum"
           ? { transport, transportFee: fee, transportAddress: address, transportDriverId: driverId || null }
@@ -255,7 +264,14 @@ export function NewBookingDialog({
     return () => {
       alive = false;
     };
-  }, [open, petMode, petId]);
+  }, [open, petMode, petId, petRev]);
+  const chosenPet = petId ? pets.find((p) => p.id === petId) ?? null : null;
+  const chosenPetIncomplete = petMode && !!chosenPet && petIncomplete(chosenPet);
+  /** 90: porte e pelagem completados no bloco: atualiza o pet na lista e recarrega os valores */
+  function petCompleted(id: string, size: string, coatType: string) {
+    setLookup((l) => (l ? { ...l, pets: l.pets.map((p) => (p.id === id ? { ...p, size, coat_type: coatType } : p)) } : l));
+    setPetRev((n) => n + 1);
+  }
   useEffect(() => {
     if (!open || !petMode || variants) return;
     let alive = true;
@@ -516,6 +532,8 @@ export function NewBookingDialog({
     setLookup(null);
     setPetId(null);
     setNewPetName("");
+    setNewPetSize("");
+    setNewPetCoat("");
     setDonePets([]);
     setTransport("nenhum");
     setDrivers(null);
@@ -562,7 +580,11 @@ export function NewBookingDialog({
     if (!petMode) return true;
     const msg = !petId && !newPetName.trim()
       ? "Escolha o pet que vai ser atendido."
-      : canTransport && transport !== "nenhum"
+      : !petId
+        ? petSizeCoatProblem(newPetSize, newPetCoat)
+        : chosenPetIncomplete
+          ? `Complete o porte e a pelagem de ${chosenPet?.name} (logo abaixo do pet).`
+          : canTransport && transport !== "nenhum"
         ? addressProblem(address, true)
         : null;
     if (msg) setError(msg);
@@ -590,6 +612,8 @@ export function NewBookingDialog({
     setDonePets(done);
     setPetId(null);
     setNewPetName("");
+    setNewPetSize("");
+    setNewPetCoat("");
     setPackageId(null);
     setTime("");
     setPreview(null);
@@ -649,12 +673,46 @@ export function NewBookingDialog({
     customerPhoneCountry: phoneCountry, notes, packageId, ...petChoice,
   });
 
+  // 90: resumo antes de gravar (evita agendamento com dado errado)
+  const [review, setReview] = useState(false);
+  function summaryRows(): { label: string; value: string }[] {
+    const rows: { label: string; value: string }[] = [{ label: petMode ? "Tutor" : "Cliente", value: name.trim() }];
+    if (petMode) {
+      const size = chosenVariant
+        ? variantLabel(chosenVariant.size, chosenVariant.coat)
+        : chosenPet
+          ? [labelOf(PET_SIZES, chosenPet.size).split(" (")[0], chosenPet.coat_type].filter(Boolean).join(", pelagem ")
+          : [labelOf(PET_SIZES, newPetSize).split(" (")[0], newPetCoat].filter(Boolean).join(", pelagem ");
+      rows.push({ label: "Pet", value: `${petLabel}${chosenPet ? "" : " (novo)"}${size ? ` · ${size}` : ""}` });
+    }
+    if (pkg) rows.push({ label: "Pacote", value: pkg.name });
+    if (service) {
+      const price = vTerms?.price ?? petPriceOf(service.id)?.price ?? service.price;
+      const mins = vTerms?.duration ?? petDurationOf(service.id) ?? service.duration_min;
+      rows.push({ label: "Serviço", value: `${service.name} · ${pkg ? "pelo pacote" : brl(price)} · ${duration(mins)}` });
+    }
+    rows.push({ label: "Quando", value: `${shortDate(date)} às ${chosenTime}${overlay ? " (encaixe sobreposto)" : ""}` });
+    const pro = professionals.find((p) => p.id === professionalId);
+    if (pro) rows.push({ label: "Profissional", value: pro.name });
+    if (petMode && canTransport && transport !== "nenhum") {
+      const label = TRANSPORT_OPTIONS.find((o) => o.value === transport)?.label ?? transport;
+      rows.push({ label: "Leva e traz", value: `${label}${fee ? ` · taxa R$ ${fee}` : ""}` });
+    }
+    if (notes.trim()) rows.push({ label: "Observações", value: notes.trim() });
+    return rows;
+  }
+
   function submit() {
     setError(null);
     if (repeat && !overlay) return submitSeries();
     if (!validCustomer() || !validPet()) return;
+    setReview(true);
+  }
+
+  function createNow() {
     start(async () => {
       const r = await (overlay ? createOverlayBooking : createManualBooking)(bookingData());
+      setReview(false);
       if (!r) return; // demonstração: o servidor redirecionou
       if (r.ok) {
         await afterSaved(overlay ? "Encaixe sobreposto criado" : "Agendamento criado");
@@ -811,65 +869,19 @@ export function NewBookingDialog({
                       onChange={(e) => setNewPetName(e.target.value)}
                       data-testid="input-pet-novo"
                     />
-                    <p className="text-xs text-muted-foreground">O pet é cadastrado ao salvar. Complete porte e pelagem depois, na ficha do tutor.</p>
-                  </div>
-                )}
-              </section>
-            )}
-
-            {/* 1c. Leva e traz (4a): matriz e recepção */}
-            {canTransport && phoneOk && lookup && (
-              <section className="space-y-2" aria-labelledby="nb-sec-transporte" data-testid="opcoes-leva-traz">
-                <h3 id="nb-sec-transporte" className="flex items-center gap-1.5 text-sm font-semibold">
-                  <Car className="h-4 w-4 text-primary" /> Leva e traz
-                </h3>
-                <div className="flex flex-wrap gap-2">
-                  {TRANSPORT_OPTIONS.map((o) => (
-                    <button
-                      key={o.value}
-                      type="button"
-                      aria-pressed={transport === o.value}
-                      onClick={() => pickTransport(o.value)}
-                      className={cn(
-                        "min-h-11 rounded-full border px-4 text-sm font-medium",
-                        transport === o.value ? "border-primary bg-primary text-primary-foreground" : "bg-white",
-                      )}
-                      data-testid={`btn-leva-traz-${o.value}`}
-                    >
-                      {o.label}
-                    </button>
-                  ))}
-                </div>
-                {transport !== "nenhum" && (
-                  <div className="space-y-3 rounded-xl border bg-secondary/30 p-3">
-                    <p className="text-sm font-medium">Endereço do tutor</p>
-                    <AddressFields value={address} onChange={changeAddress} districts={districts} testPrefix="input-endereco-tutor" />
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <div className="space-y-1.5">
-                        <Label htmlFor="nb-taxa">Taxa (R$)</Label>
-                        <Input id="nb-taxa" className="h-11" inputMode="decimal" placeholder="0,00" value={fee}
-                          onChange={(e) => setFee(e.target.value.replace(/[^\d,.]/g, "").slice(0, 8))} data-testid="input-taxa-leva-traz" />
+                    {newPetName.trim() && (
+                      <div className="pt-1">
+                        <PetSizeCoatFields size={newPetSize} coatType={newPetCoat} onSize={setNewPetSize}
+                          onCoatType={setNewPetCoat} idPrefix="nb-pet-novo" />
                       </div>
-                    </div>
-                    {drivers && drivers.length > 1 && (
-                      <div className="space-y-1.5">
-                        <Label htmlFor="nb-motorista">Motorista</Label>
-                        <Select value={driverId || AUTO_DRIVER} onValueChange={(v) => setDriverId(v === AUTO_DRIVER ? "" : v)}>
-                          <SelectTrigger id="nb-motorista" className="h-11" data-testid="select-motorista-agendamento"><SelectValue /></SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value={AUTO_DRIVER}>Automático (livre no horário)</SelectItem>
-                            {drivers.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    )}
-                    {drivers && drivers.length === 1 && (
-                      <p className="text-xs text-muted-foreground">Motorista: <strong>{drivers[0].name}</strong></p>
                     )}
                     <p className="text-xs text-muted-foreground">
-                      A taxa fica registrada no agendamento e é cobrada à parte (não entra no total). O endereço fica salvo na ficha do tutor.
+                      O pet é cadastrado ao salvar, já com porte e pelagem (eles definem o valor e o tempo). O resto completa depois, na ficha do tutor.
                     </p>
                   </div>
+                )}
+                {chosenPet && chosenPetIncomplete && (
+                  <PetCompleteBlock pet={chosenPet} onDone={(size, coatType) => petCompleted(chosenPet.id, size, coatType)} />
                 )}
               </section>
             )}
@@ -1267,6 +1279,63 @@ export function NewBookingDialog({
               </div>
             )}
 
+            {/* 5b. Leva e traz (4a): matriz e recepção; 90: depois do horário e do profissional (a rota depende deles) */}
+            {canTransport && phoneOk && lookup && (
+              <section className="space-y-2" aria-labelledby="nb-sec-transporte" data-testid="opcoes-leva-traz">
+                <h3 id="nb-sec-transporte" className="flex items-center gap-1.5 text-sm font-semibold">
+                  <Car className="h-4 w-4 text-primary" /> Leva e traz
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                  {TRANSPORT_OPTIONS.map((o) => (
+                    <button
+                      key={o.value}
+                      type="button"
+                      aria-pressed={transport === o.value}
+                      onClick={() => pickTransport(o.value)}
+                      className={cn(
+                        "min-h-11 rounded-full border px-4 text-sm font-medium",
+                        transport === o.value ? "border-primary bg-primary text-primary-foreground" : "bg-white",
+                      )}
+                      data-testid={`btn-leva-traz-${o.value}`}
+                    >
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+                {transport !== "nenhum" && (
+                  <div className="space-y-3 rounded-xl border bg-secondary/30 p-3">
+                    <p className="text-sm font-medium">Endereço do tutor</p>
+                    <AddressFields value={address} onChange={changeAddress} districts={districts} testPrefix="input-endereco-tutor" />
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="nb-taxa">Taxa (R$)</Label>
+                        <Input id="nb-taxa" className="h-11" inputMode="decimal" placeholder="0,00" value={fee}
+                          onChange={(e) => setFee(e.target.value.replace(/[^\d,.]/g, "").slice(0, 8))} data-testid="input-taxa-leva-traz" />
+                      </div>
+                    </div>
+                    {drivers && drivers.length > 1 && (
+                      <div className="space-y-1.5">
+                        <Label htmlFor="nb-motorista">Motorista</Label>
+                        <Select value={driverId || AUTO_DRIVER} onValueChange={(v) => setDriverId(v === AUTO_DRIVER ? "" : v)}>
+                          <SelectTrigger id="nb-motorista" className="h-11" data-testid="select-motorista-agendamento"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value={AUTO_DRIVER}>Automático (livre no horário)</SelectItem>
+                            {drivers.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+                    {drivers && drivers.length === 1 && (
+                      <p className="text-xs text-muted-foreground">Motorista: <strong>{drivers[0].name}</strong></p>
+                    )}
+                    <p className="text-xs text-muted-foreground">
+                      A taxa fica registrada no agendamento e é cobrada à parte (não entra no total). O endereço fica salvo na ficha do tutor.
+                    </p>
+                  </div>
+                )}
+              </section>
+            )}
+
             {/* 6. Observações e repetir */}
             <div className="space-y-1.5">
               <Label htmlFor="nb-notes">Observações (opcional)</Label>
@@ -1390,9 +1459,9 @@ export function NewBookingDialog({
               {pending ? (
                 <Loader2 className="h-5 w-5 animate-spin" />
               ) : overlay ? (
-                "Salvar encaixe sobreposto"
+                "Revisar encaixe sobreposto"
               ) : !repeat ? (
-                "Salvar agendamento"
+                "Revisar e salvar"
               ) : !preview ? (
                 "Ver datas"
               ) : (
@@ -1402,6 +1471,27 @@ export function NewBookingDialog({
           </form>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={review}
+        onOpenChange={setReview}
+        title="Conferir agendamento"
+        description={
+          <span className="block space-y-1.5 text-left">
+            {summaryRows().map((r) => (
+              <span key={r.label} className="flex gap-2 text-sm">
+                <span className="w-24 shrink-0 text-muted-foreground">{r.label}</span>
+                <span className="min-w-0 break-words font-medium text-foreground">{r.value}</span>
+              </span>
+            ))}
+          </span>
+        }
+        confirmLabel="Confirmar agendamento"
+        cancelLabel="Voltar e corrigir"
+        pending={pending}
+        onConfirm={createNow}
+        testId="resumo-agendamento"
+      />
 
       <OverlapConfirmDialog
         open={!!ovConfirm}

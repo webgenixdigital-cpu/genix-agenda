@@ -1,6 +1,7 @@
 "use client";
 
 import { Ajuda } from "@/components/ajuda";
+import { useConfirm } from "@/components/use-confirm";
 import { useRef, useState, useTransition } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -62,6 +63,7 @@ export function ProfessionalDialog({
     setOpen(o);
   };
   const [pending, start] = useTransition();
+  const [ask, confirmDialog] = useConfirm();
   const [name, setName] = useState("");
   const [role, setRole] = useState("");
   const [bio, setBio] = useState("");
@@ -96,7 +98,7 @@ export function ProfessionalDialog({
       // cadastro novo nasce ativo: aviso do profissional extra
       let ack: number | null = null;
       if (!pro) {
-        const billing = await confirmTeamBilling(1);
+        const billing = await confirmTeamBilling(1, ask);
         if (!billing?.proceed) return;
         ack = billing.ack;
       }
@@ -123,6 +125,7 @@ export function ProfessionalDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
+      {confirmDialog}
       <DialogContent className="max-h-[92svh] w-[calc(100%-1.5rem)] max-w-lg overflow-y-auto rounded-2xl">
         <DialogHeader>
           <DialogTitle className="font-heading text-2xl">{pro ? "Editar profissional" : "Novo profissional"}</DialogTitle>

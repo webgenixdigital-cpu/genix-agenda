@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useConfirm } from "@/components/use-confirm";
 import { Pencil, Plus, Scissors, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { deleteService, toggleService } from "@/app/admin/(painel)/servicos/actions";
@@ -18,6 +19,7 @@ export function ServicesManager({ services, costAllowed = false }: { services: R
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<EditableService | null>(null);
   const [pending, start] = useTransition();
+  const [ask, confirmDialog] = useConfirm();
 
   const categories = Array.from(new Set(services.map((s) => s.category).filter(Boolean))) as string[];
   const groups = services.reduce<Record<string, Row[]>>((acc, s) => {
@@ -33,8 +35,8 @@ export function ServicesManager({ services, costAllowed = false }: { services: R
     });
   }
 
-  function remove(s: Row) {
-    if (!confirm(`Excluir "${s.name}"? Os agendamentos antigos continuam no histórico.`)) return;
+  async function remove(s: Row) {
+    if (!(await ask(`Excluir "${s.name}"? Os agendamentos antigos continuam no histórico.`, { title: "Excluir serviço", confirmLabel: "Excluir", destructive: true, testId: "confirmar-excluir-servico" }))) return;
     start(async () => {
       const r = await deleteService(s.id);
       if (!r) return; // demonstração: o servidor redirecionou
@@ -45,6 +47,7 @@ export function ServicesManager({ services, costAllowed = false }: { services: R
 
   return (
     <>
+      {confirmDialog}
       <div className="flex justify-end">
         <Button
           className="h-11"

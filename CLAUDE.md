@@ -289,6 +289,19 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   **resumo + “Confirmar venda”**. Vitrine pet: pede porte e pelagem, mostra o valor do porte e a confirmação lê o valor
   refeito pelo banco. Confirmações: `useConfirm()` (`components/use-confirm.tsx`) com o `ConfirmDialog` — **nunca
   `window.confirm()`**.
+- **Vários pets na mesma visita e fatura do tutor (91, nicho pet):** 1 agendamento por pet, ligados por
+  `bookings.visit_id` (gatilho `guard_booking_visit`: mesmo espaço, cliente e data, senão `VISITA_INVALIDA`). Novo
+  agendamento: “Outros pets no mesmo horário” (pet + serviço de cada um); horários por `manual_visit_slots(bid, data,
+  [{service, pet, size, coat}], horário?)` com o tempo somado e o mesmo profissional fazendo tudo; a tela cria em
+  sequência (`createManualBooking({visitId})`, cada pet no término do anterior; se um falhar, os anteriores ficam e
+  aparece aviso). O pet seguinte da visita não conta como encaixe (`guard_manual_booking_plan`). Remarcar/cancelar é
+  por card. **Fatura do tutor:** `customer_open_items(cliente)` (matriz, recepção, demo) lista atendimentos concluídos
+  com pagamento pendente, pacotes pendentes e leva e traz avulso não pago (`booking_transport_due`; 0 quando o pacote
+  tem leva e traz fixo; só agendamentos criados depois de `feature_starts.leva_e_traz_avulso_caixa`, ligado por
+  `cash_entries.transport_booking_id`). `register_customer_payment(cliente, itens, partes, data)` (matriz/recepção,
+  plano pago) reparte do mais antigo ao mais novo chamando `register_booking_payment`/`register_package_payment`;
+  todos os lançamentos ganham o mesmo `cash_entries.receipt_id` (GUC `genix.receipt_id`). Ficha: bloco “Em aberto”
+  (`OpenItemsCard`) + “Receber”. Ajudas `visita-varios-pets` e `fatura-tutor`.
 - **Renovação automática de pacote (72, Profissional+, opcional; pensado para pet shop):** opt-in em 2 níveis —
   `businesses.package_auto_renew` (Configurações, `save_package_settings`, desligado) e `auto_renew` no modelo
   (`set_template_auto_renew`, padrão da venda) e no pacote vendido (`set_package_auto_renew`; false = “Parar renovação”,

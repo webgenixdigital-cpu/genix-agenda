@@ -15,6 +15,7 @@ import { ProfileCard, type ProfileField } from "@/components/admin/clientes/prof
 import { PackagesCard, type CustomerPackage } from "@/components/admin/clientes/packages-card";
 import { AutoReminderToggle } from "@/components/admin/clientes/auto-reminder-toggle";
 import { PetsCard } from "@/components/admin/clientes/pets-card";
+import { OpenItemsCard, type OpenItem } from "@/components/admin/clientes/open-items-card";
 import { TutorAddressCard } from "@/components/admin/clientes/tutor-address-card";
 import { ADDRESS_SELECT, addressFromRow, loadDistricts, type AddressRow, type District } from "@/lib/address";
 import { PET_COLUMNS, PET_NICHE_ID, type Pet } from "@/lib/pets";
@@ -247,6 +248,17 @@ export default async function ClientePage({ params }: Props) {
     supabase.from("customer_packages").select("*") // 68: "*" lê amount_paid quando a coluna existe (antes da migration, segue sem ela)
      .eq("customer_id", c.id),
   ]);
+  // 91: fatura do tutor — o que está em aberto (sem a migration, a função não existe e o bloco some)
+  const { data: openRaw } =
+    role === "owner" || role === "reception" || role === "viewer"
+      ? await supabase.rpc("customer_open_items", { p_customer: c.id })
+      : { data: null };
+  const openItems: OpenItem[] = ((openRaw ?? []) as OpenItem[]).map((i) => ({
+    ...i,
+    total: Number(i.total),
+    paid: Number(i.paid),
+    balance: Number(i.balance),
+  }));
   const modeById = new Map(((pkgModes ?? []) as { id: string; schedule_mode: string }[]).map((m) => [m.id, m.schedule_mode]));
   // 49_pagamento_depois: pacote vendido com "Escolher depois"
   const paymentById = new Map(((pkgModes ?? []) as { id: string; payment_status: string | null }[]).map((m) => [m.id, m.payment_status]));
@@ -474,6 +486,17 @@ export default async function ClientePage({ params }: Props) {
       {/* Lembretes automáticos (beta): só para espaço liberado pela Genix, num plano pago */}
       {canSell && allows(plan, "profissional") && waEnabled && (
         <AutoReminderToggle customerId={c.id} initial={c.no_auto_reminders} />
+      )}
+
+      {/* 91: Em aberto (fatura única do tutor, todos os pets) */}
+      {openItems.length > 0 && (
+        <OpenItemsCard
+          customerId={c.id}
+          customerName={c.name}
+          items={openItems}
+          canReceive={canSell && plan.tier === "completo"}
+          today={todayInZone(business.timezone)}
+        />
       )}
 
       {/* Pets (63): só espaços de banho e tosa */}

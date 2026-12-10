@@ -19,6 +19,7 @@ import {
   listDistricts,
   listManualSlots,
   listServiceVariants,
+  listVisitSlots,
   lookupCustomer,
   petPricesFor,
   previewSeries,
@@ -43,6 +44,7 @@ import {
   PET_SIZE_LABEL,
   defaultVariant,
   parseVariantKey,
+  petCoatKey,
   variantKey as toVariantKey,
   variantLabel,
   variantOptions,
@@ -181,6 +183,10 @@ export function NewBookingDialog({
   const [newPetCoat, setNewPetCoat] = useState("");
   /** sobe quando o porte/pelagem de um pet é completado (recarrega valores e tempos) */
   const [petRev, setPetRev] = useState(0);
+  // 91: outros pets do mesmo tutor na mesma visita (em sequência, mesmo profissional)
+  const [extras, setExtras] = useState<{ petId: string; serviceId: string }[]>([]);
+  const extrasKey = extras.map((e) => `${e.petId}:${e.serviceId}`).join("|");
+  const [visitTotal, setVisitTotal] = useState<number | null>(null);
   // 89: porte e pelagem escolhidos para o atendimento ("" = segue a ficha do pet)
   const [vKey, setVKey] = useState("");
   const chosenVariant = petMode ? parseVariantKey(vKey) : null;
@@ -272,6 +278,26 @@ export function NewBookingDialog({
     setLookup((l) => (l ? { ...l, pets: l.pets.map((p) => (p.id === id ? { ...p, size, coat_type: coatType } : p)) } : l));
     setPetRev((n) => n + 1);
   }
+  /** 91: valor e tempo do serviço para um pet extra da visita (pela ficha dele; o banco grava o mesmo) */
+  function extraTerms(extraPetId: string, sid: string): { price: number; duration: number } | null {
+    const svc = services.find((x) => x.id === sid);
+    if (!svc) return null;
+    const pet = pets.find((p) => p.id === extraPetId);
+    const size = pet?.size && (PET_SIZES as readonly { value: string }[]).some((x) => x.value === pet.size) ? (pet.size as PetSize) : null;
+    const t = variants && size ? variantTerms(sid, variants, { size, coat: petCoatKey(pet?.coat_type) }) : null;
+    return t ?? { price: svc.price, duration: svc.duration_min };
+  }
+  function toggleExtra(id: string) {
+    setExtras((list) => (list.some((e) => e.petId === id) ? list.filter((e) => e.petId !== id) : [...list, { petId: id, serviceId: serviceId || "" }]));
+    // com vários pets: sem repetir e sem sobreposto (cada pet entra em sequência)
+    setRepeat(false);
+    setOverlay(false);
+  }
+  // trocou o pet principal ou o tutor: o principal não pode estar entre os extras
+  useEffect(() => {
+    setExtras((list) => list.filter((e) => e.petId !== petId && pets.some((p) => p.id === e.petId)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [petId, lookup]);
   useEffect(() => {
     if (!open || !petMode || variants) return;
     let alive = true;
@@ -374,6 +400,14 @@ export function NewBookingDialog({
   // ------------------------------------------------------------------ 4. data e horário
   const [date, setDate] = useState(defaultDate);
   const [time, setTime] = useState("");
+  /** 91: pet principal + outros pets da visita (null = 1 pet só) */
+  const visitItems =
+    petMode && petId && extras.length > 0 && serviceId
+      ? [
+          { serviceId, petId, size: chosenVariant?.size ?? null, coat: chosenVariant?.coat ?? null },
+          ...extras.map((e) => ({ serviceId: e.serviceId, petId: e.petId })),
+        ]
+      : null;
   const [slots, setSlots] = useState<ManualSlot[] | null>(null);
   const [slotsError, setSlotsError] = useState<string | null>(null);
   // encaixe: horário fora da lista (sem expediente; bloqueio e ocupado continuam valendo)
@@ -392,6 +426,23 @@ export function NewBookingDialog({
     setSlotsError(null);
     if (!open || !serviceId) return;
     let alive = true;
+    // 91: com outros pets na visita, os horários são os que cabem a soma (mesmo profissional)
+    if (visitItems) {
+      if (!visitItems.every((i) => i.serviceId)) {
+        setSlots([]);
+        return;
+      }
+      listVisitSlots(visitItems, date).then((r) => {
+        if (!alive || !r) return;
+        if (r.ok) {
+          setSlots(r.slots);
+          setVisitTotal(r.totalMin);
+        } else setSlotsError(r.error);
+      });
+      return () => {
+        alive = false;
+      };
+    }
     // 88: com pet, os horários livres usam o tempo do porte dele
     listManualSlots(serviceId, date, null, petMode ? petId : null, chosenVariant).then((r) => {
       if (!alive || !r) return;
@@ -401,22 +452,27 @@ export function NewBookingDialog({
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- chosenVariant sai do vKey
-  }, [open, serviceId, date, petMode, petId, vKey]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chosenVariant sai do vKey; visitItems do extrasKey
+  }, [open, serviceId, date, petMode, petId, vKey, extrasKey]);
 
   useEffect(() => {
     setFitSlot(undefined);
     if (!open || !fit || !serviceId || !fitTime) return;
     let alive = true;
-    listManualSlots(serviceId, date, fitTime, petMode ? petId : null, chosenVariant).then((r) => {
+    const load = visitItems
+      ? visitItems.every((i) => i.serviceId)
+        ? listVisitSlots(visitItems, date, fitTime)
+        : Promise.resolve({ ok: true as const, slots: [] })
+      : listManualSlots(serviceId, date, fitTime, petMode ? petId : null, chosenVariant);
+    load.then((r) => {
       if (!alive || !r) return;
       setFitSlot(r.ok ? (r.slots[0] ?? null) : null);
     });
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- chosenVariant sai do vKey
-  }, [open, fit, serviceId, date, fitTime, petMode, petId, vKey]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chosenVariant sai do vKey; visitItems do extrasKey
+  }, [open, fit, serviceId, date, fitTime, petMode, petId, vKey, extrasKey]);
 
   // horários chegaram: aplica o clique da grade; senão, tira o horário que deixou de valer
   useEffect(() => {
@@ -534,6 +590,8 @@ export function NewBookingDialog({
     setNewPetName("");
     setNewPetSize("");
     setNewPetCoat("");
+    setExtras([]);
+    setVisitTotal(null);
     setDonePets([]);
     setTransport("nenhum");
     setDrivers(null);
@@ -584,7 +642,11 @@ export function NewBookingDialog({
         ? petSizeCoatProblem(newPetSize, newPetCoat)
         : chosenPetIncomplete
           ? `Complete o porte e a pelagem de ${chosenPet?.name} (logo abaixo do pet).`
-          : canTransport && transport !== "nenhum"
+          : extras.some((e) => !e.serviceId)
+            ? "Escolha o serviço de cada pet da visita."
+            : extras.length > 0 && (repeat || overlay)
+              ? "Com mais de um pet na visita, não dá para repetir nem sobrepor."
+              : canTransport && transport !== "nenhum"
         ? addressProblem(address, true)
         : null;
     if (msg) setError(msg);
@@ -592,22 +654,24 @@ export function NewBookingDialog({
   }
 
   /** Banho e tosa: depois de salvar, segue aberto para o próximo pet do tutor (se houver) */
-  async function afterSaved(msg: string) {
+  /** quiet: o aviso já saiu (visita com vários pets); also: outros pets agendados junto */
+  async function afterSaved(msg: string, also: string[] = [], quiet = false) {
     if (!petMode) {
-      toast.success(msg);
+      if (!quiet) toast.success(msg);
       setOpen(false);
       return;
     }
-    const done = [...donePets, petLabel];
+    const done = [...donePets, petLabel, ...also];
     const r = lookup?.found || newPetName.trim() ? await lookupCustomer(phoneNational, phoneCountry) : null;
     const fresh = r?.pets ?? pets;
     const left = fresh.filter((p) => !done.includes(p.name));
     if (left.length === 0) {
-      toast.success(`${msg} para ${petLabel}`);
+      if (!quiet) toast.success(`${msg} para ${petLabel}`);
       setOpen(false);
       return;
     }
-    toast.success(`${msg} para ${petLabel}`, { description: "Escolha o próximo pet ou feche." });
+    if (quiet) toast.message("Escolha o próximo pet ou feche.");
+    else toast.success(`${msg} para ${petLabel}`, { description: "Escolha o próximo pet ou feche." });
     if (r) setLookup({ found: true, packages: r.packages, pets: r.pets });
     setDonePets(done);
     setPetId(null);
@@ -691,6 +755,16 @@ export function NewBookingDialog({
       const mins = vTerms?.duration ?? petDurationOf(service.id) ?? service.duration_min;
       rows.push({ label: "Serviço", value: `${service.name} · ${pkg ? "pelo pacote" : brl(price)} · ${duration(mins)}` });
     }
+    extras.forEach((e, i) => {
+      const pet = pets.find((p) => p.id === e.petId);
+      const svc = services.find((x) => x.id === e.serviceId);
+      const t = extraTerms(e.petId, e.serviceId);
+      rows.push({
+        label: `Pet ${i + 2}`,
+        value: `${pet?.name ?? ""} · ${svc?.name ?? ""}${t ? ` · ${brl(t.price)} · ${duration(t.duration)}` : ""} (em seguida)`,
+      });
+    });
+    if (extras.length > 0 && visitTotal) rows.push({ label: "Tempo total", value: duration(visitTotal) });
     rows.push({ label: "Quando", value: `${shortDate(date)} às ${chosenTime}${overlay ? " (encaixe sobreposto)" : ""}` });
     const pro = professionals.find((p) => p.id === professionalId);
     if (pro) rows.push({ label: "Profissional", value: pro.name });
@@ -711,18 +785,54 @@ export function NewBookingDialog({
 
   function createNow() {
     start(async () => {
-      const r = await (overlay ? createOverlayBooking : createManualBooking)(bookingData());
+      if (extras.length > 0) return createVisit();
+      const r = overlay ? await createOverlayBooking(bookingData()) : await createManualBooking(bookingData());
       setReview(false);
       if (!r) return; // demonstração: o servidor redirecionou
       if (r.ok) {
         await afterSaved(overlay ? "Encaixe sobreposto criado" : "Agendamento criado");
-      } else if ("overlap" in r && r.overlap) {
+      } else if ("overlap" in r && Array.isArray(r.overlap) && r.overlap.length > 0) {
         // 75: ocupado, mas dá para agendar por cima → pergunta
-        setOvConfirm({ items: [{ date, overlaps: r.overlap }] });
+        setOvConfirm({ items: [{ date, overlaps: r.overlap as OverlapDate["overlaps"] }] });
       } else {
         setError(r.error);
       }
     });
+  }
+
+  /** 91: visita com vários pets — 1 agendamento por pet, em sequência, ligados pela visita */
+  async function createVisit() {
+    const visitId = crypto.randomUUID();
+    const first = await createManualBooking({ ...bookingData(), visitId });
+    setReview(false);
+    if (!first) return; // demonstração
+    if (!first.ok) return setError(first.error);
+    let at = first.endTime;
+    const done = [petLabel];
+    const failed: string[] = [];
+    for (const e of extras) {
+      const pet = pets.find((p) => p.id === e.petId);
+      if (!at) {
+        failed.push(`${pet?.name}: não achei o término do anterior`);
+        continue;
+      }
+      const r = await createManualBooking({
+        serviceId: e.serviceId, professionalId, date, time: at, customerName: name, customerPhone: phone,
+        customerPhoneCountry: phoneCountry, notes, packageId: null, petId: e.petId, newPetName: "", visitId,
+      });
+      if (!r) return;
+      if (r.ok) {
+        done.push(pet?.name ?? "");
+        at = r.endTime;
+      } else failed.push(`${pet?.name}: ${r.error}`);
+    }
+    if (failed.length > 0) {
+      toast.warning(`Agendado: ${done.join(", ")}. Não coube: ${failed.length}`, { description: failed.join("\n"), duration: 12000 });
+    } else {
+      toast.success(`Visita agendada: ${done.join(" + ")}`);
+    }
+    setExtras([]);
+    await afterSaved("Agendamento criado", done.slice(1), true);
   }
 
   /** 75: "Agendar sobreposto" no aviso */
@@ -882,6 +992,73 @@ export function NewBookingDialog({
                 )}
                 {chosenPet && chosenPetIncomplete && (
                   <PetCompleteBlock pet={chosenPet} onDone={(size, coatType) => petCompleted(chosenPet.id, size, coatType)} />
+                )}
+                {/* 91: outros pets do tutor na mesma visita (em sequência, mesmo profissional) */}
+                {chosenPet && !chosenPetIncomplete && pets.length > 1 && (
+                  <div className="space-y-2 rounded-xl border p-3" data-testid="visita-outros-pets">
+                    <p className="flex items-center gap-1 text-sm font-medium">
+                      Outros pets no mesmo horário <span className="font-normal text-muted-foreground">(opcional)</span>
+                      <Ajuda id="visita-varios-pets" className="-my-2" />
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {pets.filter((p) => p.id !== petId).map((p) => {
+                        const on = extras.some((e) => e.petId === p.id);
+                        const incomplete = petIncomplete(p);
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            aria-pressed={on}
+                            disabled={incomplete && !on}
+                            onClick={() => toggleExtra(p.id)}
+                            className={cn(
+                              "min-h-11 rounded-full border px-4 text-sm font-medium disabled:opacity-50",
+                              on ? "border-primary bg-primary text-primary-foreground" : "bg-white",
+                            )}
+                            data-testid={`btn-pet-extra-${p.id}`}
+                          >
+                            {on ? <Check className="mr-1 inline h-3.5 w-3.5" /> : <Plus className="mr-1 inline h-3.5 w-3.5" />}
+                            {p.name}
+                            {incomplete ? " (complete o cadastro)" : ""}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {extras.map((e) => {
+                      const pet = pets.find((p) => p.id === e.petId);
+                      const terms = e.serviceId ? extraTerms(e.petId, e.serviceId) : null;
+                      return (
+                        <div key={e.petId} className="space-y-1.5 rounded-lg bg-secondary/40 p-2">
+                          <Label htmlFor={`nb-extra-${e.petId}`}>Serviço de {pet?.name}</Label>
+                          <Select
+                            value={e.serviceId || undefined}
+                            onValueChange={(v) => setExtras((list) => list.map((x) => (x.petId === e.petId ? { ...x, serviceId: v } : x)))}
+                          >
+                            <SelectTrigger id={`nb-extra-${e.petId}`} className="h-11" data-testid={`select-servico-pet-extra-${e.petId}`}>
+                              <SelectValue placeholder="Escolha o serviço" />
+                            </SelectTrigger>
+                            <SelectContent className="max-h-64">
+                              {services.map((sv) => (
+                                <SelectItem key={sv.id} value={sv.id}>
+                                  {sv.kind === "combo" ? "Combo " : ""}{sv.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          {terms && (
+                            <p className="text-xs text-muted-foreground">
+                              {brl(terms.price)} · {duration(terms.duration)} pelo porte de {pet?.name}. Entra logo depois do anterior, com o mesmo profissional.
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
+                    {extras.length > 0 && (
+                      <p className="text-xs text-muted-foreground" data-testid="visita-tempo-total">
+                        Os horários abaixo já contam o tempo de todos os pets{visitTotal ? ` (${duration(visitTotal)} no total)` : ""}.
+                      </p>
+                    )}
+                  </div>
                 )}
               </section>
             )}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useConfirm } from "@/components/use-confirm";
 import { Pencil, Plus, Target, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { deleteGoal } from "@/app/admin/(painel)/metas/actions";
@@ -55,13 +56,14 @@ export function GoalsList({
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<GoalWithProgress | null>(null);
   const [pending, start] = useTransition();
+  const [ask, confirmDialog] = useConfirm();
 
   const current = goals.filter((g) => g.period_start <= today && g.period_end >= today);
   const future = goals.filter((g) => g.period_start > today);
   const past = goals.filter((g) => g.period_end < today);
 
-  function remove(g: GoalWithProgress) {
-    if (!confirm(`Excluir a meta de ${GOAL_LABEL[g.kind].toLowerCase()} (${br(g.period_start)} a ${br(g.period_end)})?`)) return;
+  async function remove(g: GoalWithProgress) {
+    if (!(await ask(`Excluir a meta de ${GOAL_LABEL[g.kind].toLowerCase()} (${br(g.period_start)} a ${br(g.period_end)})?`, { title: "Excluir meta", confirmLabel: "Excluir", destructive: true, testId: "confirmar-excluir-meta" }))) return;
     start(async () => {
       const r = await deleteGoal(g.id);
       if (!r) return; // demonstração: o servidor redirecionou
@@ -166,6 +168,7 @@ export function GoalsList({
 
   return (
     <div className="space-y-8">
+      {confirmDialog}
       <div className="flex justify-center">
         <Button
           className="h-12 gap-2 px-5"

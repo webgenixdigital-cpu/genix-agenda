@@ -1,6 +1,7 @@
 "use client";
 
 import { Ajuda } from "@/components/ajuda";
+import { useConfirm } from "@/components/use-confirm";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { ConciergeBell, KeyRound, Loader2, Lock, Mail, Plus, UserCheck, UserX } from "lucide-react";
@@ -41,8 +42,10 @@ function useRun() {
 // ---------------------------------------------------------------------
 function AccessStatus({ info }: { info: AccessInfo }) {
   const { pending, run } = useRun();
+  const [ask, confirmDialog] = useConfirm();
   return (
     <div className="space-y-2">
+      {confirmDialog}
       <p className="flex flex-wrap items-center gap-2 text-sm">
         {info.status === "active" ? (
           <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2 py-0.5 text-xs font-semibold text-green-800 ring-1 ring-inset ring-green-600/30">
@@ -72,10 +75,11 @@ function AccessStatus({ info }: { info: AccessInfo }) {
           variant="ghost"
           className="h-9 text-destructive hover:bg-red-50 hover:text-destructive"
           disabled={pending}
-          onClick={() => {
-            if (confirm(`Remover o acesso de ${info.name}? O histórico de atendimentos continua no espaço.`)) {
-              run(() => removeAccess(info.userId));
-            }
+          onClick={async () => {
+            const ok = await ask(`Remover o acesso de ${info.name}? O histórico de atendimentos continua no espaço.`, {
+              title: "Remover acesso", confirmLabel: "Remover", destructive: true, testId: "confirmar-remover-acesso",
+            });
+            if (ok) run(() => removeAccess(info.userId));
           }}
           data-testid={`btn-remover-acesso-${info.userId}`}
         >

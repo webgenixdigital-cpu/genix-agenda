@@ -30,6 +30,15 @@ export function petSizeFromWeight(weight: string | number | null | undefined): s
 }
 
 export const PET_COAT_TYPES = ["Curta", "Média", "Longa", "Dupla", "Crespa/encaracolada", "Dura (stripping)", "Sem pelo"];
+
+/** 90: porte e pelagem são obrigatórios (definem valor e tempo); pet antigo sem um deles = cadastro incompleto */
+export const petIncomplete = (p: { size?: string | null; coat_type?: string | null }) => !p.size || !p.coat_type;
+/** Problema de porte/pelagem para mostrar ao usuário (null = ok) */
+export function petSizeCoatProblem(size: string | null | undefined, coatType: string | null | undefined): string | null {
+  if (!size || !PET_SIZES.some((s) => s.value === size)) return "Escolha o porte do pet.";
+  if (!coatType || !PET_COAT_TYPES.includes(coatType)) return "Escolha o tipo de pelagem do pet.";
+  return null;
+}
 export const PET_COAT_CONDITIONS = ["Normal", "Com nós", "Embolada"];
 export const PET_BEHAVIORS = ["Dócil", "Agitado", "Medroso", "Morde", "Medo de secador", "Usa focinheira", "Não gosta de outros pets"];
 

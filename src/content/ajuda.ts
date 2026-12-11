@@ -834,6 +834,19 @@ const AJUDA_TEXTOS = {
       "Pacotes já vendidos não mudam. Na renovação, o próximo ciclo mantém o porte do anterior.",
     ],
   },
+  "porte-obrigatorio": {
+    titulo: "Porte e pelagem do pet",
+    serve:
+      "O porte e a pelagem dizem quanto custa e quanto tempo leva cada serviço deste pet. Por isso são obrigatórios no cadastro.",
+    passos: [
+      "Escolha o porte (o peso já sugere) e o tipo de pelagem.",
+      "Toque em “Salvar na ficha e continuar”. O valor e o tempo do serviço passam a seguir esse porte.",
+    ],
+    atencao: [
+      "Pets cadastrados antes desta regra aparecem como “Cadastro incompleto” até receberem porte e pelagem.",
+      "Agendamentos e pacotes que já existem não mudam de valor.",
+    ],
+  },
   "tempo-pet-nao-coube": {
     titulo: "Tempo do porte não coube",
     serve:

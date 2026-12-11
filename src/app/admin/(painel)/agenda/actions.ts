@@ -8,7 +8,18 @@ import { cleanCountry, phoneError } from "@/lib/phone";
 import { parseCustomerPhone } from "@/lib/phone-intl";
 import { LOCKED_FEATURES, PLAN_ERRORS, minPlanLabel } from "@/lib/plan-features";
 import { PET_NICHE_ID } from "@/lib/pets";
-import { petCoatKey, petComboPrice, petServicePrice, type CoatKey, type PetPriceCell, type PetSize } from "@/lib/pet-price";
+import {
+  COAT_KEYS,
+  PET_SIZES,
+  petCoatKey,
+  petComboPrice,
+  petServiceDuration,
+  petServicePrice,
+  type CoatKey,
+  type PetPriceCell,
+  type PetSize,
+  type VariantData,
+} from "@/lib/pet-price";
 import { activeDrivers, pickDriver, type ActiveDriver } from "@/lib/drivers";
 import { overlapToConfirm } from "@/lib/overlap";
 import type { AgendaBooking } from "@/components/admin/agenda/booking-actions";
@@ -60,6 +71,9 @@ export type PetChoice = {
   transportAddress?: AddressValue;
   /** só quando há mais de um motorista ativo; sem ele, o sistema escolhe */
   transportDriverId?: string | null;
+  /** 89: porte e pelagem escolhidos para o atendimento (null = segue a ficha do pet) */
+  petSize?: PetSize | null;
+  petCoat?: CoatKey | null;
 };
 export type Transport = "nenhum" | "busca" | "entrega" | "busca_entrega";
 const TRANSPORTS: Transport[] = ["nenhum", "busca", "entrega", "busca_entrega"];
@@ -111,8 +125,14 @@ async function attachPet(supabase: Supa, business: Biz, bookingIds: string[], pe
     if (error || !created) return "Agendamento criado, mas não foi possível cadastrar o pet.";
     petId = created.id as string;
   }
+  // 89: opção escolhida (porte e pelagem) vai junto; o banco refaz valor e tempo
+  const size = pet.petSize && PET_SIZES.includes(pet.petSize) ? pet.petSize : null;
+  const coat = size && pet.petCoat && COAT_KEYS.includes(pet.petCoat) ? pet.petCoat : null;
   const { error } = await supabase
-    .from("bookings").update({ pet_id: petId }).in("id", bookingIds).eq("business_id", business.id);
+    .from("bookings")
+    .update({ pet_id: petId, ...(size ? { pet_size: size, pet_coat: coat } : {}) })
+    .in("id", bookingIds)
+    .eq("business_id", business.id);
   if (error) return `Agendamento criado, mas não foi possível ligar o pet (${petError(error.message) ?? "tente pela agenda"}).`;
   return attachTransport(supabase, business, bookingIds, pet);
 }
@@ -703,50 +723,95 @@ export type CustomerPackage = {
 export type LookupPet = { id: string; name: string; size: string | null };
 
 /** 4b: motoristas ativos (o novo agendamento só mostra a escolha com 2 ou mais) */
-/** Pet: preço de cada serviço (e combo) para o pet escolhido, para mostrar ANTES de salvar.
- *  Mesma conta do banco (get_pet_service_price, 71; combo da 76); quem grava é sempre o banco.
- *  Só os serviços com preço diferente do normal; {} = nada muda. */
+/** Pet: preço e tempo de cada serviço (e combo) para o pet escolhido, para mostrar ANTES de salvar.
+ *  Mesma conta do banco (get_pet_service_price / get_pet_service_duration, 71/88; combo da 76);
+ *  quem grava é sempre o banco. Só os serviços com valor diferente do normal; {} = nada muda. */
 export type PetPriceInfo = { price: number; source: "porte_pelagem" | "porte" };
-export async function petPricesFor(petId: string): Promise<{ size: string | null; coat: string | null; prices: Record<string, PetPriceInfo> }> {
+export async function petPricesFor(petId: string): Promise<{
+  size: string | null;
+  coat: string | null;
+  prices: Record<string, PetPriceInfo>;
+  /** 88: tempo do pet (min) por serviço/combo, só quando muda */
+  durations: Record<string, number>;
+}> {
   const { business } = await getAdminContext();
-  const empty = { size: null, coat: null, prices: {} };
+  const empty = { size: null, coat: null, prices: {}, durations: {} };
   if (!isPetBusiness(business) || !petId) return empty;
   const supabase = createClient();
   const [{ data: pet }, { data: cells }, { data: services }, { data: comboItems }] = await Promise.all([
     supabase.from("pets").select("size, coat_type").eq("id", petId).eq("business_id", business.id).maybeSingle(),
-    supabase.from("service_pet_prices").select("service_id, size, coat_key, price").eq("business_id", business.id),
+    supabase.from("service_pet_prices").select("service_id, size, coat_key, price, duration_min").eq("business_id", business.id),
     // todos (o banco usa o preço base de cada serviço do combo, ativo ou não)
-    supabase.from("services").select("id, kind, price").eq("business_id", business.id),
+    supabase.from("services").select("id, kind, price, duration_min").eq("business_id", business.id),
     supabase.from("combo_items").select("combo_id, service_id").eq("business_id", business.id),
   ]);
   if (!pet) return empty;
-  type Cell = { service_id: string; size: PetSize; coat_key: CoatKey | null; price: number | string };
+  type Cell = { service_id: string; size: PetSize; coat_key: CoatKey | null; price: number | string | null; duration_min: number | null };
   const bySvc = new Map<string, PetPriceCell[]>();
   for (const c of (cells ?? []) as Cell[]) {
-    bySvc.set(c.service_id, [...(bySvc.get(c.service_id) ?? []), { size: c.size, coat_key: c.coat_key, price: Number(c.price) }]);
+    bySvc.set(c.service_id, [
+      ...(bySvc.get(c.service_id) ?? []),
+      { size: c.size, coat_key: c.coat_key, price: c.price == null ? null : Number(c.price), duration_min: c.duration_min ?? null },
+    ]);
   }
-  const svc = new Map((services ?? []).map((s) => [s.id as string, { kind: s.kind as string | null, price: Number(s.price) }]));
+  const svc = new Map(
+    (services ?? []).map((s) => [
+      s.id as string,
+      { kind: s.kind as string | null, price: Number(s.price), duration: Number(s.duration_min) },
+    ])
+  );
   const base = new Map<string, number>();
   const calc = (id: string, basePrice: number) => petServicePrice(basePrice, bySvc.get(id) ?? [], pet);
+  const calcDur = (id: string) => petServiceDuration(svc.get(id)?.duration ?? 0, bySvc.get(id) ?? [], pet);
   const prices: Record<string, PetPriceInfo> = {};
+  const durations: Record<string, number> = {};
   for (const [id, s] of Array.from(svc)) {
     if (s.kind === "combo") continue;
     base.set(id, s.price);
     const r = calc(id, s.price);
     if (r.source !== "base" && r.price !== s.price) prices[id] = { price: r.price, source: r.source };
+    const d = calcDur(id);
+    if (d.source !== "base" && d.duration !== s.duration) durations[id] = d.duration;
   }
   for (const [id, s] of Array.from(svc)) {
     if (s.kind !== "combo") continue;
-    const parts = (comboItems ?? [])
-      .filter((i) => i.combo_id === id && base.has(i.service_id as string))
-      .map((i) => {
-        const b = base.get(i.service_id as string)!;
-        return { base: b, pet: calc(i.service_id as string, b).price };
-      });
+    const items = (comboItems ?? []).filter((i) => i.combo_id === id && base.has(i.service_id as string));
+    const parts = items.map((i) => {
+      const b = base.get(i.service_id as string)!;
+      return { base: b, pet: calc(i.service_id as string, b).price };
+    });
     const total = petComboPrice(s.price, parts);
     if (total !== s.price) prices[id] = { price: total, source: "porte" };
+    // combo: soma dos tempos dos serviços (pet_service_total_duration, 88)
+    const dur = items.reduce((sum, i) => sum + calcDur(i.service_id as string).duration, 0);
+    if (dur > 0 && dur !== s.duration && items.some((i) => calcDur(i.service_id as string).source !== "base")) {
+      durations[id] = dur;
+    }
   }
-  return { size: pet.size as string | null, coat: petCoatKey(pet.coat_type as string | null), prices };
+  return { size: pet.size as string | null, coat: petCoatKey(pet.coat_type as string | null), prices, durations };
+}
+
+/** 89: grade porte × pelagem de todos os serviços (opções do Novo agendamento) */
+export async function listServiceVariants(): Promise<VariantData> {
+  const { business } = await getAdminContext();
+  const empty: VariantData = { cells: {}, base: {}, combos: {} };
+  if (!isPetBusiness(business)) return empty;
+  const supabase = createClient();
+  const [{ data: cells }, { data: services }, { data: comboItems }] = await Promise.all([
+    supabase.from("service_pet_prices").select("service_id, size, coat_key, price, duration_min").eq("business_id", business.id),
+    supabase.from("services").select("id, price, duration_min").eq("business_id", business.id),
+    supabase.from("combo_items").select("combo_id, service_id, position").eq("business_id", business.id).order("position"),
+  ]);
+  const out: VariantData = { cells: {}, base: {}, combos: {} };
+  type Cell = { service_id: string; size: PetSize; coat_key: CoatKey | null; price: number | string | null; duration_min: number | null };
+  for (const c of (cells ?? []) as Cell[]) {
+    (out.cells[c.service_id] ??= []).push({
+      size: c.size, coat_key: c.coat_key, price: c.price == null ? null : Number(c.price), duration_min: c.duration_min ?? null,
+    });
+  }
+  for (const s of services ?? []) out.base[s.id as string] = { price: Number(s.price), duration: Number(s.duration_min) };
+  for (const i of comboItems ?? []) (out.combos[i.combo_id as string] ??= []).push(i.service_id as string);
+  return out;
 }
 
 export async function listActiveDrivers(): Promise<ActiveDriver[]> {
@@ -828,7 +893,11 @@ export type ManualSlot = { time: string; professionalIds: string[] };
 export async function listManualSlots(
   serviceId: string,
   date: string,
-  time?: string | null
+  time?: string | null,
+  /** 88: pet do agendamento — os horários usam o tempo do porte dele */
+  petId?: string | null,
+  /** 89: opção escolhida (vence a ficha do pet) */
+  variant?: { size: PetSize; coat: CoatKey | null } | null
 ): Promise<{ ok: true; slots: ManualSlot[] } | { ok: false; error: string }> {
   const { business } = await getAdminContext();
   if (!serviceId || !/^\d{4}-\d{2}-\d{2}$/.test(date) || (time && !/^\d{2}:\d{2}$/.test(time))) {
@@ -840,6 +909,12 @@ export async function listManualSlots(
     p_service: serviceId,
     p_date: date,
     p_time: time || null,
+    // 88: só manda o pet quando há um (antes da migration a função não tem p_pet)
+    ...(petId && isPetBusiness(business) ? { p_pet: petId } : {}),
+    // 89: só manda a opção quando há uma
+    ...(variant && isPetBusiness(business) && PET_SIZES.includes(variant.size)
+      ? { p_size: variant.size, p_coat: variant.coat && COAT_KEYS.includes(variant.coat) ? variant.coat : null }
+      : {}),
   });
   if (error) return { ok: false, error: "Não foi possível carregar os horários." };
   return {

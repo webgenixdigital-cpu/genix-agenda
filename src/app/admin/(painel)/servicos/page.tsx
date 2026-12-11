@@ -7,16 +7,30 @@ import { PackageTemplates } from "@/components/admin/servicos/package-templates"
 import { CombosManager, type ComboRow } from "@/components/admin/servicos/combos-manager";
 import { LockedFeatureCard } from "@/components/admin/locked-feature";
 import { PET_NICHE_ID } from "@/lib/pets";
-import type { PetPriceCell } from "@/lib/pet-price";
+import type { PetCostCell, PetPriceCell } from "@/lib/pet-price";
 
 export const dynamic = "force-dynamic";
+
+type PetRow = { service_id: string; size: string; coat_key: string | null; price: number | string | null; duration_min: number | null };
+type TemplateRow = {
+  id: string;
+  name: string;
+  price: number | string;
+  validity_days: number | null;
+  active: boolean;
+  auto_renew: boolean;
+  pet_size?: PetCostCell["size"] | null;
+  pet_coat?: PetCostCell["coat_key"];
+  package_template_items: { service_id: string; sessions: number; position: number }[] | null;
+};
+type PetCostRow = { service_id: string; size: string; coat_key: string | null; cost: number | string };
 
 export default async function ServicosPage() {
   const { business } = await requireRoles(["owner", "viewer"]);
   const supabase = createClient();
 
   const isPet = business.subcategory === PET_NICHE_ID;
-  const [{ data }, { data: templates }, { data: comboItems }, plan, { data: costRows }, { data: petRows }] = await Promise.all([
+  const [{ data }, { data: templates }, { data: comboItems }, plan, { data: costRows }, { data: petRows }, { data: petCostRows }] = await Promise.all([
     supabase
       .from("services")
       .select("id, kind, name, description, category, price, duration_min, return_after_days, grooming, active, bookable_online, show_in_catalog, sort_order")
@@ -25,7 +39,8 @@ export default async function ServicosPage() {
       .order("sort_order"),
     supabase
       .from("package_templates")
-      .select("id, name, price, validity_days, active, auto_renew, package_template_items(service_id, sessions, position)")
+      // 89: “Para qual porte” só no pet (as colunas vêm da migration 89)
+      .select(`id, name, price, validity_days, active, auto_renew, ${isPet ? "pet_size, pet_coat, " : ""}package_template_items(service_id, sessions, position)`)
       .eq("business_id", business.id)
       .order("active", { ascending: false })
       .order("sort_order"),
@@ -35,14 +50,30 @@ export default async function ServicosPage() {
     supabase.from("service_costs").select("service_id, cost_material, cost_other, cost_override").eq("business_id", business.id),
     // pet: preços por porte × pelagem (71)
     isPet
-      ? supabase.from("service_pet_prices").select("service_id, size, coat_key, price").eq("business_id", business.id)
-      : Promise.resolve({ data: [] as { service_id: string; size: string; coat_key: string | null; price: number }[] }),
+      ? supabase.from("service_pet_prices").select("service_id, size, coat_key, price, duration_min").eq("business_id", business.id)
+      : Promise.resolve({ data: [] as PetRow[] }),
+    // 88: custo por porte × pelagem (só a matriz e a demo leem; antes da migration, vem vazio)
+    isPet
+      ? supabase.from("service_pet_costs").select("service_id, size, coat_key, cost").eq("business_id", business.id)
+      : Promise.resolve({ data: [] as PetCostRow[] }),
   ]);
   const petById = new Map<string, PetPriceCell[]>();
-  for (const r of (petRows ?? []) as { service_id: string; size: string; coat_key: string | null; price: number | string }[]) {
+  for (const r of (petRows ?? []) as PetRow[]) {
     petById.set(r.service_id, [
       ...(petById.get(r.service_id) ?? []),
-      { size: r.size as PetPriceCell["size"], coat_key: r.coat_key as PetPriceCell["coat_key"], price: Number(r.price) },
+      {
+        size: r.size as PetPriceCell["size"],
+        coat_key: r.coat_key as PetPriceCell["coat_key"],
+        price: r.price == null ? null : Number(r.price),
+        duration_min: r.duration_min ?? null,
+      },
+    ]);
+  }
+  const petCostById = new Map<string, PetCostCell[]>();
+  for (const r of (petCostRows ?? []) as PetCostRow[]) {
+    petCostById.set(r.service_id, [
+      ...(petCostById.get(r.service_id) ?? []),
+      { size: r.size as PetCostCell["size"], coat_key: r.coat_key as PetCostCell["coat_key"], cost: Number(r.cost) },
     ]);
   }
   const costAllowed = allows(plan, "basico");
@@ -53,7 +84,7 @@ export default async function ServicosPage() {
     const c = costById.get(s.id);
     return {
       ...s, price: Number(s.price), cost_material: n(c?.cost_material), cost_other: n(c?.cost_other), cost_override: n(c?.cost_override),
-      ...(isPet ? { pet_prices: petById.get(s.id) ?? [] } : {}),
+      ...(isPet ? { pet_prices: petById.get(s.id) ?? [], pet_costs: petCostById.get(s.id) ?? [] } : {}),
     };
   });
   const directCost = (s: { cost_material: number | null; cost_other: number | null }) =>
@@ -89,14 +120,16 @@ export default async function ServicosPage() {
 
       {allows(plan, "profissional") ? (
         <PackageTemplates
-          templates={(templates ?? []).map(({ package_template_items: items, ...t }) => ({
+          templates={((templates ?? []) as unknown as TemplateRow[]).map(({ package_template_items: items, ...t }) => ({
             ...t,
             price: Number(t.price),
             items: [...(items ?? [])]
               .sort((a, b) => a.position - b.position)
               .map((i) => ({ service_id: i.service_id as string, sessions: i.sessions })),
           }))}
-          services={services.filter((s) => s.active).map((s) => ({ id: s.id, name: s.name, price: s.price }))}
+          services={services
+            .filter((s) => s.active)
+            .map((s) => ({ id: s.id, name: s.name, price: s.price, pet_prices: "pet_prices" in s ? s.pet_prices : undefined }))}
           renewEnabled={!!(business as { package_auto_renew?: boolean }).package_auto_renew}
         />
       ) : (

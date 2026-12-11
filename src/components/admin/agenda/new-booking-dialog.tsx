@@ -18,6 +18,7 @@ import {
   listActiveDrivers,
   listDistricts,
   listManualSlots,
+  listServiceVariants,
   lookupCustomer,
   petPricesFor,
   previewSeries,
@@ -34,7 +35,20 @@ import { startPackageSale } from "@/app/admin/(painel)/clientes/actions";
 import { SellPackageDialog } from "@/components/admin/clientes/packages-card";
 import type { SaleProfessional, SaleTemplate } from "@/lib/package-sale";
 import { FREQUENCY_LABEL, SKIP_REASON } from "@/lib/series";
-import { COAT_LABEL, PET_SIZE_LABEL, type CoatKey, type PetSize } from "@/lib/pet-price";
+import {
+  COAT_LABEL,
+  PET_SIZE_LABEL,
+  defaultVariant,
+  parseVariantKey,
+  variantKey as toVariantKey,
+  variantLabel,
+  variantOptions,
+  variantRange,
+  variantTerms,
+  type CoatKey,
+  type PetSize,
+  type VariantData,
+} from "@/lib/pet-price";
 import { CustomerSearch } from "@/components/admin/agenda/customer-search";
 import { OverlayPreview } from "@/components/admin/agenda/overlay-preview";
 import { OverlapConfirmDialog, type OverlapDate } from "@/components/admin/agenda/overlap-confirm-dialog";
@@ -159,6 +173,10 @@ export function NewBookingDialog({
   /** pet já cadastrado do tutor; null + newPetName = cadastra junto */
   const [petId, setPetId] = useState<string | null>(null);
   const [newPetName, setNewPetName] = useState("");
+  // 89: porte e pelagem escolhidos para o atendimento ("" = segue a ficha do pet)
+  const [vKey, setVKey] = useState("");
+  const chosenVariant = petMode ? parseVariantKey(vKey) : null;
+  const [variants, setVariants] = useState<VariantData | null>(null);
   /** pets já agendados nesta abertura (para "agendar o próximo pet") */
   const [donePets, setDonePets] = useState<string[]>([]);
   const pets = lookup?.pets ?? [];
@@ -214,6 +232,7 @@ export function NewBookingDialog({
     ? {
         petId,
         newPetName: petId ? "" : newPetName,
+        ...(chosenVariant ? { petSize: chosenVariant.size, petCoat: chosenVariant.coat } : {}),
         ...(canTransport && transport !== "nenhum"
           ? { transport, transportFee: fee, transportAddress: address, transportDriverId: driverId || null }
           : {}),
@@ -222,7 +241,13 @@ export function NewBookingDialog({
   const petLabel = petId ? pets.find((p) => p.id === petId)?.name ?? "" : newPetName.trim();
 
   // preço do pet escolhido (porte × pelagem), mostrado ANTES de salvar; o banco grava o mesmo (76)
-  const [petPrices, setPetPrices] = useState<{ petId: string; size: string | null; coat: string | null; prices: Record<string, PetPriceInfo> } | null>(null);
+  const [petPrices, setPetPrices] = useState<{
+    petId: string;
+    size: string | null;
+    coat: string | null;
+    prices: Record<string, PetPriceInfo>;
+    durations?: Record<string, number>;
+  } | null>(null);
   useEffect(() => {
     if (!open || !petMode || !petId) return setPetPrices(null);
     let alive = true;
@@ -231,7 +256,17 @@ export function NewBookingDialog({
       alive = false;
     };
   }, [open, petMode, petId]);
+  useEffect(() => {
+    if (!open || !petMode || variants) return;
+    let alive = true;
+    listServiceVariants().then((d) => alive && d && setVariants(d));
+    return () => {
+      alive = false;
+    };
+  }, [open, petMode, variants]);
   const petPriceOf = (serviceId: string) => (petPrices?.petId === petId ? petPrices?.prices[serviceId] : undefined);
+  /** 88: tempo do porte do pet (min), quando muda */
+  const petDurationOf = (serviceId: string) => (petPrices?.petId === petId ? petPrices?.durations?.[serviceId] : undefined);
   /** " (Grande, pelagem longa)" / " (Grande)" */
   const petPriceWhy = (source: PetPriceInfo["source"]) => {
     const size = petPrices?.size ? PET_SIZE_LABEL[petPrices.size as PetSize] ?? petPrices.size : null;
@@ -341,7 +376,8 @@ export function NewBookingDialog({
     setSlotsError(null);
     if (!open || !serviceId) return;
     let alive = true;
-    listManualSlots(serviceId, date).then((r) => {
+    // 88: com pet, os horários livres usam o tempo do porte dele
+    listManualSlots(serviceId, date, null, petMode ? petId : null, chosenVariant).then((r) => {
       if (!alive || !r) return;
       if (r.ok) setSlots(r.slots);
       else setSlotsError(r.error);
@@ -349,20 +385,22 @@ export function NewBookingDialog({
     return () => {
       alive = false;
     };
-  }, [open, serviceId, date]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chosenVariant sai do vKey
+  }, [open, serviceId, date, petMode, petId, vKey]);
 
   useEffect(() => {
     setFitSlot(undefined);
     if (!open || !fit || !serviceId || !fitTime) return;
     let alive = true;
-    listManualSlots(serviceId, date, fitTime).then((r) => {
+    listManualSlots(serviceId, date, fitTime, petMode ? petId : null, chosenVariant).then((r) => {
       if (!alive || !r) return;
       setFitSlot(r.ok ? (r.slots[0] ?? null) : null);
     });
     return () => {
       alive = false;
     };
-  }, [open, fit, serviceId, date, fitTime]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chosenVariant sai do vKey
+  }, [open, fit, serviceId, date, fitTime, petMode, petId, vKey]);
 
   // horários chegaram: aplica o clique da grade; senão, tira o horário que deixou de valer
   useEffect(() => {
@@ -394,6 +432,22 @@ export function NewBookingDialog({
   const [professionalId, setProfessionalId] = useState("");
   const onlyOne = professionals.length === 1;
   const service = services.find((s) => s.id === serviceId);
+
+  // 89: opções do serviço e a da ficha do pet (marcada ao trocar de serviço ou de pet)
+  const vOptions = petMode && variants && serviceId ? variantOptions(serviceId, variants) : [];
+  const petForVariant = petPrices?.petId === petId ? { size: petPrices?.size ?? null, coat: petPrices?.coat ?? null } : null;
+  const vDefault = defaultVariant(vOptions, petForVariant);
+  useEffect(() => {
+    setVKey(vDefault);
+  }, [serviceId, petId, vDefault]);
+  const vTerms = petMode && variants && service ? variantTerms(service.id, variants, chosenVariant) : null;
+  /** preço da lista: com pet, o dele; serviço com preço 0 e opções = “a partir de” */
+  const listPrice = (s: { id: string; price: number; duration_min: number }) => {
+    const own = petPriceOf(s.id)?.price;
+    if (own !== undefined) return brl(own);
+    const r = petMode && variants ? variantRange(s.price, s.duration_min, variants.cells[s.id]) : null;
+    return r && s.price === 0 ? `a partir de ${brl(r.minPrice)}` : brl(s.price);
+  };
   /** profissionais livres no horário escolhido (null = ainda carregando / sem horário) */
   const freeIds: string[] | null = !chosenTime || overlay
     ? null
@@ -928,13 +982,44 @@ export function NewBookingDialog({
                 <SelectContent>
                   {services.map((s) => (
                     <SelectItem key={s.id} value={s.id}>
-                      {s.kind === "combo" ? "Combo " : ""}{s.name} · {duration(s.duration_min)} · {brl(petPriceOf(s.id)?.price ?? s.price)}
+                      {s.kind === "combo" ? "Combo " : ""}{s.name} · {duration(petDurationOf(s.id) ?? s.duration_min)} · {listPrice(s)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-              {/* pet: valor do porte/pelagem antes de salvar */}
-              {petMode && service && petPriceOf(service.id) && (
+              {/* 89: porte e pelagem do atendimento (vem marcado o da ficha do pet; dá para trocar) */}
+              {petMode && service && vOptions.length > 0 && (
+                <div className="space-y-1.5 pt-1">
+                  <Label className="flex items-center gap-1.5">
+                    <PawPrint className="h-3.5 w-3.5 text-primary" aria-hidden /> Porte e pelagem
+                  </Label>
+                  <Select value={vKey || "none"} onValueChange={(v) => setVKey(v === "none" ? "" : v)}>
+                    <SelectTrigger className="h-11" data-testid="select-porte-pelagem"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">
+                        {petForVariant?.size ? "Pela ficha do pet" : "Valor normal do serviço"}
+                      </SelectItem>
+                      {vOptions.map((o) => {
+                        const t = variants ? variantTerms(service.id, variants, o) : null;
+                        return (
+                          <SelectItem key={toVariantKey(o.size, o.coat)} value={toVariantKey(o.size, o.coat)}>
+                            {variantLabel(o.size, o.coat)}
+                            {t ? ` · ${brl(t.price)} · ${duration(t.duration)}` : ""}
+                          </SelectItem>
+                        );
+                      })}
+                    </SelectContent>
+                  </Select>
+                  {vTerms && chosenVariant && (
+                    <p className="text-xs text-muted-foreground" data-testid="preco-pet-agendamento">
+                      Para {petLabel || "este pet"}: <strong className="text-foreground">{brl(vTerms.price)}</strong> ·{" "}
+                      <strong className="text-foreground">{duration(vTerms.duration)}</strong>. Os horários abaixo já contam com esse tempo.
+                    </p>
+                  )}
+                </div>
+              )}
+              {/* sem opções no serviço: valor e tempo pela ficha do pet (76/88) */}
+              {petMode && service && vOptions.length === 0 && petPriceOf(service.id) && (
                 <p className="flex items-start gap-1.5 text-xs text-muted-foreground" data-testid="preco-pet-agendamento">
                   <PawPrint className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
                   <span>

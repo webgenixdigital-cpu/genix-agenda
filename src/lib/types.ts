@@ -45,6 +45,8 @@ export type Service = {
   combo_service_ids?: string[];
   /** combo: soma dos preços normais ("de R$ X") */
   normal_price?: number;
+  /** 89 (pet): preço normal 0 com opções por porte → menor valor das opções (“a partir de”) */
+  from_price?: number;
 };
 
 export type Professional = {

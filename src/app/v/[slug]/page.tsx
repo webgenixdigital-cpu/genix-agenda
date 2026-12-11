@@ -36,7 +36,7 @@ async function loadVitrine(slug: string) {
 
   if (!business) return null;
 
-  const [services, professionals, hours, reviews, rating, niche, planInfo, comboItems] = await Promise.all([
+  const [services, professionals, hours, reviews, rating, niche, planInfo, comboItems, petPrices] = await Promise.all([
     supabase.from("services").select("id, kind, name, description, category, price, duration_min, image_url, sort_order, bookable_online")
       .eq("business_id", business.id).eq("active", true).order("sort_order"),
     supabase.from("professionals").select("id, name, role, bio, photo_url, specialties")
@@ -49,7 +49,17 @@ async function loadVitrine(slug: string) {
     supabase.from("niches").select("name").eq("id", business.subcategory ?? "").maybeSingle(),
     supabase.rpc("public_plan_info", { p_slug: slug }),
     supabase.from("combo_items").select("combo_id, service_id, position").eq("business_id", business.id).order("position"),
+    // 89 (pet): opções por porte e pelagem, para o “a partir de” de serviço com preço normal 0
+    business.subcategory === "pet"
+      ? supabase.from("service_pet_prices").select("service_id, price").eq("business_id", business.id)
+      : Promise.resolve({ data: [] as { service_id: string; price: number | null }[] }),
   ]);
+  const fromPrice = new Map<string, number>();
+  for (const r of (petPrices.data ?? []) as { service_id: string; price: number | string | null }[]) {
+    if (r.price == null) continue;
+    const v = Number(r.price);
+    fromPrice.set(r.service_id, Math.min(v, fromPrice.get(r.service_id) ?? v));
+  }
   const plan = planInfo.data as {
     blocked_professional_ids?: string[];
     tier?: string;
@@ -71,7 +81,7 @@ async function loadVitrine(slug: string) {
     // 52: combos só do Profissional em diante (sem "kind", migration 52a ainda não aplicada: plano pago)
     .filter((s) => s.kind !== "combo" || (plan?.kind ? plan.kind === "profissional" || plan.kind === "equipe" : plan?.tier === "completo"))
     .map((s) => {
-      if (s.kind !== "combo") return s;
+      if (s.kind !== "combo") return Number(s.price) === 0 && fromPrice.has(s.id) ? { ...s, from_price: fromPrice.get(s.id) } : s;
       const ids = (comboItems.data ?? []).filter((i) => i.combo_id === s.id).map((i) => i.service_id as string);
       return { ...s, combo_service_ids: ids, normal_price: ids.reduce((t, id) => t + (priceOf.get(id) ?? 0), 0) };
     })
@@ -354,7 +364,9 @@ export default async function VitrinePage({ params }: Props) {
                             <p className="font-semibold">{s.name}</p>
                             {s.description && <p className="mt-0.5 text-sm text-muted-foreground">{s.description}</p>}
                             <p className="mt-1.5 text-sm">
-                              {cardOnly && !hasPrice(s.price) ? (
+                              {s.from_price !== undefined ? (
+                                <strong>a partir de {brl(s.from_price)}</strong>
+                              ) : cardOnly && !hasPrice(s.price) ? (
                                 <span className="text-muted-foreground">Valor a combinar</span>
                               ) : (
                                 <strong>{brl(s.price)}</strong>

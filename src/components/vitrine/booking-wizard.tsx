@@ -324,7 +324,8 @@ export function BookingWizard({ slug, businessName, whatsapp, services, professi
             {/* Resumo do que já foi escolhido */}
             {service && step > 0 && (
               <p className="mt-4 rounded-lg bg-secondary px-3 py-2 text-sm">
-                <strong>{service.name}</strong> · {duration(service.duration_min)} · {brl(service.price)}
+                <strong>{service.name}</strong> · {duration(service.duration_min)} ·{" "}
+                {service.from_price !== undefined ? `a partir de ${brl(service.from_price)}` : brl(service.price)}
                 {step > 1 && <> · {proId === ANY ? "Qualquer profissional" : professionals.find((p) => p.id === proId)?.name}</>}
                 {step > 2 && date && time && <> · {format(date, "dd/MM")} às {time}</>}
               </p>
@@ -358,7 +359,7 @@ export function BookingWizard({ slug, businessName, whatsapp, services, professi
                           {s.kind === "combo" && (s.normal_price ?? 0) > Number(s.price) && (
                             <span className="block text-xs font-normal text-muted-foreground line-through">{brl(s.normal_price)}</span>
                           )}
-                          {brl(s.price)}
+                          {s.from_price !== undefined ? `a partir de ${brl(s.from_price)}` : brl(s.price)}
                         </span>
                       </button>
                     </li>

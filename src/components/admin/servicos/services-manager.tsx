@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { PanelCard } from "@/components/ui/panel-card";
 import { Switch } from "@/components/ui/switch";
 import { brl, duration } from "@/lib/format";
+import { variantRange } from "@/lib/pet-price";
 import { cn } from "@/lib/utils";
 
 type Row = EditableService & { active: boolean; bookable_online: boolean; show_in_catalog: boolean };
@@ -73,8 +74,7 @@ export function ServicesManager({ services, costAllowed = false }: { services: R
                   <div className="min-w-0 flex-1">
                     <p className={cn("font-semibold", !s.active && "text-muted-foreground line-through")}>{s.name}</p>
                     <p className="text-sm">
-                      <strong>{brl(s.price)}</strong>
-                      <span className="text-muted-foreground"> · {duration(s.duration_min)}</span>
+                      <PriceLine price={s.price} dur={s.duration_min} cells={s.pet_prices} />
                       {s.return_after_days && (
                         <span className="text-muted-foreground"> · retorno em {s.return_after_days} dias</span>
                       )}
@@ -150,5 +150,32 @@ function Toggle(props: { label: string; checked: boolean; disabled?: boolean; on
       <Switch checked={props.checked} disabled={props.disabled} onCheckedChange={props.onChange} data-testid={props.testId} />
       {props.label}
     </label>
+  );
+}
+
+/** 89: com opções por porte e pelagem, mostra a faixa (“a partir de” quando o valor normal é 0) */
+function PriceLine({ price, dur, cells }: { price: number; dur: number; cells?: EditableService["pet_prices"] }) {
+  const r = variantRange(price, dur, cells);
+  if (!r) {
+    return (
+      <>
+        <strong>{brl(price)}</strong>
+        <span className="text-muted-foreground"> · {duration(dur)}</span>
+      </>
+    );
+  }
+  const n = cells?.length ?? 0;
+  return (
+    <>
+      <strong>
+        {r.minPrice === r.maxPrice ? brl(r.minPrice) : price === 0 ? `a partir de ${brl(r.minPrice)}` : `${brl(r.minPrice)} a ${brl(r.maxPrice)}`}
+      </strong>
+      <span className="text-muted-foreground">
+        {" · "}
+        {r.minDur === r.maxDur ? duration(r.minDur) : `${duration(r.minDur)} a ${duration(r.maxDur)}`}
+        {" · "}
+        {n} {n === 1 ? "opção" : "opções"} por porte
+      </span>
+    </>
   );
 }

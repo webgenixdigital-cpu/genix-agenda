@@ -15,8 +15,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { duration } from "@/lib/format";
 import { useNicheFlags } from "@/components/admin/niche-flags";
 import { Ajuda } from "@/components/ajuda";
-import { PetPriceGrid, petGridFrom, petGridToCells, type PetGridValues } from "@/components/admin/servicos/pet-price-grid";
-import type { PetPriceCell } from "@/lib/pet-price";
+import { PetPriceGrid, petGridFrom, petGridToCells, petGridToCosts, type PetGridValues } from "@/components/admin/servicos/pet-price-grid";
+import type { PetCostCell, PetPriceCell } from "@/lib/pet-price";
 import type { Grooming } from "@/lib/pets";
 
 export type EditableService = {
@@ -32,6 +32,8 @@ export type EditableService = {
   cost_other?: number | null;
   /** pet: preços por porte × pelagem (só no nicho pet) */
   pet_prices?: PetPriceCell[];
+  /** 88: custo por porte × pelagem (só a matriz recebe) */
+  pet_costs?: PetCostCell[];
   /** 84: tipo de tosa (só nicho pet) */
   grooming?: Grooming | null;
 };
@@ -90,7 +92,7 @@ export function ServiceDialog({
     setRet(service?.return_after_days ? String(service.return_after_days) : "");
     setCostMat(costInput(service?.cost_material));
     setCostOther(costInput(service?.cost_other));
-    setPetGrid(petGridFrom(service?.pet_prices));
+    setPetGrid(petGridFrom(service?.pet_prices, service?.pet_costs));
     setGrooming(service?.grooming ?? "nenhuma");
     setError(null);
   }
@@ -117,10 +119,16 @@ export function ServiceDialog({
             : undefined,
         // 84: tipo de tosa (só nicho pet)
         grooming: petMode ? (grooming === "nenhuma" ? null : grooming) : undefined,
-        // pet: só manda a grade quando mudou
+        // pet: só manda a grade (tempo e valor) quando mudou
         petPrices:
           petMode && JSON.stringify(petGridToCells(petGrid)) !== JSON.stringify(petGridToCells(petGridFrom(service?.pet_prices)))
             ? petGridToCells(petGrid)
+            : undefined,
+        // 88: custo por porte, só quando mudou (matriz, a partir do Básico)
+        petCosts:
+          petMode && costAllowed &&
+          JSON.stringify(petGridToCosts(petGrid)) !== JSON.stringify(petGridToCosts(petGridFrom(undefined, service?.pet_costs)))
+            ? petGridToCosts(petGrid)
             : undefined,
       });
       if (!r) return; // demonstração: o servidor redirecionou
@@ -263,7 +271,20 @@ export function ServiceDialog({
             </div>
           )}
 
-          {petMode && <PetPriceGrid basePrice={parseMoney(price)} values={petGrid} onChange={setPetGrid} />}
+          {petMode && (
+            <PetPriceGrid
+              basePrice={parseMoney(price)}
+              baseDuration={Number(dur)}
+              baseCost={
+                parseCost(costMat) === null && parseCost(costOther) === null
+                  ? null
+                  : (parseCost(costMat) ?? 0) + (parseCost(costOther) ?? 0)
+              }
+              costAllowed={costAllowed}
+              values={petGrid}
+              onChange={setPetGrid}
+            />
+          )}
 
           <CostSection
             allowed={costAllowed}

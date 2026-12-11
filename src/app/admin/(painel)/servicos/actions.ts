@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getEditorContext } from "@/lib/admin";
-import { COAT_KEYS, PET_SIZES, type PetPriceCell } from "@/lib/pet-price";
+import { COAT_KEYS, PET_SIZES, type PetCostCell, type PetPriceCell } from "@/lib/pet-price";
 import { PET_NICHE_ID } from "@/lib/pets";
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -20,6 +20,8 @@ export type ServiceInput = {
   cost?: { material: number | null; other: number | null };
   /** pet: grade porte × pelagem (célula vazia = sem linha); undefined = não mexe */
   petPrices?: PetPriceCell[];
+  /** 88: custo por porte × pelagem (só a matriz, a partir do Básico); undefined = não mexe */
+  petCosts?: PetCostCell[];
   /** 84: tipo de tosa (só nicho pet); undefined = não mexe */
   grooming?: "higienica" | "completa" | null;
 };
@@ -92,50 +94,93 @@ export async function saveService(input: ServiceInput): Promise<Result> {
     }
   }
 
+  if (input.petCosts && id && business.subcategory === PET_NICHE_ID) {
+    const c = await writePetCosts(id, input.petCosts);
+    if (!c.ok) {
+      refresh(business.slug);
+      return { ok: false, error: `Serviço salvo, mas os custos por porte não: ${c.error}` };
+    }
+  }
+
   refresh(business.slug);
   return { ok: true };
 }
 
 // ---------------------------------------------------------------------
-// Pet — Preço por porte × pelagem (service_pet_prices, 71; RLS: só a matriz grava)
-// Grava a diferença: apaga célula esvaziada, atualiza a que mudou, cria a nova.
+// Pet — Tempo e preço por porte × pelagem (service_pet_prices, 71/88; RLS: só a matriz grava)
+// Linha = preço e/ou tempo (88: um dos dois basta). Grava a diferença: apaga a linha
+// esvaziada, atualiza a que mudou, cria a nova.
 // ---------------------------------------------------------------------
 async function writePetPrices(businessId: string, serviceId: string, cells: PetPriceCell[]): Promise<Result> {
-  const clean: PetPriceCell[] = [];
+  const clean: { size: string; coat_key: string | null; price: number | null; duration_min: number | null }[] = [];
   for (const c of cells) {
     if (!PET_SIZES.includes(c.size) || (c.coat_key !== null && !COAT_KEYS.includes(c.coat_key))) {
       return { ok: false, error: "porte ou pelagem inválidos." };
     }
-    if (!(c.price >= 0 && c.price <= 99999.99)) return { ok: false, error: "confira os valores (de 0 a 99.999,99)." };
-    clean.push({ ...c, price: Math.round(c.price * 100) / 100 });
+    const price = c.price ?? null;
+    const dur = c.duration_min ?? null;
+    if (price !== null && !(price >= 0 && price <= 99999.99)) return { ok: false, error: "confira os valores (de 0 a 99.999,99)." };
+    if (dur !== null && !(Number.isInteger(dur) && dur >= 5 && dur <= 600)) {
+      return { ok: false, error: "o tempo deve ser de 5 a 600 minutos." };
+    }
+    if (price === null && dur === null) continue;
+    clean.push({ size: c.size, coat_key: c.coat_key, price: price === null ? null : Math.round(price * 100) / 100, duration_min: dur });
   }
   const key = (c: { size: string; coat_key: string | null }) => `${c.size}:${c.coat_key ?? "*"}`;
-  if (new Set(clean.map(key)).size !== clean.length) return { ok: false, error: "há células repetidas." };
+  if (new Set(clean.map(key)).size !== clean.length) return { ok: false, error: "há linhas repetidas." };
 
   const supabase = createClient();
   const { data: current, error: readErr } = await supabase
     .from("service_pet_prices")
-    .select("id, size, coat_key, price")
+    .select("id, size, coat_key, price, duration_min")
     .eq("service_id", serviceId)
     .eq("business_id", businessId);
   if (readErr) return { ok: false, error: "não foi possível ler os preços atuais." };
-  const now = new Map((current ?? []).map((r) => [key(r), r as { id: string; price: number | string }]));
+  type Row = { id: string; size: string; coat_key: string | null; price: number | string | null; duration_min: number | null };
+  const now = new Map(((current ?? []) as Row[]).map((r) => [key(r), r]));
   const want = new Map(clean.map((c) => [key(c), c]));
 
-  const gone = (current ?? []).filter((r) => !want.has(key(r))).map((r) => r.id as string);
+  const gone = ((current ?? []) as Row[]).filter((r) => !want.has(key(r))).map((r) => r.id);
   if (gone.length) {
     const { error } = await supabase.from("service_pet_prices").delete().in("id", gone).eq("business_id", businessId);
-    if (error) return { ok: false, error: "não foi possível apagar as células esvaziadas." };
+    if (error) return { ok: false, error: "não foi possível apagar as linhas esvaziadas." };
   }
   for (const c of clean) {
     const old = now.get(key(c));
-    if (old && Number(old.price) === c.price) continue;
+    const oldPrice = old?.price == null ? null : Number(old.price);
+    if (old && oldPrice === c.price && (old.duration_min ?? null) === c.duration_min) continue;
     const { error } = old
-      ? await supabase.from("service_pet_prices").update({ price: c.price }).eq("id", old.id).eq("business_id", businessId)
+      ? await supabase
+          .from("service_pet_prices")
+          .update({ price: c.price, duration_min: c.duration_min })
+          .eq("id", old.id)
+          .eq("business_id", businessId)
       : await supabase.from("service_pet_prices").insert({
-          business_id: businessId, service_id: serviceId, size: c.size, coat_key: c.coat_key, price: c.price,
+          business_id: businessId, service_id: serviceId, size: c.size, coat_key: c.coat_key, price: c.price, duration_min: c.duration_min,
         });
-    if (error) return { ok: false, error: "só a matriz pode mudar os preços por porte." };
+    if (error) {
+      // antes da migration 88 o preço não pode ficar vazio e o tempo não é usado
+      return { ok: false, error: c.price === null ? "rode a migration 88 para gravar só o tempo." : "só a matriz pode mudar os preços por porte." };
+    }
+  }
+  return { ok: true };
+}
+
+// 88: custo por porte × pelagem (save_service_pet_costs: só a matriz, a partir do Básico)
+async function writePetCosts(serviceId: string, cells: PetCostCell[]): Promise<Result> {
+  const clean: PetCostCell[] = [];
+  for (const c of cells) {
+    if (!PET_SIZES.includes(c.size) || (c.coat_key !== null && !COAT_KEYS.includes(c.coat_key))) {
+      return { ok: false, error: "porte ou pelagem inválidos." };
+    }
+    if (!(c.cost >= 0 && c.cost <= 99999)) return { ok: false, error: "confira os custos (de 0 a 99.999)." };
+    clean.push({ size: c.size, coat_key: c.coat_key, cost: Math.round(c.cost * 100) / 100 });
+  }
+  const supabase = createClient();
+  const { error } = await supabase.rpc("save_service_pet_costs", { p_service: serviceId, p_cells: clean });
+  if (error) {
+    const k = Object.keys(COST_ERRORS).find((x) => error.message.includes(x));
+    return { ok: false, error: k ? COST_ERRORS[k] : "não foi possível gravar os custos." };
   }
   return { ok: true };
 }

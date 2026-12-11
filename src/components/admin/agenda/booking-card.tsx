@@ -1,7 +1,7 @@
 // Cartão de um agendamento (lista do Dia e lista do dia no Mês) + aviso de bloqueio.
 // Sem "use client": serve na página (servidor) e no calendário (cliente).
 import Link from "next/link";
-import { CalendarOff, Car, Globe, Layers2, Package, PawPrint, Phone, Repeat, StickyNote, UserRound } from "lucide-react";
+import { CalendarOff, Car, Clock, Globe, Layers2, Package, PawPrint, Phone, Repeat, StickyNote, UserRound } from "lucide-react";
 import { TRANSPORT_LABEL, attendeeName, petHref, tutorHref, tutorLine } from "@/lib/pets";
 import { GroomingBadge } from "@/components/admin/agenda/grooming-badge";
 import { PACKAGE_CARD, PACKAGE_CARD_BG, PACKAGE_CHIP, TRANSPORT_CHIP } from "@/components/admin/agenda/status-colors";
@@ -11,7 +11,7 @@ import { AutoConfirmBadge } from "@/components/admin/auto-confirm-badge";
 import { PaymentPendingBadge, bookingBadgeRemaining } from "@/components/admin/payment-pending-badge";
 import { BookingActions, type RescheduleProps } from "@/components/admin/agenda/booking-actions";
 import { AgendaCardShell } from "@/components/admin/agenda/agenda-card-shell";
-import { brl } from "@/lib/format";
+import { brl, duration } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
 import type { AgendaBlock, AgendaItem } from "@/lib/agenda";
 import { cn } from "@/lib/utils";
@@ -130,6 +130,20 @@ export function BookingCard({
           <p className="inline-flex items-center gap-1 text-sm text-muted-foreground">
             <Phone className="h-3.5 w-3.5" /> {formatPhone(b.customer_phone, b.customer_phone_country)}
           </p>
+          {/* 88: o tempo do porte não coube (bateu em outro atendimento ou bloqueio) */}
+          {b.pet_duration_wanted && (b.status === "pending" || b.status === "confirmed") && (
+            <p
+              className="flex items-start gap-1 rounded-lg bg-amber-50 px-2.5 py-1.5 text-sm text-amber-900"
+              data-testid={`aviso-tempo-pet-${b.id}`}
+            >
+              <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+              <span>
+                O tempo do porte ({duration(b.pet_duration_wanted)}) não coube neste horário; ficou o tempo normal. Remarque para
+                um horário livre que ele entra sozinho.
+              </span>
+              <Ajuda id="tempo-pet-nao-coube" className="-my-2 -mr-2 ml-auto" />
+            </p>
+          )}
           {b.customer_notes && (
             <p className="flex items-start gap-1 rounded-lg bg-secondary px-2.5 py-1.5 text-sm">
               <StickyNote className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" /> {b.customer_notes}

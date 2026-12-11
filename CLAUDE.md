@@ -287,7 +287,7 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   → Raça → Peso/Porte/Pelagem → resto em “Mais detalhes”; Novo agendamento Tutor → Pet → Pacote → Serviço → Data →
   Profissional → Leva e traz → Obs, com **resumo + “Confirmar agendamento”** (avulso e sobreposto) e o Vender pacote com
   **resumo + “Confirmar venda”**. Vitrine pet: pede porte e pelagem, mostra o valor do porte e a confirmação lê o valor
-  refeito pelo banco. Confirmações: `useConfirm()` (`components/use-confirm.tsx`) com o `ConfirmDialog` — **nunca
+  refeito pelo banco. Lista para completar em sequência: `/admin/clientes/pets-incompletos` (matriz, recepção, demo só vê; atalho “N pets incompletos” em Clientes; `PetsIncompleteList`, salva por `completePet`, porte sugerido pelo peso). Confirmações: `useConfirm()` (`components/use-confirm.tsx`) com o `ConfirmDialog` — **nunca
   `window.confirm()`**.
 - **Vários pets na mesma visita e fatura do tutor (91, nicho pet):** 1 agendamento por pet, ligados por
   `bookings.visit_id` (gatilho `guard_booking_visit`: mesmo espaço, cliente e data, senão `VISITA_INVALIDA`). Novo

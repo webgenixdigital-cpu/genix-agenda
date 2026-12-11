@@ -55,8 +55,11 @@ end;
 $$;
 revoke all on function guard_booking_visit() from public, anon, authenticated;
 
+-- nome com "zz": gatilhos BEFORE rodam em ordem alfabética, e este precisa
+-- rodar DEPOIS do trg_link_booking_customer (que preenche o customer_id)
 drop trigger if exists trg_guard_booking_visit on bookings;
-create trigger trg_guard_booking_visit
+drop trigger if exists trg_zz_guard_booking_visit on bookings;
+create trigger trg_zz_guard_booking_visit
 before insert or update of visit_id, customer_id, booking_date on bookings
 for each row execute function guard_booking_visit();
 
@@ -426,7 +429,7 @@ commit;
 -- drop table if exists feature_starts;
 -- -- guard_manual_booking_plan: recriar o corpo da 67
 -- drop function if exists manual_visit_slots(uuid, date, jsonb, text);
--- drop trigger if exists trg_guard_booking_visit on bookings;
+-- drop trigger if exists trg_zz_guard_booking_visit on bookings;
 -- drop function if exists guard_booking_visit();
 -- drop index if exists bookings_visit_idx;
 -- alter table bookings drop column if exists visit_id;

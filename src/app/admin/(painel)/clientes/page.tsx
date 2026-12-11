@@ -1,6 +1,6 @@
 import { Ajuda } from "@/components/ajuda";
 import Link from "next/link";
-import { ChevronRight, Search } from "lucide-react";
+import { ChevronRight, PawPrint, Search } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminContext } from "@/lib/admin";
 import { brl } from "@/lib/format";
@@ -49,6 +49,12 @@ export default async function ClientesPage({ searchParams }: Props) {
   }
   const pets = isPet ? await petNamesByCustomer(supabase, business.id, list.map((c) => c.id)) : null;
   const canCreate = role === "owner" || role === "reception";
+  // 90: quantos pets ainda sem porte/pelagem (atalho para completar em sequência)
+  const { count: incompletePets } =
+    isPet && role !== "staff"
+      ? await supabase.from("pets").select("id", { count: "exact", head: true })
+          .eq("business_id", business.id).eq("active", true).or("size.is.null,coat_type.is.null")
+      : { count: 0 };
 
   // -------------------------------------------------------------------
   // PARTE 2 — Página
@@ -62,7 +68,16 @@ export default async function ClientesPage({ searchParams }: Props) {
             {role === "staff" ? "Clientes que você já atendeu ou tem agendados." : "Todos os clientes que já agendaram no espaço."}
           </p>
         </div>
-        {canCreate && <CustomerDialog />}
+        <div className="flex flex-wrap justify-center gap-2">
+          {canCreate && <CustomerDialog />}
+          {!!incompletePets && (
+            <Button asChild variant="outline" className="h-11 border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100">
+              <Link href="/admin/clientes/pets-incompletos" data-testid="link-pets-incompletos">
+                <PawPrint className="mr-1.5 h-4 w-4" /> {incompletePets} {incompletePets === 1 ? "pet incompleto" : "pets incompletos"}
+              </Link>
+            </Button>
+          )}
+        </div>
       </header>
 
       <form action="/admin/clientes" className="flex max-w-md gap-2" role="search">

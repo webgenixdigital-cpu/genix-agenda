@@ -863,6 +863,20 @@ const AJUDA_TEXTOS = {
       "Agendamentos e pacotes que já existem não mudam de valor.",
     ],
   },
+  "pets-incompletos": {
+    titulo: "Pets com cadastro incompleto",
+    serve:
+      "Lista os pets que ainda não têm porte ou pelagem, como os cadastros antigos e os importados. Sem esses dois, o pet não pode ser agendado.",
+    passos: [
+      "Confira o porte (quando o pet tem peso, ele já vem sugerido) e escolha a pelagem.",
+      "Toque em “Salvar”. O pet sai da lista e você segue para o próximo.",
+      "Use a busca para achar um pet ou tutor específico.",
+    ],
+    atencao: [
+      "Agendamentos e pacotes que já existem não mudam de valor.",
+      "Também dá para completar na ficha do tutor ou na hora de agendar.",
+    ],
+  },
   "visita-varios-pets": {
     titulo: "Vários pets no mesmo horário",
     serve:

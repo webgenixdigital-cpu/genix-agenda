@@ -863,6 +863,37 @@ const AJUDA_TEXTOS = {
       "Agendamentos e pacotes que já existem não mudam de valor.",
     ],
   },
+  "visita-varios-pets": {
+    titulo: "Vários pets no mesmo horário",
+    serve:
+      "Quando o tutor traz mais de um pet, você marca todos de uma vez. Cada pet ganha o seu agendamento, um depois do outro, com o mesmo profissional.",
+    passos: [
+      "Escolha o primeiro pet e o serviço dele como sempre.",
+      "Em “Outros pets no mesmo horário”, toque nos outros pets e escolha o serviço de cada um.",
+      "Os horários livres já contam o tempo somado de todos. O próximo cliente só pode ser marcado depois do último pet.",
+      "Confira o resumo e confirme.",
+    ],
+    atencao: [
+      "Cada pet aparece como um card na agenda, com o próprio valor e o porte dele.",
+      "Para remarcar ou cancelar, faça em cada card.",
+      "O tutor pode pagar tudo junto pela ficha dele, em “Em aberto”.",
+    ],
+  },
+  "fatura-tutor": {
+    titulo: "Em aberto: fatura do tutor",
+    serve:
+      "Junta tudo o que o cliente ainda não pagou, de todos os pets: atendimentos, pacotes e leva e traz, com a data e o serviço.",
+    passos: [
+      "Marque o que o cliente está pagando agora (vem tudo marcado).",
+      "Toque em “Receber”, escolha a forma (dá para dividir) e a data.",
+      "Confirme. Cada item ganha o seu lançamento no caixa, ligados ao mesmo recebimento.",
+    ],
+    atencao: [
+      "Se o valor for menor que o total, ele entra primeiro nos itens mais antigos. O resto continua em aberto.",
+      "Leva e traz de pacote com valor fixo já vem dentro do pacote e não aparece aqui.",
+      "O leva e traz avulso só aparece para agendamentos criados depois desta atualização.",
+    ],
+  },
   "tempo-pet-nao-coube": {
     titulo: "Tempo do porte não coube",
     serve:

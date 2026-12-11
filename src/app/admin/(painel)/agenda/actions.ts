@@ -32,6 +32,7 @@ const FIT_PLAN_ERROR = `Encaixe é um recurso dos ${minPlanLabel(LOCKED_FEATURES
 const SERIES_PLAN_ERROR = `Agendamentos recorrentes são um recurso dos ${minPlanLabel(LOCKED_FEATURES.recorrencia.minPlan)}.`;
 
 type Result = { ok: true } | { ok: false; error: string };
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Method = "pix" | "dinheiro" | "credito" | "debito";
 
 const OVERLAP = "23P01"; // exclusion_violation (trava no_overlap)
@@ -410,6 +411,47 @@ export async function registerBookingPayment(input: {
   return { ok: true, remaining: Number((data as { remaining?: number } | null)?.remaining ?? 0) };
 }
 
+export type OpenItemKind = "booking" | "package" | "transport";
+export type CustomerReceiptResult = { ok: true; items: number; paid: number; remaining: number } | { ok: false; error: string };
+
+/** 91: fatura do tutor — recebe vários itens em aberto de uma vez (do mais antigo ao mais novo) */
+export async function registerCustomerPayment(input: {
+  customerId: string;
+  items: { kind: OpenItemKind; id: string }[];
+  payments: PaymentPart[];
+  date: string; // AAAA-MM-DD
+}): Promise<CustomerReceiptResult> {
+  const { role } = await getEditorContext();
+  if (role !== "owner" && role !== "reception") return { ok: false, error: "Só a matriz e a recepção recebem pela ficha." };
+  if (!UUID_RE.test(input.customerId)) return { ok: false, error: "Cliente inválido." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date)) return { ok: false, error: "Escolha a data do pagamento." };
+  const items = input.items.filter(
+    (i) => (i.kind === "booking" || i.kind === "package" || i.kind === "transport") && UUID_RE.test(i.id)
+  );
+  if (items.length === 0 || items.length !== input.items.length || items.length > 50)
+    return { ok: false, error: "Marque o que o cliente está pagando." };
+  const parts = cleanParts(input.payments);
+  if (typeof parts === "string") return { ok: false, error: parts };
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("register_customer_payment", {
+    p_customer: input.customerId,
+    p_items: items,
+    p_payments: parts,
+    p_date: input.date,
+  });
+  if (error) {
+    return {
+      ok: false,
+      error: error.message.includes("DADOS_INVALIDOS")
+        ? "Algum item já foi pago ou mudou. Feche e abra a ficha de novo."
+        : paymentError(error.message),
+    };
+  }
+  afterPayment();
+  const r = (data ?? {}) as { items?: number; paid?: number; remaining?: number };
+  return { ok: true, items: Number(r.items ?? 0), paid: Number(r.paid ?? 0), remaining: Number(r.remaining ?? 0) };
+}
+
 /** Pacote vendido com "Escolher depois": matriz e recepção registram (lançamentos "pacote") */
 export async function registerPackagePayment(input: {
   packageId: string;
@@ -529,9 +571,14 @@ export async function createManualBooking(input: {
   packageId?: string | null;
   /** 75: a pessoa confirmou "Agendar sobreposto" */
   overlay?: boolean;
-} & PetChoice): Promise<Result | { ok: false; error: string; overlap: OverlayItem[] }> {
+  /** 91: vários pets do mesmo tutor na mesma visita (o banco confere cliente e data) */
+  visitId?: string | null;
+} & PetChoice): Promise<{ ok: true; id?: string; endTime?: string } | { ok: false; error: string; overlap?: OverlayItem[] }> {
   const { business, role } = await getEditorContext();
   const supabase = createClient();
+  if (input.visitId && (!isPetBusiness(business) || !UUID_RE.test(input.visitId) || input.overlay)) {
+    return { ok: false, error: "Visita inválida." };
+  }
 
   const petErr = await checkPetChoice(supabase, business, input, input.packageId, role);
   if (petErr) return { ok: false, error: petErr };
@@ -585,6 +632,7 @@ export async function createManualBooking(input: {
     source: "manual",
     // o banco valida cliente, serviço, validade e saldo (trg_validate_package)
     customer_package_id: input.packageId || null,
+    ...(input.visitId ? { visit_id: input.visitId } : {}),
   };
 
   // 75: sobreposto confirmado = mesma linha, gravada com overlay pelo banco
@@ -608,12 +656,53 @@ export async function createManualBooking(input: {
       });
       return { ok: false, error: `${pro.name} já tem atendimento nesse horário.`, ...(overlap ? { overlap } : {}) };
     }
+    if (error.message.includes("VISITA_INVALIDA")) return { ok: false, error: "Os pets da visita precisam ser do mesmo tutor e do mesmo dia." };
+    if (error.message.includes("PLANO_PROFISSIONAL_ENCAIXE") && input.visitId) {
+      return { ok: false, error: "Esse pet não coube logo depois do anterior." };
+    }
     return { ok: false, error: packageError(error.message) ?? "Não foi possível salvar o agendamento." };
   }
   const attachErr = await attachPet(supabase, business, created ? [created.id as string] : [], input);
   refresh();
   if (input.packageId) revalidatePath("/admin/clientes");
-  return attachErr ? { ok: false, error: attachErr } : { ok: true };
+  if (attachErr) return { ok: false, error: attachErr };
+  // 91: término final (o porte do pet pode ter mudado o tempo) = início do próximo pet da visita
+  const { data: fin } = await supabase.from("bookings").select("end_time").eq("id", created.id).maybeSingle();
+  return { ok: true, id: created.id as string, endTime: fin?.end_time ? String(fin.end_time).slice(0, 5) : undefined };
+}
+
+// ---------------------------------------------------------------------
+// 91: Visita com vários pets — horários em que todos cabem em sequência (mesmo profissional)
+// ---------------------------------------------------------------------
+export type VisitSlotItem = { serviceId: string; petId?: string | null; size?: PetSize | null; coat?: CoatKey | null };
+export async function listVisitSlots(
+  items: VisitSlotItem[],
+  date: string,
+  time?: string | null
+): Promise<{ ok: true; slots: ManualSlot[]; totalMin: number | null } | { ok: false; error: string }> {
+  const { business } = await getAdminContext();
+  if (!isPetBusiness(business)) return { ok: false, error: "Disponível só para banho e tosa." };
+  if (!Array.isArray(items) || items.length < 1 || items.length > 6 || !/^\d{4}-\d{2}-\d{2}$/.test(date) || (time && !/^\d{2}:\d{2}$/.test(time))) {
+    return { ok: false, error: "Escolha os serviços, a data e o horário." };
+  }
+  const payload = items.map((i) => ({
+    service: UUID_RE.test(i.serviceId) ? i.serviceId : null,
+    pet: i.petId && UUID_RE.test(i.petId) ? i.petId : null,
+    size: i.size && PET_SIZES.includes(i.size) ? i.size : null,
+    coat: i.size && i.coat && COAT_KEYS.includes(i.coat) ? i.coat : null,
+  }));
+  if (payload.some((p) => !p.service)) return { ok: false, error: "Escolha o serviço de cada pet." };
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("manual_visit_slots", {
+    p_business: business.id, p_date: date, p_items: payload, p_time: time || null,
+  });
+  if (error) return { ok: false, error: "Não foi possível carregar os horários." };
+  const rows = (data ?? []) as { slot_time: string; professional_ids: string[]; total_min: number }[];
+  return {
+    ok: true,
+    slots: rows.map((r) => ({ time: r.slot_time, professionalIds: r.professional_ids })),
+    totalMin: rows[0]?.total_min ?? null,
+  };
 }
 
 // ---------------------------------------------------------------------

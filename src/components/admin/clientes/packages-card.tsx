@@ -45,7 +45,9 @@ import { RescheduleDialog } from "@/components/admin/agenda/reschedule-dialog";
 import type { AgendaBooking } from "@/components/admin/agenda/booking-actions";
 import { bookingForReschedule } from "@/app/admin/(painel)/agenda/actions";
 import { EMPTY_ADDRESS, addressProblem, type AddressValue, type District, type TransportKind } from "@/lib/address";
-import { TRANSPORT_LABEL } from "@/lib/pets";
+import { TRANSPORT_LABEL, petIncomplete } from "@/lib/pets";
+import { PetCompleteBlock } from "@/components/admin/clientes/pet-complete";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 
 export type CustomerPackage = {
   id: string;
@@ -115,7 +117,7 @@ export type TransportCtx = { address: AddressValue; districts: District[] };
 
 /** 65: pets do tutor para a venda (banho e tosa) */
 /** size: porte (89: a venda mostra os pacotes do porte do pet) */
-export type SalePet = { id: string; name: string; size?: string | null };
+export type SalePet = { id: string; name: string; size?: string | null; coat_type?: string | null };
 
 export type { SaleTemplate };
 
@@ -730,7 +732,13 @@ export function SellPackageDialog({
   const t = templates.find((x) => x.id === templateId);
   // 89: pet escolhido com porte → só os pacotes do porte dele e os de qualquer porte
   const [allSizes, setAllSizes] = useState(false);
-  const petSize = petMode ? (pets ?? []).find((p) => p.id === petId)?.size ?? null : null;
+  // 90: porte e pelagem completados aqui mesmo (pet antigo sem eles)
+  const [completedPets, setCompletedPets] = useState<Record<string, { size: string; coat_type: string }>>({});
+  const petList: SalePet[] = (pets ?? []).map((p) => ({ ...p, ...completedPets[p.id] }));
+  const salePet = petMode ? petList.find((p) => p.id === petId) ?? null : null;
+  const salePetIncomplete = !!salePet && petIncomplete(salePet);
+  const petSize = salePet?.size ?? null;
+  const [review, setReview] = useState(false);
   const shownTemplates =
     petSize && !allSizes
       ? templates.filter((x) => !x.pet_size || x.pet_size === petSize || x.id === templateId)
@@ -898,6 +906,7 @@ export function SellPackageDialog({
 
   function submit() {
     if (petMode && !petId) return setError("Escolha para qual pet é o pacote.");
+    if (salePetIncomplete) return setError(`Complete o porte e a pelagem de ${salePet?.name} antes de vender.`);
     const msg = check();
     setError(msg);
     if (msg || !t) return;
@@ -906,6 +915,13 @@ export function SellPackageDialog({
       const trMsg = packageTransportProblem(tr, t.price) ?? addressProblem(trAddr, true);
       if (trMsg) return setError(trMsg);
     }
+    // 90: resumo antes de vender
+    setReview(true);
+  }
+
+  /** confirmou o resumo: datas sobrepostas ainda pedem a confirmação delas (75) */
+  function proceed() {
+    setReview(false);
     if (mode === "fixed" && visits && checks) {
       // 75: datas ocupadas que dá para sobrepor (com serviço marcado)
       const ov = checks.filter((c) => c.issue === "OCUPADO" && c.overlaps && visits[c.idx]?.service_ids.length);
@@ -942,6 +958,28 @@ export function SellPackageDialog({
     });
   }
 
+  function saleSummary(): { label: string; value: string }[] {
+    if (!t) return [];
+    const rows: { label: string; value: string }[] = [];
+    if (salePet) {
+      const size = salePet.size ? templateVariantText({ pet_size: salePet.size as PetSize, pet_coat: null }) : "";
+      rows.push({ label: "Pet", value: [salePet.name, size, salePet.coat_type ? `pelagem ${salePet.coat_type.toLowerCase()}` : ""].filter(Boolean).join(" · ") });
+    }
+    const variant = t.pet_size
+      ? ` (${templateVariantText({ pet_size: t.pet_size as PetSize, pet_coat: (t.pet_coat ?? null) as CoatKey | null })})`
+      : "";
+    rows.push({ label: "Pacote", value: `${t.name}${variant}` });
+    rows.push({ label: "Sessões", value: t.services.map((x) => `${x.sessions}× ${x.name}`).join(", ") });
+    if (mode === "fixed" && checks) rows.push({ label: "Agenda", value: `${okCount} ${okCount === 1 ? "data marcada" : "datas marcadas"} agora` });
+    rows.push({ label: "Valor", value: brl(t.price) });
+    if (t.price > 0) rows.push({ label: "Pagamento", value: method === "pendente" ? "Pendente (receber depois)" : method ? METHOD_LABEL[method] : "" });
+    if (transportCtx && tr.transport !== "nenhum") {
+      rows.push({ label: "Leva e traz", value: `${TRANSPORT_LABEL[tr.transport] ?? tr.transport}${tr.total ? ` · R$ ${tr.total} dentro do preço` : ""}` });
+    }
+    if (renewEnabled && autoRenew) rows.push({ label: "Renovação", value: "Automática ao fim do ciclo" });
+    return rows;
+  }
+
   // contador por serviço: marcadas nas datas × saldo do pacote
   const marked = visits ? markedCount(visits) : {};
   const counters = t ? t.services.map((s) => ({ ...s, left: Math.max(s.sessions - (marked[s.id] ?? 0), 0) })) : [];
@@ -954,6 +992,26 @@ export function SellPackageDialog({
 
   return (
     <>
+    <ConfirmDialog
+      open={review}
+      onOpenChange={setReview}
+      title="Conferir venda"
+      description={
+        <span className="block space-y-1.5 text-left">
+          {saleSummary().map((r) => (
+            <span key={r.label} className="flex gap-2 text-sm">
+              <span className="w-24 shrink-0 text-muted-foreground">{r.label}</span>
+              <span className="min-w-0 break-words font-medium text-foreground">{r.value}</span>
+            </span>
+          ))}
+        </span>
+      }
+      confirmLabel="Confirmar venda"
+      cancelLabel="Voltar e corrigir"
+      pending={pending}
+      onConfirm={proceed}
+      testId="resumo-venda-pacote"
+    />
     <OverlapConfirmDialog
       open={!!ovConfirm}
       onOpenChange={(o) => !o && setOvConfirm(null)}
@@ -984,7 +1042,7 @@ export function SellPackageDialog({
                 </p>
               ) : (
                 <div className="flex flex-wrap gap-2">
-                  {(pets ?? []).map((p) => (
+                  {petList.map((p) => (
                     <button
                       key={p.id}
                       type="button"
@@ -1000,6 +1058,12 @@ export function SellPackageDialog({
                     </button>
                   ))}
                 </div>
+              )}
+              {salePet && salePetIncomplete && (
+                <PetCompleteBlock
+                  pet={salePet}
+                  onDone={(size, coatType) => setCompletedPets((m) => ({ ...m, [salePet.id]: { size, coat_type: coatType } }))}
+                />
               )}
             </div>
           )}
@@ -1497,7 +1561,7 @@ export function SellPackageDialog({
                   ? "Confira os horários para vender"
                   : `Vender e agendar ${okCount} · ${brl(t.price)}`
             ) : t ? (
-              `Confirmar venda · ${brl(t.price)}`
+              `Revisar venda · ${brl(t.price)}`
             ) : (
               "Confirmar venda"
             )}

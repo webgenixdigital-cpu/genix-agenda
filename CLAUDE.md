@@ -278,6 +278,17 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   do modelo e a renovação do ciclo anterior (gatilho); a venda mostra só os modelos do porte do pet (+ “ver outros”).
   `manual_booking_slots(..., p_pet, p_size, p_coat)`. Serviço com preço 0 e opções = “a partir de R$ X” (lista de
   Serviços, Novo agendamento, vitrine `from_price`). Conta pura: `variantOptions`/`variantTerms`/`variantRange`.
+- **Porte e pelagem obrigatórios (90, nicho pet):** pet novo sempre com porte e tipo de pelagem (ficha, Novo agendamento,
+  Vender pacote, vitrine). Regra em `petSizeCoatProblem`/`petIncomplete` (`lib/pets.ts`); no banco, gatilho
+  `guard_pet_size_coat` (logado: insert sem os dois ou update que apaga = `PET_PORTE_OBRIGATORIO`; sem login/vitrine não
+  barra). Pet antigo incompleto: selo “Cadastro incompleto” na ficha e `PetCompleteBlock` (`completePet`) no Novo
+  agendamento e no Vender pacote, que só seguem com o pet completo. Campos `PetSizeCoatFields`
+  (`components/pet-size-coat-fields.tsx`, serve painel e vitrine). Ordem: tutor com WhatsApp primeiro; pet Nome → Espécie
+  → Raça → Peso/Porte/Pelagem → resto em “Mais detalhes”; Novo agendamento Tutor → Pet → Pacote → Serviço → Data →
+  Profissional → Leva e traz → Obs, com **resumo + “Confirmar agendamento”** (avulso e sobreposto) e o Vender pacote com
+  **resumo + “Confirmar venda”**. Vitrine pet: pede porte e pelagem, mostra o valor do porte e a confirmação lê o valor
+  refeito pelo banco. Confirmações: `useConfirm()` (`components/use-confirm.tsx`) com o `ConfirmDialog` — **nunca
+  `window.confirm()`**.
 - **Renovação automática de pacote (72, Profissional+, opcional; pensado para pet shop):** opt-in em 2 níveis —
   `businesses.package_auto_renew` (Configurações, `save_package_settings`, desligado) e `auto_renew` no modelo
   (`set_template_auto_renew`, padrão da venda) e no pacote vendido (`set_package_auto_renew`; false = “Parar renovação”,
@@ -522,8 +533,8 @@ supabase-templates/          modelos de e-mail do Supabase
    - avaliar atualização do Next.js depois que os testes E2E existirem.
 6. Depois: WhatsApp API oficial (cota no Completo), comanda/comissões, lista de espera, sinal via Pix,
    busca de clientes sem acentos (unaccent + coluna name_search),
-   cache da /para/[nicho] (cliente público sem cookies, como a /),
-   trocar window.confirm() por diálogo de confirmação próprio (visual da marca, melhor no celular).
+   cache da /para/[nicho] (cliente público sem cookies, como a /).
+   (Diálogo de confirmação próprio no lugar do window.confirm(): feito na 90.)
 
 ## 10. Como trabalhar neste projeto
 

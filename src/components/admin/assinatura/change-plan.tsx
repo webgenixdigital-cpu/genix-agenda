@@ -2,6 +2,7 @@
 
 // Troca entre Básico, Profissional e Equipe para quem já assina (mesmo ciclo).
 import { useTransition } from "react";
+import { useConfirm } from "@/components/use-confirm";
 import { ArrowDownRight, ArrowUpRight, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { cancelPlanChange, changePlan } from "@/app/admin/(painel)/assinatura/actions";
@@ -37,6 +38,7 @@ export function ChangePlanButton({
   leavesCurrentPrice?: boolean;
 }) {
   const [pending, start] = useTransition();
+  const [ask, confirmDialog] = useConfirm();
   const up = direction === "up";
   const per = cycle === "anual" ? "/ano" : "/mês";
   const name = PLAN_NAMES[kindOfPlanId(target)];
@@ -49,7 +51,7 @@ export function ChangePlanButton({
         ? " e os acessos de profissional ficam pausados"
         : "";
 
-  function run() {
+  async function run() {
     const text = up
       ? cycle === "anual"
         ? `Mudar para o ${name} (${brl(price)}${per})? Vamos gerar uma cobrança só da diferença proporcional aos dias que faltam; o ${name} é liberado quando ela for paga.`
@@ -68,7 +70,7 @@ export function ChangePlanButton({
     const leave = leavesCurrentPrice
       ? " Atenção: o seu plano atual não é mais vendido. Depois da troca, não dá para voltar ao preço de hoje."
       : "";
-    if (!confirm(text + full + leave)) return;
+    if (!(await ask(text + full + leave, { title: `Mudar para o ${name}`, confirmLabel: "Confirmar troca", testId: "confirmar-troca-plano" }))) return;
     start(async () => {
       const r = await changePlan(target);
       if (!r) return; // demonstração: o servidor redirecionou
@@ -83,6 +85,7 @@ export function ChangePlanButton({
 
   return (
     <div className="space-y-1">
+      {confirmDialog}
       <Button
         variant={up ? "default" : "outline"}
         className="h-11"
@@ -120,14 +123,17 @@ export function ChangePlanButton({
 
 export function CancelPlanChangeButton({ label }: { label: string }) {
   const [pending, start] = useTransition();
+  const [ask, confirmDialog] = useConfirm();
   return (
+    <>
+    {confirmDialog}
     <Button
       variant="ghost"
       className="h-11"
       disabled={pending}
       data-testid="btn-desistir-troca"
-      onClick={() => {
-        if (!confirm("Desistir da troca de plano?")) return;
+      onClick={async () => {
+        if (!(await ask("Desistir da troca de plano?", { title: "Desistir da troca", confirmLabel: "Desistir", testId: "confirmar-desistir-troca" }))) return;
         start(async () => {
           const r = await cancelPlanChange();
           if (!r) return;
@@ -138,5 +144,6 @@ export function CancelPlanChangeButton({ label }: { label: string }) {
     >
       {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : label}
     </Button>
+    </>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useConfirm } from "@/components/use-confirm";
 import Link from "next/link";
 import { Lock, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -47,12 +48,13 @@ export function TeamManager({
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<EditablePro | null>(null);
   const [pending, start] = useTransition();
+  const [ask, confirmDialog] = useConfirm();
 
   const serviceName = (id: string) => services.find((s) => s.id === id)?.name;
 
   function toggle(p: Row, active: boolean) {
     start(async () => {
-      const billing = await confirmTeamBilling(active ? 1 : -1);
+      const billing = await confirmTeamBilling(active ? 1 : -1, ask);
       if (!billing?.proceed) return;
       const r = await toggleProfessional(p.id, active, billing.ack);
       if (!r) return; // demonstração: o servidor redirecionou
@@ -61,11 +63,11 @@ export function TeamManager({
     });
   }
 
-  function remove(p: Row) {
-    if (!confirm(`Excluir ${p.name}?`)) return;
+  async function remove(p: Row) {
+    if (!(await ask(`Excluir ${p.name}?`, { title: "Excluir profissional", confirmLabel: "Excluir", destructive: true, testId: "confirmar-excluir-profissional" }))) return;
     start(async () => {
       if (p.active) {
-        const billing = await confirmTeamBilling(-1);
+        const billing = await confirmTeamBilling(-1, ask);
         if (!billing?.proceed) return;
       }
       const r = await deleteProfessional(p.id);
@@ -77,6 +79,7 @@ export function TeamManager({
 
   return (
     <>
+      {confirmDialog}
       <div className="flex justify-end">
         {canAddMore ? (
           <Button

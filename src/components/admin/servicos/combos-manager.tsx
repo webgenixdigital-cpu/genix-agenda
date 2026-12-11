@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useConfirm } from "@/components/use-confirm";
 import { AlertTriangle, Layers, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { deleteService, saveCombo, toggleService } from "@/app/admin/(painel)/servicos/actions";
@@ -64,6 +65,7 @@ export function CombosManager({
   costAllowed?: boolean;
 }) {
   const [pending, start] = useTransition();
+  const [ask, confirmDialog] = useConfirm();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<ComboRow | null>(null);
 
@@ -75,8 +77,8 @@ export function CombosManager({
     });
   }
 
-  function remove(c: ComboRow) {
-    if (!confirm(`Excluir o combo "${c.name}"? Os agendamentos antigos continuam no histórico.`)) return;
+  async function remove(c: ComboRow) {
+    if (!(await ask(`Excluir o combo "${c.name}"? Os agendamentos antigos continuam no histórico.`, { title: "Excluir combo", confirmLabel: "Excluir", destructive: true, testId: "confirmar-excluir-combo" }))) return;
     start(async () => {
       const r = await deleteService(c.id);
       if (!r) return;
@@ -107,6 +109,7 @@ export function CombosManager({
         </Button>
       }
     >
+      {confirmDialog}
       <p className="border-b px-4 py-3 text-sm text-muted-foreground md:px-5">Serviços juntos com preço especial, agendados como um só.</p>
 
       {combos.length === 0 ? (

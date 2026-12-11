@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useConfirm } from "@/components/use-confirm";
 import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { deleteRevenueLimit, saveRevenueLimit } from "@/app/genix/limits-actions";
@@ -27,14 +28,15 @@ export function RevenueLimitsManager({ limits, today }: { limits: RevenueLimit[]
   const [editing, setEditing] = useState<RevenueLimit | null>(null);
   const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
+  const [ask, confirmDialog] = useConfirm();
 
   // vigente = maior valid_from <= hoje, por enquadramento
   const current = new Set(
     REGIMES.map((r) => limits.filter((l) => l.regime === r && l.valid_from <= today).sort((a, b) => (a.valid_from < b.valid_from ? 1 : -1))[0]?.id)
   );
 
-  function remove(l: RevenueLimit) {
-    if (!confirm(`Excluir a vigência de ${l.valid_from.split("-").reverse().join("/")} (${REGIME_LABEL[l.regime]})?`)) return;
+  async function remove(l: RevenueLimit) {
+    if (!(await ask(`Excluir a vigência de ${l.valid_from.split("-").reverse().join("/")} (${REGIME_LABEL[l.regime]})?`, { title: "Excluir vigência", confirmLabel: "Excluir", destructive: true, testId: "confirmar-excluir-vigencia" }))) return;
     start(async () => {
       const r = await deleteRevenueLimit(l.id);
       if (r.ok) toast.success("Vigência excluída");
@@ -44,6 +46,7 @@ export function RevenueLimitsManager({ limits, today }: { limits: RevenueLimit[]
 
   return (
     <div className="space-y-4">
+      {confirmDialog}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-2xl text-sm text-muted-foreground">
           Limites usados no Faturamento dos espaços. Vale a vigência com a maior data de início até hoje. Mudança de lei = nova

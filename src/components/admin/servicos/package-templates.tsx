@@ -1,6 +1,7 @@
 "use client";
 
 import { Ajuda } from "@/components/ajuda";
+import { useConfirm } from "@/components/use-confirm";
 import { useState, useTransition } from "react";
 import { Loader2, Package, Pencil, Plus, RefreshCw, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -79,6 +80,7 @@ export function PackageTemplates({
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<PackageTemplate | null>(null);
   const [pending, start] = useTransition();
+  const [ask, confirmDialog] = useConfirm();
   const serviceName = (id: string) => services.find((s) => s.id === id)?.name ?? "Serviço inativo";
 
   function toggle(id: string, active: boolean) {
@@ -89,8 +91,8 @@ export function PackageTemplates({
     });
   }
 
-  function remove(t: PackageTemplate) {
-    if (!confirm(`Excluir o modelo “${t.name}”? Pacotes já vendidos continuam valendo.`)) return;
+  async function remove(t: PackageTemplate) {
+    if (!(await ask(`Excluir o modelo “${t.name}”? Pacotes já vendidos continuam valendo.`, { title: "Excluir modelo", confirmLabel: "Excluir", destructive: true, testId: "confirmar-excluir-modelo" }))) return;
     start(async () => {
       const r = await deletePackageTemplate(t.id);
       if (!r) return; // demonstração: o servidor redirecionou
@@ -121,6 +123,7 @@ export function PackageTemplates({
         </Button>
       }
     >
+      {confirmDialog}
       <p className="border-b px-4 py-3 text-sm text-muted-foreground md:px-5">
         Modelos para vender na ficha do cliente: um serviço (10 drenagens) ou vários (4 manicures + 2 pedicures).
       </p>

@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cleanCountry } from "@/lib/phone";
 import { parseCustomerPhone } from "@/lib/phone-intl";
-import { PET_NICHE_ID } from "@/lib/pets";
+import { PET_NICHE_ID, petSizeCoatProblem } from "@/lib/pets";
 
 // ---------------------------------------------------------------------
 // PARTE 1 — Tipos e mensagens
@@ -21,6 +21,9 @@ export type PublicBookingInput = {
   notes: string | null;
   professionalId: string | null;
   token: string;
+  /** 90: porte e pelagem do pet (obrigatórios nesse nicho) */
+  petSize?: string;
+  petCoatType?: string;
   /** 64: banho e tosa — nome do pet atendido (obrigatório nesse nicho) */
   petName?: string;
 };
@@ -108,7 +111,7 @@ async function isPetVitrine(slug: string) {
 }
 
 /** Liga o pet ao agendamento recém-criado: usa o pet do tutor com o mesmo nome ou cadastra. Nunca derruba o agendamento. */
-async function attachPublicPet(bookingId: string, petName: string) {
+async function attachPublicPet(bookingId: string, petName: string, size: string, coatType: string) {
   const db = createAdminClient();
   const { data: b } = await db
     .from("bookings").select("id, business_id, customer_id, pet_id, source").eq("id", bookingId).maybeSingle();
@@ -116,12 +119,19 @@ async function attachPublicPet(bookingId: string, petName: string) {
 
   const name = petName.trim().slice(0, 60);
   const { data: same } = await db
-    .from("pets").select("id, name").eq("business_id", b.business_id).eq("customer_id", b.customer_id)
+    .from("pets").select("id, name, size, coat_type").eq("business_id", b.business_id).eq("customer_id", b.customer_id)
     .eq("active", true).ilike("name", name.replace(/[%_\\]/g, "\\$&")).limit(1).maybeSingle();
   let petId = same?.id as string | undefined;
+  if (petId && (!same?.size || !same?.coat_type)) {
+    // 90: pet antigo sem porte/pelagem: completa com o que o tutor informou (nunca troca o que o espaço já gravou)
+    await db.from("pets")
+      .update({ size: same?.size ?? size, coat_type: same?.coat_type ?? coatType })
+      .eq("id", petId).eq("business_id", b.business_id);
+  }
   if (!petId) {
     const { data: created } = await db
-      .from("pets").insert({ business_id: b.business_id, customer_id: b.customer_id, name }).select("id").single();
+      .from("pets").insert({ business_id: b.business_id, customer_id: b.customer_id, name, size, coat_type: coatType })
+      .select("id").single();
     petId = created?.id as string | undefined;
   }
   if (!petId) return null;
@@ -145,6 +155,10 @@ export async function createPublicBooking(input: PublicBookingInput): Promise<Re
   if (petVitrine && (petName.length < 1 || petName.length > 60)) {
     return { ok: false, error: "Informe o nome do pet.", code: "DADOS_INVALIDOS" };
   }
+  const petSize = typeof input.petSize === "string" ? input.petSize : "";
+  const petCoat = typeof input.petCoatType === "string" ? input.petCoatType : "";
+  const sizeCoat = petVitrine ? petSizeCoatProblem(petSize, petCoat) : null;
+  if (sizeCoat) return { ok: false, error: sizeCoat, code: "DADOS_INVALIDOS" };
 
   const captchaError = await verifyTurnstile(input.token);
   if (captchaError) return { ok: false, error: captchaError, code: "CAPTCHA" };
@@ -179,7 +193,14 @@ export async function createPublicBooking(input: PublicBookingInput): Promise<Re
   const booking = data as PublicBooking;
   if (petVitrine) {
     try {
-      booking.pet_name = await attachPublicPet(booking.id, petName);
+      booking.pet_name = await attachPublicPet(booking.id, petName, petSize, petCoat);
+      // o banco refaz valor (e tempo) pelo porte ao ligar o pet: a confirmação mostra o valor certo
+      const { data: fresh } = await createAdminClient()
+        .from("bookings").select("price, end_time").eq("id", booking.id).maybeSingle();
+      if (fresh) {
+        booking.price = Number(fresh.price);
+        booking.end_time = String(fresh.end_time).slice(0, 5);
+      }
     } catch {
       booking.pet_name = null; // agendamento já criado; o espaço liga o pet pela agenda
     }

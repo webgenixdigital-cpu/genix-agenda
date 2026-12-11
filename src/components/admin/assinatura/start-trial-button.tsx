@@ -9,6 +9,7 @@ import { Gift, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { startTrial } from "@/app/admin/(painel)/assinatura/actions";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/use-confirm";
 import { TRIAL_CTA, TRIAL_DAYS } from "@/content/planos";
 import { cn } from "@/lib/utils";
 
@@ -30,15 +31,17 @@ export function StartTrialButton({
   days?: number;
 }) {
   const [pending, start] = useTransition();
+  const [ask, confirmDialog] = useConfirm();
   const router = useRouter();
 
   return (
+    <>
     <Button
       className={cn(size === "sm" ? "h-11 px-4 text-sm" : "h-12 text-base", "whitespace-normal text-center", className)}
       disabled={pending}
       data-testid={testid}
-      onClick={() => {
-        if (!confirm(TRIAL_CTA.confirm(days))) return;
+      onClick={async () => {
+        if (!(await ask(TRIAL_CTA.confirm(days), { title: "Começar o teste", confirmLabel: "Começar agora", testId: "confirmar-comecar-teste" }))) return;
         start(async () => {
           const r = await startTrial();
           if (!r) return; // demonstração
@@ -52,5 +55,7 @@ export function StartTrialButton({
       {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Gift className="mr-2 h-4 w-4 shrink-0" />}
       {TRIAL_CTA.button(days)}
     </Button>
+    {confirmDialog}
+    </>
   );
 }

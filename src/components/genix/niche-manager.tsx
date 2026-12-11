@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useConfirm } from "@/components/use-confirm";
 import { ChevronDown, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { deleteNiche, deleteTemplate, saveNiche, saveTemplate, toggleNiche } from "@/app/genix/actions";
@@ -65,6 +66,7 @@ function useRun() {
 // ---------------------------------------------------------------------
 export function NicheManager({ niches }: { niches: AdminNiche[] }) {
   const { pending, run } = useRun();
+  const [ask, confirmDialog] = useConfirm();
   const [nicheDialog, setNicheDialog] = useState<{ open: boolean; niche: AdminNiche | null }>({ open: false, niche: null });
   const [tplDialog, setTplDialog] = useState<{ open: boolean; nicheId: string; tpl: AdminTemplate | null }>({
     open: false,
@@ -83,6 +85,7 @@ export function NicheManager({ niches }: { niches: AdminNiche[] }) {
 
   return (
     <>
+      {confirmDialog}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex gap-2">
           <Button variant="outline" size="sm" className="h-10" onClick={() => setExpanded(new Set(niches.map((n) => n.id)))}>
@@ -167,7 +170,7 @@ export function NicheManager({ niches }: { niches: AdminNiche[] }) {
                             </button>
                             <button className="grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-red-50 hover:text-destructive"
                               aria-label={`Excluir ${t.name}`} disabled={pending}
-                              onClick={() => confirm(`Excluir a sugestão "${t.name}"?`) && run(() => deleteTemplate(t.id), "Sugestão excluída")}>
+                              onClick={async () => (await ask(`Excluir a sugestão “${t.name}”?`, { title: "Excluir sugestão", confirmLabel: "Excluir", destructive: true })) && run(() => deleteTemplate(t.id), "Sugestão excluída")}>
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
                           </li>
@@ -185,7 +188,7 @@ export function NicheManager({ niches }: { niches: AdminNiche[] }) {
                     </label>
                     <Button size="sm" variant="ghost" className="h-9 text-muted-foreground hover:bg-red-50 hover:text-destructive"
                       disabled={pending}
-                      onClick={() => confirm(`Excluir o nicho "${n.name}" e suas sugestões?`) && run(() => deleteNiche(n.id), "Nicho excluído")}>
+                      onClick={async () => (await ask(`Excluir o nicho “${n.name}” e suas sugestões?`, { title: "Excluir nicho", confirmLabel: "Excluir", destructive: true })) && run(() => deleteNiche(n.id), "Nicho excluído")}>
                       <Trash2 className="mr-1.5 h-4 w-4" /> Excluir
                     </Button>
                   </div>

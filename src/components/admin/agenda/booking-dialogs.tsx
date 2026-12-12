@@ -13,15 +13,17 @@
 // agendamento e só fecha quando o usuário fecha.
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { BadgePercent, CheckCheck, Loader2, Plus, RefreshCw } from "lucide-react";
-import { attendeeText } from "@/lib/pets";
+import { BadgePercent, Car, CheckCheck, Loader2, Plus, RefreshCw } from "lucide-react";
+import { TRANSPORT_LABEL, attendeeText } from "@/lib/pets";
 import { toast } from "sonner";
 import {
   cancelSeriesFuture,
   completeBooking,
   getBookingPackageDue,
+  getBookingTransportCharge,
   updateBookingStatus,
   type PackageDue,
+  type TransportCharge,
   type PaymentPart,
 } from "@/app/admin/(painel)/agenda/actions";
 import { Ajuda } from "@/components/ajuda";
@@ -32,6 +34,7 @@ import { brl } from "@/lib/format";
 import { RescheduleDialog } from "@/components/admin/agenda/reschedule-dialog";
 import { EditBookingDialog, bookingTotals, itemGroups, useBookingEditInfo } from "@/components/admin/agenda/edit-booking-dialog";
 import { DiscountEditor } from "@/components/admin/agenda/discount-editor";
+import { TransportDiscountEditor } from "@/components/admin/agenda/transport-discount-editor";
 import { ReopenDialog } from "@/components/admin/agenda/reopen-booking-button";
 import { RegisterPaymentDialog } from "@/components/admin/register-payment-dialog";
 import { PAYMENT_METHODS, PaymentSplit, newRow, splitParts, splitSummary, type SplitRow } from "@/components/admin/payment-split";
@@ -179,13 +182,39 @@ function CompleteDialog({ active, open, onClose }: { active: Active; open: boole
   const [editOpen, setEditOpen] = useState(false);
   const summary = useBookingEditInfo(b.id, open);
   const totals = summary.info ? bookingTotals(summary.info) : null;
-  // forma de pagamento só no plano pago e com valor a cobrar (sessão de pacote sem adicional: não)
-  const askMethod = active.ctx.fullAccess && (totals?.charge ?? 0) > 0;
+
+  // 92: leva e traz avulso (nicho pet) entra na comanda, com desconto próprio
+  const [transport, setTransport] = useState<TransportCharge | null>(null);
+  const [transportOpen, setTransportOpen] = useState(false);
+  const loadTransport = useCallback(async () => {
+    const t = await getBookingTransportCharge(b.id);
+    setTransport(t);
+  }, [b.id]);
+  useEffect(() => {
+    if (!open) return;
+    setTransport(null);
+    setTransportOpen(false);
+    if (b.transport && b.transport !== "nenhum") void loadTransport();
+  }, [open, b.transport, loadTransport]);
+  // só no plano pago (o leva e traz vai para o caixa)
+  const transportDue = active.ctx.fullAccess ? (transport?.remaining ?? 0) : 0;
+  const canTransportDiscount =
+    !!transport &&
+    !!summary.info &&
+    (summary.info.status === "pending" || summary.info.status === "confirmed") &&
+    active.ctx.fullAccess;
+
+  const serviceCharge = totals?.charge ?? 0;
+  // forma de pagamento só no plano pago e com valor a cobrar (sessão de pacote sem adicional nem leva e traz: não)
+  const askMethod = active.ctx.fullAccess && serviceCharge + transportDue > 0;
 
   // 68: formas de pagamento — tocar seleciona (não conclui); valor editável; até 4 partes
   const [rows, setRows] = useState<SplitRow[]>(() => [newRow()]);
-  const charge = totals?.charge ?? 0;
+  const charge = Math.round((serviceCharge + transportDue) * 100) / 100;
   const pay = splitSummary(rows, charge);
+  // o que falta: primeiro o serviço é pago, o resto vai para o leva e traz
+  const serviceMissing = pay.valid ? Math.max(Math.round((serviceCharge - pay.sum) * 100) / 100, 0) : 0;
+  const transportMissing = pay.valid ? Math.max(Math.round((pay.missing - serviceMissing) * 100) / 100, 0) : 0;
 
   // desconto na hora: só com valor a cobrar (sessão de pacote sem adicional: não)
   const [discountOpen, setDiscountOpen] = useState(false);
@@ -198,6 +227,7 @@ function CompleteDialog({ active, open, onClose }: { active: Active; open: boole
     if (!open) {
       setEditOpen(false);
       setDiscountOpen(false);
+      setTransportOpen(false);
     }
   }, [open]);
   // abre (ou o valor muda pelo Editar): recomeça sem forma escolhida
@@ -272,7 +302,9 @@ function CompleteDialog({ active, open, onClose }: { active: Active; open: boole
       }
       toast.success(
         (missing > 0
-          ? `Concluído · ${brl(sum)} no caixa (${label}), falta ${brl(missing)} (Pagamento pendente)`
+          ? `Concluído · ${brl(sum)} no caixa (${label}), falta ${brl(missing)} (${
+              serviceMissing > 0 ? "Pagamento pendente" : "leva e traz em aberto na ficha do tutor"
+            })`
           : `Concluído e lançado no caixa: ${brl(sum)} (${label})`) + packageNote(pkg)
       );
     });
@@ -313,10 +345,33 @@ function CompleteDialog({ active, open, onClose }: { active: Active; open: boole
                     <span>− {brl(totals.discount)}</span>
                   </li>
                 )}
+                {transport && active.ctx.fullAccess && (
+                  <>
+                    <li className="flex justify-between gap-2" data-testid={`concluir-leva-e-traz-${b.id}`}>
+                      <span className="flex min-w-0 items-center gap-1.5 truncate">
+                        <Car className="h-3.5 w-3.5 shrink-0 text-sky-800" aria-hidden />
+                        Leva e traz{transport.transport && transport.transport !== "nenhum" ? ` (${TRANSPORT_LABEL[transport.transport]})` : ""}
+                      </span>
+                      <span className="shrink-0 text-muted-foreground">{brl(transport.fee)}</span>
+                    </li>
+                    {transport.discount > 0 && (
+                      <li className="flex justify-between gap-2 text-muted-foreground">
+                        <span>Desconto no leva e traz</span>
+                        <span>− {brl(transport.discount)}</span>
+                      </li>
+                    )}
+                    {transport.paid > 0 && (
+                      <li className="flex justify-between gap-2 text-muted-foreground">
+                        <span>Leva e traz já recebido</span>
+                        <span>− {brl(Math.min(transport.paid, transport.due))}</span>
+                      </li>
+                    )}
+                  </>
+                )}
               </ul>
               <p className="flex justify-between border-t pt-2 text-base font-semibold">
                 <span>{totals.byPackage > 0 ? "A cobrar" : "Total"}</span>
-                <span>{brl(totals.charge)}</span>
+                <span>{brl(active.ctx.fullAccess ? charge : totals.charge)}</span>
               </p>
             </div>
           )}
@@ -417,6 +472,39 @@ function CompleteDialog({ active, open, onClose }: { active: Active; open: boole
             </section>
           )}
 
+          {/* 92: desconto só no leva e traz */}
+          {canTransportDiscount && transport && !transportOpen && (
+            <Button
+              variant="outline"
+              className="h-11"
+              disabled={pending}
+              onClick={() => setTransportOpen(true)}
+              data-testid={`btn-concluir-leva-desconto-${b.id}`}
+            >
+              <Car className="mr-1.5 h-4 w-4" />
+              {transport.discount > 0
+                ? `Mudar desconto do leva e traz (− ${brl(transport.discount)})`
+                : "Desconto no leva e traz"}
+            </Button>
+          )}
+          {canTransportDiscount && transport && transportOpen && (
+            <section className="space-y-2 rounded-xl border p-3" data-testid={`concluir-leva-desconto-${b.id}`}>
+              <div className="flex items-center gap-1">
+                <h3 className="text-sm font-semibold">Desconto no leva e traz</h3>
+                <Ajuda id="leva-e-traz-concluir" />
+              </div>
+              <TransportDiscountEditor
+                bookingId={b.id}
+                charge={transport}
+                onChanged={async () => {
+                  await loadTransport();
+                  setTransportOpen(false);
+                }}
+                disabled={pending}
+              />
+            </section>
+          )}
+
           <Button
             variant="outline"
             className="h-11"
@@ -447,10 +535,16 @@ function CompleteDialog({ active, open, onClose }: { active: Active; open: boole
                 <Ajuda id="dividir-pagamento" />
               </div>
               <PaymentSplit rows={rows} onChange={setRows} due={charge} disabled={pending} testId="concluir-pagamento" />
-              {pay.valid && pay.missing > 0 && (
+              {pay.valid && serviceMissing > 0 && (
                 <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900" data-testid="aviso-concluir-pendente">
-                  Faltam <strong>{brl(pay.missing)}</strong>: esse valor fica como <strong>Pagamento pendente</strong> até você
-                  registrar o resto.
+                  Faltam <strong>{brl(serviceMissing)}</strong> do atendimento: esse valor fica como{" "}
+                  <strong>Pagamento pendente</strong> até você registrar o resto.
+                </p>
+              )}
+              {pay.valid && transportMissing > 0 && (
+                <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900" data-testid="aviso-concluir-leva-aberto">
+                  Faltam <strong>{brl(transportMissing)}</strong> do leva e traz: ficam em aberto na ficha do tutor, para
+                  receber depois.
                 </p>
               )}
               <Button
@@ -482,6 +576,7 @@ function CompleteDialog({ active, open, onClose }: { active: Active; open: boole
               </div>
               <p className="text-xs text-muted-foreground">
                 O atendimento fica concluído, com <strong>Pagamento pendente</strong>, até você registrar o pagamento.
+                {transportDue > 0 && " O leva e traz fica em aberto na ficha do tutor."}
               </p>
             </div>
           )}
@@ -496,7 +591,11 @@ function CompleteDialog({ active, open, onClose }: { active: Active; open: boole
               >
                 Concluir sem lançar no caixa
               </Button>
-              <p className="text-center text-xs text-muted-foreground">Não fica pendente: nada vai para o caixa.</p>
+              <p className="text-center text-xs text-muted-foreground">
+                {transportDue > 0
+                  ? "Nada vai para o caixa agora. O atendimento não fica pendente, mas o leva e traz fica em aberto na ficha do tutor."
+                  : "Não fica pendente: nada vai para o caixa."}
+              </p>
             </div>
           )}
         </DialogContent>

@@ -1,5 +1,5 @@
 // Busca de nichos por nome e sinônimos, ignorando acentos e maiúsculas.
-// Funções puras: usadas no servidor (/espacos) e no navegador (sugestões).
+// Funções puras (servidor e navegador). normalizeText também serve a busca por cidade da /espacos.
 
 export type NicheOption = { id: string; name: string; keywords: string[] };
 

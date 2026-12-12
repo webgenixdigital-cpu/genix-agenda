@@ -1,4 +1,5 @@
 // Cartão de um agendamento (lista do Dia e lista do dia no Mês) + aviso de bloqueio.
+// Compacto: resumo em 2 linhas + ação principal; tocar abre detalhes e todas as ações.
 // Sem "use client": serve na página (servidor) e no calendário (cliente).
 import Link from "next/link";
 import { CalendarOff, Car, Clock, Globe, Layers2, Package, PawPrint, Phone, Repeat, StickyNote, UserRound } from "lucide-react";
@@ -11,6 +12,7 @@ import { AutoConfirmBadge } from "@/components/admin/auto-confirm-badge";
 import { PaymentPendingBadge, bookingBadgeRemaining } from "@/components/admin/payment-pending-badge";
 import { BookingActions, type RescheduleProps } from "@/components/admin/agenda/booking-actions";
 import { AgendaCardShell } from "@/components/admin/agenda/agenda-card-shell";
+import { AgendaCardExpand } from "@/components/admin/agenda/agenda-card-expand";
 import { brl, duration } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
 import type { AgendaBlock, AgendaItem } from "@/lib/agenda";
@@ -33,13 +35,157 @@ export function BookingCard({
   fullAccess: boolean;
   reschedule: RescheduleProps;
 }) {
+  const active = b.status === "pending" || b.status === "confirmed";
+  const transport = b.transport && b.transport !== "nenhum" ? b.transport : null;
+  const durationWarn = !!b.pet_duration_wanted && active;
+
+  const summary = (
+    <div className="min-w-0 space-y-0.5">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+        <span className="shrink-0 font-semibold tabular-nums" data-testid={`horario-${b.id}`}>
+          {b.start_time.slice(0, 5)}
+          <span className="text-xs font-normal text-muted-foreground">–{b.end_time.slice(0, 5)}</span>
+        </span>
+        {b.customer_id ? (
+          // 84: pet → card dele na ficha do tutor; sem pet → ficha do cliente
+          <Link
+            href={b.pet_name && b.pet_id ? petHref(b.customer_id, b.pet_id) : tutorHref(b.customer_id)}
+            className="tap-target min-w-0 truncate font-semibold hover:underline"
+            data-testid={b.pet_name ? `link-pet-${b.id}` : `link-cliente-${b.id}`}
+          >
+            {b.pet_name && <PawPrint className="mr-1 inline h-4 w-4 text-primary" aria-hidden />}
+            {attendeeName(b)}
+          </Link>
+        ) : (
+          <span className="min-w-0 truncate font-semibold">{attendeeName(b)}</span>
+        )}
+        {/* selos que pedem atenção: pequenos, na mesma linha */}
+        {b.customer_package_id && (
+          <span className={cn(PACKAGE_CHIP, "px-1.5 py-0.5 text-[11px]")} data-testid={`selo-pacote-${b.id}`}>
+            <Package className="h-3 w-3" aria-hidden /> {sessionLabel ?? "Pacote"}
+          </span>
+        )}
+        {transport && (
+          <span className={cn(TRANSPORT_CHIP, "p-1")} title={`Leva e traz: ${TRANSPORT_LABEL[transport]}`} data-testid={`selo-leva-traz-${b.id}`}>
+            <Car className="h-3 w-3" aria-label={`Leva e traz: ${TRANSPORT_LABEL[transport]}`} />
+          </span>
+        )}
+        {b.grooming && <GroomingBadge grooming={b.grooming} small testId={`selo-tosa-${b.id}`} />}
+        {b.overlay && (
+          <span
+            className="inline-flex items-center rounded-full border border-dashed border-primary/60 bg-secondary p-1 text-primary"
+            title="Encaixe sobreposto: por cima de outro atendimento"
+            data-testid={`selo-encaixe-${b.id}`}
+          >
+            <Layers2 className="h-3 w-3" aria-label="Encaixe sobreposto" />
+          </span>
+        )}
+        {b.series_id && (
+          <span className="inline-flex items-center rounded-full bg-secondary p-1 text-primary" title="Recorrente" data-testid={`selo-recorrente-${b.id}`}>
+            <Repeat className="h-3 w-3" aria-label="Recorrente" />
+          </span>
+        )}
+        {durationWarn && (
+          <span
+            className="inline-flex items-center rounded-full bg-amber-100 p-1 text-amber-900"
+            title="O tempo do porte não coube neste horário"
+            data-testid={`selo-tempo-pet-${b.id}`}
+          >
+            <Clock className="h-3 w-3" aria-label="O tempo do porte não coube neste horário" />
+          </span>
+        )}
+      </div>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
+        <StatusBadge status={b.status} startedTime={b.started_time} />
+        {b.status === "completed" && b.payment_status === "pending" && (
+          <PaymentPendingBadge
+            testId={`selo-pagamento-pendente-${b.id}`}
+            remaining={bookingBadgeRemaining(b)}
+            partial={Number(b.amount_paid ?? 0) > 0}
+          />
+        )}
+        <span className="min-w-0 truncate text-muted-foreground">
+          {b.service_name} · {b.professional_name}
+          {!b.customer_package_id && ` · ${brl(b.price)}`}
+        </span>
+      </div>
+    </div>
+  );
+
+  const details = (
+    <>
+      <div className="space-y-1 text-sm">
+        {tutorLine(b) &&
+          (b.customer_id ? (
+            <Link
+              href={tutorHref(b.customer_id)}
+              className="tap-target inline-flex items-center gap-1 text-muted-foreground hover:text-primary hover:underline"
+              data-testid={`link-tutor-${b.id}`}
+            >
+              <UserRound className="h-3.5 w-3.5" aria-hidden /> {tutorLine(b)}
+            </Link>
+          ) : (
+            <p className="text-muted-foreground" data-testid={`tutor-${b.id}`}>{tutorLine(b)}</p>
+          ))}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
+          <span className="inline-flex items-center gap-1">
+            <Phone className="h-3.5 w-3.5" aria-hidden /> {formatPhone(b.customer_phone, b.customer_phone_country)}
+          </span>
+          <span className="inline-flex items-center gap-1 text-xs">
+            <Globe className="h-3 w-3" aria-hidden /> {SOURCE[b.source] ?? b.source}
+          </span>
+          {b.series_id && (
+            <span className="inline-flex items-center gap-1 text-xs text-primary">
+              <Repeat className="h-3 w-3" aria-hidden /> Recorrente
+            </span>
+          )}
+          {b.overlay && (
+            <span className="inline-flex items-center gap-1 text-xs text-primary">
+              <Layers2 className="h-3 w-3" aria-hidden /> Encaixe sobreposto
+            </span>
+          )}
+          <AutoConfirmBadge status={b.status} reason={b.auto_confirm_reason} testId={`selo-auto-confirmado-${b.id}`} />
+          {b.status === "confirmed" && b.started_time && <Ajuda id="em-atendimento" className="-mx-2" />}
+        </div>
+        {transport && (
+          <Link
+            href={`/admin/leva-e-traz?data=${b.booking_date}`}
+            className={cn(TRANSPORT_CHIP, "tap-target px-2 py-0.5 text-xs hover:underline")}
+            data-testid={`link-leva-traz-${b.id}`}
+          >
+            <Car className="h-3.5 w-3.5" aria-hidden /> {TRANSPORT_LABEL[transport]}
+          </Link>
+        )}
+      </div>
+      {/* 88: o tempo do porte não coube (bateu em outro atendimento ou bloqueio) */}
+      {durationWarn && (
+        <p className="flex items-start gap-1 rounded-lg bg-amber-50 px-2.5 py-1.5 text-sm text-amber-900" data-testid={`aviso-tempo-pet-${b.id}`}>
+          <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+          <span>
+            O tempo do porte ({duration(b.pet_duration_wanted!)}) não coube neste horário; ficou o tempo normal. Remarque para um
+            horário livre que ele entra sozinho.
+          </span>
+          <Ajuda id="tempo-pet-nao-coube" className="-my-2 -mr-2 ml-auto" />
+        </p>
+      )}
+      {b.customer_notes && (
+        <p className="flex items-start gap-1 rounded-lg bg-secondary px-2.5 py-1.5 text-sm">
+          <StickyNote className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden /> {b.customer_notes}
+        </p>
+      )}
+      <div className="border-t pt-2">
+        <BookingActions key={b.id} booking={b} businessName={businessName} slug={slug} fullAccess={fullAccess} reschedule={reschedule} />
+      </div>
+    </>
+  );
+
   return (
     // key pelo id: no servidor (lista do Dia) a key do BookingCard não chega ao navegador
     <AgendaCardShell
       key={b.id}
       bookingId={b.id}
       className={cn(
-        "rounded-2xl border bg-card p-4 md:p-5",
+        "rounded-2xl border bg-card px-3 py-2 md:px-4",
         // 84: sessão de pacote: faixa e fundo verde-água
         b.customer_package_id && PACKAGE_CARD,
         b.customer_package_id && !(b.status === "confirmed" && b.service_started_at) && PACKAGE_CARD_BG,
@@ -50,112 +196,24 @@ export function BookingCard({
         b.overlay && "border-2 border-dashed border-primary/50"
       )}
     >
-      <div className="flex gap-4">
-        <div className="w-[4.5rem] shrink-0 border-r pr-3 text-center">
-          <p className="text-lg font-semibold">{b.start_time.slice(0, 5)}</p>
-          <p className="text-xs text-muted-foreground">até {b.end_time.slice(0, 5)}</p>
-        </div>
-
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            {b.customer_id ? (
-              // 84: pet → card dele na ficha do tutor; sem pet → ficha do cliente
-              <Link
-                href={b.pet_name && b.pet_id ? petHref(b.customer_id, b.pet_id) : tutorHref(b.customer_id)}
-                className="tap-target font-semibold hover:underline"
-                data-testid={b.pet_name ? `link-pet-${b.id}` : `link-cliente-${b.id}`}
-              >
-                {b.pet_name && <PawPrint className="mr-1 inline h-4 w-4 text-primary" aria-hidden />}
-                {attendeeName(b)}
-              </Link>
-            ) : (
-              <p className="font-semibold">{attendeeName(b)}</p>
-            )}
-            {b.customer_package_id && (
-              <span className={cn(PACKAGE_CHIP, "px-2.5 py-0.5 text-sm")} data-testid={`selo-pacote-${b.id}`}>
-                <Package className="h-3.5 w-3.5" aria-hidden /> {sessionLabel ?? "Pacote"}
-              </span>
-            )}
-            {b.transport && b.transport !== "nenhum" && (
-              <Link
-                href={`/admin/leva-e-traz?data=${b.booking_date}`}
-                className={cn(TRANSPORT_CHIP, "px-2 py-0.5 text-xs hover:underline")}
-                data-testid={`selo-leva-traz-${b.id}`}
-              >
-                <Car className="h-3.5 w-3.5" aria-hidden /> {TRANSPORT_LABEL[b.transport]}
-              </Link>
-            )}
-            {b.grooming && <GroomingBadge grooming={b.grooming} testId={`selo-tosa-${b.id}`} />}
-            {tutorLine(b) &&
-              (b.customer_id ? (
-                <Link
-                  href={tutorHref(b.customer_id)}
-                  className="tap-target inline-flex w-full items-center gap-1 text-xs text-muted-foreground hover:text-primary hover:underline"
-                  data-testid={`link-tutor-${b.id}`}
-                >
-                  <UserRound className="h-3 w-3" aria-hidden /> {tutorLine(b)}
-                </Link>
-              ) : (
-                <span className="w-full text-xs text-muted-foreground" data-testid={`tutor-${b.id}`}>{tutorLine(b)}</span>
-              ))}
-            <StatusBadge status={b.status} startedTime={b.started_time} />
-            {b.status === "confirmed" && b.started_time && <Ajuda id="em-atendimento" className="-mx-2" />}
-            <AutoConfirmBadge status={b.status} reason={b.auto_confirm_reason} testId={`selo-auto-confirmado-${b.id}`} />
-            {b.status === "completed" && b.payment_status === "pending" && <PaymentPendingBadge testId={`selo-pagamento-pendente-${b.id}`} remaining={bookingBadgeRemaining(b)} partial={Number(b.amount_paid ?? 0) > 0} />}
-            {b.overlay && (
-              <span
-                className="inline-flex items-center gap-1 rounded-full border border-dashed border-primary/60 bg-secondary px-2 py-0.5 text-xs font-medium text-primary"
-                title="Encaixe sobreposto: por cima de outro atendimento"
-                data-testid={`selo-encaixe-${b.id}`}
-              >
-                <Layers2 className="h-3 w-3" /> Encaixe
-              </span>
-            )}
-            {b.series_id && (
-              <span
-                className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-primary"
-                data-testid={`selo-recorrente-${b.id}`}
-              >
-                <Repeat className="h-3 w-3" /> Recorrente
-              </span>
-            )}
-            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-              <Globe className="h-3 w-3" /> {SOURCE[b.source] ?? b.source}
-            </span>
-          </div>
-          <p className="text-sm">
-            {b.service_name} com {b.professional_name}
-            {!b.customer_package_id && <span className="text-muted-foreground"> · {brl(b.price)}</span>}
-          </p>
-          <p className="inline-flex items-center gap-1 text-sm text-muted-foreground">
-            <Phone className="h-3.5 w-3.5" /> {formatPhone(b.customer_phone, b.customer_phone_country)}
-          </p>
-          {/* 88: o tempo do porte não coube (bateu em outro atendimento ou bloqueio) */}
-          {b.pet_duration_wanted && (b.status === "pending" || b.status === "confirmed") && (
-            <p
-              className="flex items-start gap-1 rounded-lg bg-amber-50 px-2.5 py-1.5 text-sm text-amber-900"
-              data-testid={`aviso-tempo-pet-${b.id}`}
-            >
-              <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-              <span>
-                O tempo do porte ({duration(b.pet_duration_wanted)}) não coube neste horário; ficou o tempo normal. Remarque para
-                um horário livre que ele entra sozinho.
-              </span>
-              <Ajuda id="tempo-pet-nao-coube" className="-my-2 -mr-2 ml-auto" />
-            </p>
-          )}
-          {b.customer_notes && (
-            <p className="flex items-start gap-1 rounded-lg bg-secondary px-2.5 py-1.5 text-sm">
-              <StickyNote className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" /> {b.customer_notes}
-            </p>
-          )}
-        </div>
-      </div>
-
-      <div className="mt-4 border-t pt-3">
-        {/* key pelo id: no servidor (lista do Dia) a key do cartão não chega aqui, e sem ela o estado ficava preso à posição na lista */}
-        <BookingActions key={b.id} booking={b} businessName={businessName} slug={slug} fullAccess={fullAccess} reschedule={reschedule} />
-      </div>
+      {/* key pelo id: o estado (aberto/fechado) não pode ficar preso à posição na lista */}
+      <AgendaCardExpand
+        key={b.id}
+        bookingId={b.id}
+        summary={summary}
+        action={
+          <BookingActions
+            key={`${b.id}-principal`}
+            booking={b}
+            businessName={businessName}
+            slug={slug}
+            fullAccess={fullAccess}
+            reschedule={reschedule}
+            mode="primary"
+          />
+        }
+        details={details}
+      />
     </AgendaCardShell>
   );
 }

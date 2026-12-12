@@ -1,4 +1,5 @@
-// Nix (assistente) — Fase 1 com Claude: dúvidas de uso, sem dados do espaço.
+// Nix (assistente) com Claude. Fase 1: dúvidas de uso. Fase 2 (NIX_TOOLS_ENABLED=1): consultas SÓ DE LEITURA
+// aos dados do espaço (lib/nix/tools.ts + executor.ts), com a sessão de quem pergunta (RLS), nunca service role.
 // Acesso: Equipe pago ou teste de 15 dias (lib/nix/access.ts + agent_access no banco, 60/82).
 // Limites no banco (82): nix_usage_check reserva 1 uso ANTES do Claude (papel, plano, 10/min,
 // teto de custo do mês, usos do dia no teste); nix_usage_add grava custo e tokens DEPOIS.
@@ -6,14 +7,18 @@
 // Chave e modelo só no servidor (ANTHROPIC_API_KEY, NIX_MODEL).
 //
 // Resposta: 4xx/5xx em JSON { error, motivo? } quando nem começa; senão 200 com
-// NDJSON (uma linha por evento): {t:"d",x:texto} … e por fim {t:"fim",...} ou {t:"erro",error}.
+// NDJSON (uma linha por evento): {t:"d",x:texto} e {t:"tool",label} (consultando…) … e por fim
+// {t:"fim",...} ou {t:"erro",error}.
 import { NextResponse } from "next/server";
 import { NIX_ERRORS } from "@/content/nix";
 import { getAdminContext } from "@/lib/admin";
-import { Anthropic, nixModel, streamNix, type NixTurn } from "@/lib/nix/claude";
-import { nixAccess, nixEnabled } from "@/lib/nix/access";
-import { usageCost } from "@/lib/nix/pricing";
+import { Anthropic, nixModel, streamNix, toMessages, type NixTurn } from "@/lib/nix/claude";
+import { nixAccess, nixEnabled, nixToolsEnabled } from "@/lib/nix/access";
+import { nixCtxFrom, runTool } from "@/lib/nix/executor";
+import { addUsage, usageCost, ZERO_USAGE } from "@/lib/nix/pricing";
+import { isToolName, TOOL_LABEL, toolsFor } from "@/lib/nix/tools";
 import { contextoDoMomento, instrucaoFixa } from "@/lib/nix/prompt";
+import { todayInZone } from "@/lib/dates";
 import { getPlanContext } from "@/lib/plan";
 import { getPlanOffer, getPublicPlans } from "@/lib/plans-server";
 import { createClient } from "@/lib/supabase/server";
@@ -26,6 +31,9 @@ const MAX_MESSAGE = 1000;
 const MAX_TURN = 4000;
 /** trocas (pergunta + resposta) anteriores enviadas ao modelo */
 const MAX_HISTORY = 10;
+/** Fase 2: rodadas de consulta por pergunta (a seguinte responde só em texto) e consultas por rodada */
+const MAX_TOOL_ROUNDS = 4;
+const MAX_CALLS_PER_ROUND = 4;
 
 type Check = {
   permitido: boolean;
@@ -123,12 +131,19 @@ export async function POST(req: Request) {
 
   // parte fixa (cacheada) e parte do momento
   const [publicPlans, offer] = await Promise.all([getPublicPlans(), getPlanOffer(ctx.business.id)]);
-  const fixed = instrucaoFixa(publicPlans);
+  const fixed = instrucaoFixa(publicPlans, nixToolsEnabled());
+  // Fase 2: consultas ligadas? Ferramentas por papel (a recepção não recebe as de caixa)
+  const role = ctx.role as "owner" | "reception";
+  const toolsOn = nixToolsEnabled();
+  const tools = toolsOn ? toolsFor(role) : undefined;
+  const nixCtx = nixCtxFrom(ctx.business, role);
   const context = contextoDoMomento({
     businessName: ctx.business.name,
     now: agora(ctx.business.timezone),
-    role: ctx.role as "owner" | "reception",
+    today: todayInZone(ctx.business.timezone),
+    role,
     plan: plan.kind,
+    consultas: toolsOn,
     trial: access.kind === "teste",
     offer,
   });
@@ -140,36 +155,70 @@ export async function POST(req: Request) {
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       const send = (obj: Record<string, unknown>) => controller.enqueue(enc.encode(JSON.stringify(obj) + "\n"));
-      const ai = streamNix({ fixed, context, history: body.history, message: body.message, signal: req.signal });
       let firstAt = 0;
       let sent = 0;
       let ok = false;
-      let usage: Anthropic.Usage | null | undefined;
       let stop: string | null | undefined;
+      let cost = ZERO_USAGE;
+      const used: string[] = [];
+      const messages = toMessages(body.history, body.message);
 
       try {
-        ai.on("text", (delta) => {
-          if (!delta) return;
-          if (!firstAt) firstAt = Date.now();
-          sent += delta.length;
-          send({ t: "d", x: delta });
-        });
-        const final = await ai.finalMessage();
-        usage = final.usage;
-        stop = final.stop_reason;
+        // Fase 2: até MAX_TOOL_ROUNDS rodadas de consulta; a última rodada responde só em texto
+        for (let round = 0; ; round++) {
+          const last = round >= MAX_TOOL_ROUNDS;
+          const ai = streamNix({ fixed, context, messages, tools, noMoreTools: last, signal: req.signal });
+          let roundUsage: Anthropic.Usage | null | undefined;
+          try {
+            ai.on("text", (delta) => {
+              if (!delta) return;
+              if (!firstAt) firstAt = Date.now();
+              sent += delta.length;
+              send({ t: "d", x: delta });
+            });
+            const final = await ai.finalMessage();
+            roundUsage = final.usage;
+            stop = final.stop_reason;
 
-        // conferir o motivo da parada ANTES de dar a resposta como boa
-        if (stop === "refusal") {
-          send(sent ? { t: "d", x: `\n\n${NIX_ERRORS.recusou}` } : { t: "erro", error: NIX_ERRORS.recusou });
-          ok = sent > 0;
-        } else if (!sent) {
-          send({ t: "erro", error: NIX_ERRORS.semResposta });
-        } else {
-          if (stop === "max_tokens") send({ t: "d", x: `\n\n${NIX_ERRORS.cortada}` });
-          ok = true;
+            // conferir o motivo da parada ANTES de rodar ferramentas ou dar a resposta como boa
+            if (stop === "tool_use" && tools && !last) {
+              const calls = final.content.filter((b): b is Anthropic.ToolUseBlock => b.type === "tool_use");
+              // a resposta do modelo volta inteira (com o raciocínio), como a API exige
+              messages.push({ role: "assistant", content: final.content });
+              const results: Anthropic.ToolResultBlockParam[] = [];
+              for (const call of calls.slice(0, MAX_CALLS_PER_ROUND)) {
+                used.push(call.name);
+                send({ t: "tool", label: isToolName(call.name) ? TOOL_LABEL[call.name] : "Consultando…" });
+                const r = await runTool(nixCtx, call.name, call.input);
+                results.push({ type: "tool_result", tool_use_id: call.id, content: r.content, is_error: r.isError });
+              }
+              // pedido acima do limite numa rodada: responde sem rodar (todo tool_use precisa de resultado)
+              for (const call of calls.slice(MAX_CALLS_PER_ROUND)) {
+                results.push({ type: "tool_result", tool_use_id: call.id, content: '{"erro":"Limite de consultas por vez."}', is_error: true });
+              }
+              messages.push({ role: "user", content: results });
+              if (sent) {
+                send({ t: "d", x: "\n\n" });
+                sent += 2;
+              }
+              continue;
+            }
+          } finally {
+            cost = addUsage(cost, usageCost(model, roundUsage ?? ai.currentMessage?.usage));
+          }
+
+          if (stop === "refusal") {
+            send(sent ? { t: "d", x: `\n\n${NIX_ERRORS.recusou}` } : { t: "erro", error: NIX_ERRORS.recusou });
+            ok = sent > 0;
+          } else if (!sent) {
+            send({ t: "erro", error: NIX_ERRORS.semResposta });
+          } else {
+            if (stop === "max_tokens") send({ t: "d", x: `\n\n${NIX_ERRORS.cortada}` });
+            ok = true;
+          }
+          break;
         }
       } catch (e) {
-        usage = ai.currentMessage?.usage ?? usage;
         const aborted = e instanceof Anthropic.APIUserAbortError || req.signal.aborted;
         if (!aborted) {
           const status = e instanceof Anthropic.APIError ? e.status : undefined;
@@ -180,8 +229,7 @@ export async function POST(req: Request) {
         ok = sent > 0;
       }
 
-      // custo real (o que foi gerado é cobrado, mesmo com falha) + fecha a reserva do uso
-      const cost = usageCost(model, usage);
+      // custo real de todas as rodadas (o que foi gerado é cobrado, mesmo com falha) + fecha a reserva do uso
       const { data: pct, error: addError } = await supabase.rpc("nix_usage_add", {
         p_business: ctx.business.id,
         p_ok: ok,
@@ -201,6 +249,8 @@ export async function POST(req: Request) {
           model,
           stop,
           ok,
+          // Fase 2: só os nomes das consultas, sem dados de cliente
+          tools: used,
           in: cost.input,
           out: cost.output,
           cache_read: cost.cacheRead,

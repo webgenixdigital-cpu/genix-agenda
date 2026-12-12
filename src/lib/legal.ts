@@ -12,8 +12,8 @@ export const LEGAL = {
   emailPrivacidade: "privacidade@genixagenda.com.br",
   site: "https://genixagenda.com.br",
   foro: "Poços de Caldas/MG",
-  /** Política de Privacidade: Nix com Claude (Anthropic) como suboperadora (82) */
-  atualizadoEm: "7 de dezembro de 2026",
+  /** Política de Privacidade: Nix com Claude (Anthropic) como suboperadora (82) e consultas aos dados (Fase 2) */
+  atualizadoEm: "12 de dezembro de 2026",
   /** Termos de Uso: planos Grátis (6 meses, depois só consulta), Básico, Profissional e Equipe; vitrine online a partir do Profissional (59) */
   termosAtualizadoEm: "21 de novembro de 2026",
 };

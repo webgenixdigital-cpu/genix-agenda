@@ -55,6 +55,11 @@ export default function PrivacidadePage() {
           <li>
             Assistente de IA do painel, a Nix (Anthropic, modelo Claude, pela API comercial, sem uso das conversas para
             treinar modelos): recebe as perguntas digitadas no assistente, o nome do espaço e o texto de ajuda do sistema.
+            Quando a matriz ou a recepção pede uma consulta (agenda, horários, clientes, pacotes, pendências, metas ou caixa),
+            recebe também os dados necessários para a resposta, de forma reduzida: primeiro nome e inicial do sobrenome do
+            cliente, nome do pet, serviço, data, horário, profissional e valores. Não recebe telefone completo (no máximo os 4
+            últimos dígitos, para diferenciar pessoas com o mesmo nome), e-mail, documentos, endereço, data de nascimento nem
+            observações. A Nix só consulta: não altera dados.
           </li>
         </ul>
         <p>Também podemos compartilhar dados quando exigido por lei ou por ordem de autoridade competente.</p>

@@ -173,15 +173,16 @@ const AJUDA_TEXTOS = {
   },
   nix: {
     titulo: "Nix, a assistente",
-    serve: "Responde dúvidas sobre o uso do Genix Agenda numa conversa: como fazer, onde fica cada coisa e o que cada plano inclui.",
+    serve: "Responde dúvidas sobre o uso do Genix Agenda e consulta os dados do seu espaço numa conversa: agenda, horários livres, clientes, pacotes, pagamentos pendentes, metas e, para a matriz, o caixa.",
     passos: [
-      "Toque no botão redondo no canto de baixo da tela.",
-      "Escreva a dúvida (ou toque numa sugestão) e envie.",
+      "Toque na Nix no canto de baixo da tela. Ao abrir, ela mostra o resumo do dia.",
+      "Escreva a pergunta (ex.: “quem eu atendo amanhã?”) ou toque numa sugestão e envie.",
       "A conversa fica aberta enquanto você está na página; ao recarregar, começa de novo.",
     ],
     atencao: [
-      "Por enquanto a Nix não vê a agenda, os clientes nem o caixa do seu espaço: ela explica como fazer.",
-      "A conversa é processada pelo Claude, da Anthropic. Não envie senhas, cartões nem dados pessoais de clientes.",
+      "Por enquanto a Nix só consulta: ela não agenda, não remarca, não cancela e não lança nada no caixa. Para isso, ela mostra o caminho da tela.",
+      "A recepção consulta agenda, clientes, pendências e metas; o caixa só a matriz vê.",
+      "A conversa é processada pelo Claude, da Anthropic. Para responder, a Nix envia só o necessário: nome abreviado do cliente, serviço, horário e valor; nunca o telefone completo, observações ou documentos. Não envie senhas nem cartões.",
       "A Nix pode errar. Na dúvida, confira no ponto de Ajuda (?) de cada tela.",
       "Recurso do plano Equipe (matriz e recepção). No teste de 15 dias, fica liberada o teste todo, com 3 perguntas por dia.",
       "Cada espaço tem um limite de uso por mês. Se ele acabar, a Nix pausa até o dia 1º; todas as funções continuam nas telas normalmente.",

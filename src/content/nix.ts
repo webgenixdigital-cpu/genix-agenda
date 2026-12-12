@@ -12,6 +12,34 @@ export const NIX_TEXT = {
     "Como funciona o pagamento “Escolher depois”?",
     "O que muda entre o Profissional e o Equipe?",
   ],
+  // Fase 2 (consultas ligadas)
+  boasVindasConsultas:
+    "Oi! Eu sou a Nix. Posso consultar a agenda, os horários livres, os clientes, as pendências e as metas, e tirar dúvidas do sistema. Por enquanto eu só consulto: não agendo nem altero nada.",
+  sugestoesConsultas: [
+    "Quem eu atendo hoje?",
+    "Tem horário livre amanhã à tarde?",
+    "Quem está com pagamento pendente?",
+  ],
+  resumoTitulo: "Hoje",
+  resumoLinha: (r: {
+    atendimentos: number;
+    concluidos: number;
+    emAtendimento: number;
+    proximo: { inicio: string | null; cliente: string; servico: string | null } | null;
+    aConfirmar: number;
+    pagamentosPendentes: number;
+  }) => {
+    const partes = [
+      r.atendimentos === 0 ? "Nenhum atendimento" : r.atendimentos === 1 ? "1 atendimento" : `${r.atendimentos} atendimentos`,
+    ];
+    if (r.concluidos) partes.push(r.concluidos === 1 ? "1 concluído" : `${r.concluidos} concluídos`);
+    if (r.emAtendimento) partes.push(`${r.emAtendimento} em atendimento`);
+    if (r.proximo) partes.push(`próximo às ${r.proximo.inicio}: ${r.proximo.cliente}${r.proximo.servico ? ` (${r.proximo.servico})` : ""}`);
+    if (r.aConfirmar) partes.push(r.aConfirmar === 1 ? "1 a confirmar" : `${r.aConfirmar} a confirmar`);
+    if (r.pagamentosPendentes)
+      partes.push(r.pagamentosPendentes === 1 ? "1 pagamento pendente" : `${r.pagamentosPendentes} pagamentos pendentes`);
+    return partes.join(" · ") + ".";
+  },
   pensando: "A Nix está pensando…",
   placeholder: "Escreva sua dúvida…",
   rodape: "A Nix pode errar. Não envie senhas nem dados pessoais de clientes.",

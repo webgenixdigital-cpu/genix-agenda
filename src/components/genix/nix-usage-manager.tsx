@@ -49,11 +49,26 @@ function Row({ r }: { r: NixOverview }) {
   );
 }
 
-export function NixUsageManager({ rows, missing }: { rows: NixOverview[]; missing: boolean }) {
+export function NixUsageManager({
+  rows,
+  missing,
+  error,
+}: {
+  rows: NixOverview[];
+  missing: boolean;
+  error: string | null;
+}) {
   if (missing) {
     return (
       <p className="rounded-2xl border bg-white p-5 text-sm text-muted-foreground">
         A migration 82 ainda não foi aplicada no banco.
+      </p>
+    );
+  }
+  if (error) {
+    return (
+      <p className="rounded-2xl border border-destructive/30 bg-white p-5 text-sm text-destructive" data-testid="nix-uso-erro">
+        Não foi possível carregar o gasto da Nix: {error}
       </p>
     );
   }

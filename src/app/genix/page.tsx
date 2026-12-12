@@ -92,7 +92,7 @@ export default async function GenixAdminPage({ searchParams }: Props) {
   const referrals = aba === "indicacoes" ? await supabase.rpc("genix_referrals_overview") : null;
   // ocultar dos buscadores (30); erro = migration ainda não aplicada
   const search = aba === "buscadores" ? await supabase.rpc("genix_search_overview") : null;
-  // gasto da Nix no mês (82); erro = migration ainda não aplicada
+  // gasto da Nix no mês (82/93); função inexistente = migration não aplicada; outro erro aparece na tela
   const nixUsage = aba === "nix" ? await supabase.rpc("genix_nix_overview") : null;
 
   const usageMap = new Map(((usage ?? []) as { niche_id: string; businesses: number }[]).map((u) => [u.niche_id, u.businesses]));
@@ -161,7 +161,11 @@ export default async function GenixAdminPage({ searchParams }: Props) {
         ) : aba === "buscadores" ? (
           <SearchVisibilityManager rows={(search?.data ?? []) as SearchOverview[]} missing={!!search?.error} />
         ) : aba === "nix" ? (
-          <NixUsageManager rows={(nixUsage?.data ?? []) as NixOverview[]} missing={!!nixUsage?.error} />
+          <NixUsageManager
+            rows={(nixUsage?.data ?? []) as NixOverview[]}
+            missing={nixUsage?.error?.code === "PGRST202" || nixUsage?.error?.code === "42883"}
+            error={nixUsage?.error?.message ?? null}
+          />
         ) : aba === "limites" ? (
           <RevenueLimitsManager limits={limits} today={todayISO()} />
         ) : aba === "whatsapp" ? (

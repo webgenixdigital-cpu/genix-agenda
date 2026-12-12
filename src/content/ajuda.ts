@@ -893,6 +893,23 @@ const AJUDA_TEXTOS = {
       "O tutor pode pagar tudo junto pela ficha dele, em “Em aberto”.",
     ],
   },
+  "leva-e-traz-concluir": {
+    titulo: "Leva e traz no Concluir",
+    serve:
+      "Cobra a taxa do leva e traz avulso junto com o atendimento, na mesma comanda, e permite dar um desconto só nela.",
+    passos: [
+      "No Concluir, confira a linha “Leva e traz” no resumo: ela já entra no total a cobrar.",
+      "Para descontar, toque em “Desconto no leva e traz”, escolha R$ ou % e toque em “Aplicar desconto”.",
+      "Escolha as formas de pagamento do total e conclua. O caixa lança o serviço em Atendimento e o leva e traz em Leva e traz.",
+    ],
+    atencao: [
+      "As formas de pagamento pagam primeiro o serviço; o que sobrar vai para o leva e traz.",
+      "O que faltar do leva e traz (ou tudo, em “Escolher depois”) fica no “Em aberto” da ficha do tutor.",
+      "Pacote com leva e traz fixo não mostra a linha: o transporte já está no preço do pacote.",
+      "O profissional só dá desconto até o limite definido em Configurações.",
+      "Reabrir o atendimento desfaz também o leva e traz lançado na conclusão.",
+    ],
+  },
   "fatura-tutor": {
     titulo: "Em aberto: fatura do tutor",
     serve:

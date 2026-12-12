@@ -487,6 +487,10 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   **server actions de escrita usam `getEditorContext()`** (bloqueia a demo).
 - Server actions retornam `{ ok: true } | { ok: false; error: string }` com mensagem amigável em pt-BR.
 - No cliente, depois de `await` de uma action: `if (!r) return;` (a demo redireciona e a action devolve `undefined`).
+- **Card da lista do Dia (compacto):** `BookingCard` = resumo em 2 linhas (horário, nome, selos em ícone, status,
+  serviço · profissional · valor) + ação principal (`BookingActions mode="primary"`: Confirmar, Concluir ou Pagamento);
+  tocar no card ou na seta (`AgendaCardExpand`) abre tutor, telefone, origem, observação e todas as ações em 2 fileiras
+  de `ActionTile` (a 2ª: Leva e traz, Dar baixa, Desfazer início, Cancelar série). Semana e Mês usam o `BookingActions` completo.
 - Toque mínimo de 44 px; mobile-first; diálogos com `max-h-[92svh] overflow-y-auto`.
 - Design: fundo `#FAF7F2`, texto `#1C1917`, primária terracota `#99582A`, destaque `#C47B47`/`#F2C078`;
   títulos Playfair Display, texto DM Sans (via `next/font`). WhatsApp verde `bg-whatsapp`.

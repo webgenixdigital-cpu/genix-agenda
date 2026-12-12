@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { ActionTile } from "@/components/admin/agenda/action-tile";
 import { AddressFields } from "@/components/admin/clientes/address-fields";
 import { EMPTY_ADDRESS, addressProblem, districtFee, feeInput, type AddressValue, type District } from "@/lib/address";
 
@@ -25,7 +26,18 @@ const OPTIONS: { value: Transport; label: string }[] = [
   { value: "busca_entrega", label: "Ida e volta" },
 ];
 
-export function BookingTransportButton({ bookingId, current, who }: { bookingId: string; current?: Transport; who: string }) {
+export function BookingTransportButton({
+  bookingId,
+  current,
+  who,
+  variant = "line",
+}: {
+  bookingId: string;
+  current?: Transport;
+  who: string;
+  /** "tile": botão quadrado na fileira de ações do agendamento */
+  variant?: "line" | "tile";
+}) {
   const [open, setOpen] = useState(false);
   const [loading, startLoad] = useTransition();
   const [pending, start] = useTransition();
@@ -84,16 +96,27 @@ export function BookingTransportButton({ bookingId, current, who }: { bookingId:
 
   return (
     <>
-      <button
-        type="button"
-        className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg text-sm font-medium text-primary hover:bg-secondary disabled:opacity-50"
-        disabled={loading}
-        onClick={openDialog}
-        data-testid={`btn-leva-traz-${bookingId}`}
-      >
-        {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Car className="h-4 w-4" />}
-        {has ? `Leva e traz: ${TRANSPORT_LABEL[current!]} · alterar` : "Incluir leva e traz"}
-      </button>
+      {variant === "tile" ? (
+        <ActionTile
+          icon={loading ? <Loader2 className="animate-spin" /> : <Car />}
+          label={has ? "Leva e traz" : "+ Leva e traz"}
+          title={has ? `Leva e traz: ${TRANSPORT_LABEL[current!]} · alterar` : "Incluir leva e traz"}
+          disabled={loading}
+          onClick={openDialog}
+          data-testid={`btn-leva-traz-${bookingId}`}
+        />
+      ) : (
+        <button
+          type="button"
+          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg text-sm font-medium text-primary hover:bg-secondary disabled:opacity-50"
+          disabled={loading}
+          onClick={openDialog}
+          data-testid={`btn-leva-traz-${bookingId}`}
+        >
+          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Car className="h-4 w-4" />}
+          {has ? `Leva e traz: ${TRANSPORT_LABEL[current!]} · alterar` : "Incluir leva e traz"}
+        </button>
+      )}
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[92svh] w-[calc(100%-1.5rem)] max-w-lg overflow-y-auto rounded-2xl">

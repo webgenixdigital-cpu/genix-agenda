@@ -316,6 +316,65 @@ export async function getBookingPackageDue(id: string): Promise<PackageDue | nul
   return { ...d, total: Number(d.total), paid: Number(d.paid), remaining: Number(d.remaining) };
 }
 
+/** 92: leva e traz avulso do agendamento, para a linha do Concluir (fee 0 = sem linha) */
+export type TransportCharge = {
+  transport: "nenhum" | "busca" | "entrega" | "busca_entrega" | null;
+  fee: number;
+  discount: number;
+  /** taxa − desconto */
+  due: number;
+  paid: number;
+  /** o que falta receber (entra no valor do Concluir) */
+  remaining: number;
+  /** null = sem limite (matriz/recepção); número = % do profissional */
+  discount_limit: number | null;
+};
+
+export async function getBookingTransportCharge(id: string): Promise<TransportCharge | null> {
+  await getAdminContext();
+  const { data, error } = await createClient().rpc("booking_transport_charge", { p_booking: id });
+  if (error || !data) return null; // antes da migration 92: sem a linha
+  const d = data as TransportCharge;
+  const fee = Number(d.fee);
+  if (!(fee > 0)) return null;
+  return {
+    ...d,
+    fee,
+    discount: Number(d.discount),
+    due: Number(d.due),
+    paid: Number(d.paid),
+    remaining: Number(d.remaining),
+    discount_limit: d.discount_limit === null || d.discount_limit === undefined ? null : Number(d.discount_limit),
+  };
+}
+
+const TRANSPORT_DISCOUNT_ERRORS: Record<string, string> = {
+  SEM_LEVA_E_TRAZ: "Este agendamento não tem leva e traz avulso para descontar.",
+  DESCONTO_INVALIDO: "Informe um desconto válido (em % no máximo 100).",
+  STATUS_INVALIDO: "Só dá para dar desconto antes de concluir o atendimento.",
+  SEM_PERMISSAO: "Você não pode editar este agendamento.",
+  NAO_ENCONTRADO: "Agendamento não encontrado.",
+  PLANO_CONSULTA: PLAN_ERRORS.PLANO_CONSULTA,
+};
+
+/** 92: desconto só no leva e traz (R$ ou %); kind null remove */
+export async function setTransportDiscount(id: string, kind: DiscountKind | null, value: number | null): Promise<Result> {
+  await getEditorContext();
+  if (kind && (!Number.isFinite(value) || (value ?? 0) <= 0)) return { ok: false, error: "Informe o valor do desconto." };
+  const { error } = await createClient().rpc("booking_set_transport_discount", {
+    p_booking: id,
+    p_kind: kind,
+    p_value: kind ? value : null,
+  });
+  if (error) {
+    if (error.message.includes("DESCONTO_ACIMA_LIMITE")) return { ok: false, error: editError(error.message) };
+    const key = Object.keys(TRANSPORT_DISCOUNT_ERRORS).find((k) => error.message.includes(k));
+    return { ok: false, error: key ? TRANSPORT_DISCOUNT_ERRORS[key] : "Não foi possível salvar o desconto." };
+  }
+  refreshEdit();
+  return { ok: true };
+}
+
 /**
  * method "pendente" = "Escolher depois" (49): conclui sem caixa e fica Pagamento pendente.
  * payments (68) = dividir o pagamento: um lançamento por parte; soma menor que o cobrado

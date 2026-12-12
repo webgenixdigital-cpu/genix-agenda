@@ -302,6 +302,15 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   plano pago) reparte do mais antigo ao mais novo chamando `register_booking_payment`/`register_package_payment`;
   todos os lançamentos ganham o mesmo `cash_entries.receipt_id` (GUC `genix.receipt_id`). Ficha: bloco “Em aberto”
   (`OpenItemsCard`) + “Receber”. Ajudas `visita-varios-pets` e `fatura-tutor`.
+- **Leva e traz no Concluir (92, nicho pet):** a comanda do Concluir soma serviço + leva e traz avulso que falta
+  (`booking_transport_due` = taxa − `bookings.transport_discount` − já recebido, `booking_transport_paid`; pacote com leva e
+  traz fixo = 0). Linha e dados por `booking_transport_charge`; desconto próprio (R$ ou %) só por
+  `booking_set_transport_discount` (pending/confirmed, `can_manage_booking`, profissional até `staff_discount_max_pct` da
+  taxa; gatilho `guard_booking_transport_discount`, sinal `genix.transport_edit`; insert nasce 0). `complete_booking`
+  (mesma assinatura): as formas pagam primeiro o serviço e o resto vai para `leva_e_traz` com `transport_booking_id` +
+  evento `transport_paid` (`source` conclusao); faltou = “Em aberto” do tutor (`transport_billed` inclui agendamentos
+  anteriores à 91). Reabrir: gatilho `trg_booking_transport_reopen` apaga só os lançamentos da conclusão (mexido no caixa =
+  `CAIXA_EDITADO`); os recebidos pela fatura ficam. Tela: `TransportDiscountEditor`, ajuda `leva-e-traz-concluir`.
 - **Renovação automática de pacote (72, Profissional+, opcional; pensado para pet shop):** opt-in em 2 níveis —
   `businesses.package_auto_renew` (Configurações, `save_package_settings`, desligado) e `auto_renew` no modelo
   (`set_template_auto_renew`, padrão da venda) e no pacote vendido (`set_package_auto_renew`; false = “Parar renovação”,

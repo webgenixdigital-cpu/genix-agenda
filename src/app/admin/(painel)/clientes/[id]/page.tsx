@@ -67,6 +67,10 @@ const ACTION_LABEL: Record<string, string> = {
   // 83: em atendimento
   started: "Atendimento iniciado",
   start_undone: "Início do atendimento desfeito",
+  // 92: leva e traz no Concluir
+  transport_paid: "Leva e traz recebido",
+  transport_discount_set: "Desconto no leva e traz",
+  transport_discount_removed: "Desconto do leva e traz removido",
 };
 
 const METHOD_LABEL: Record<string, string> = { pix: "Pix", dinheiro: "Dinheiro", credito: "Crédito", debito: "Débito" };
@@ -113,6 +117,12 @@ function editDetail(action: string, d: Record<string, unknown> | null) {
     return `: ${pct}${brl(Number(d.amount ?? 0))}${typeof d.reason === "string" && d.reason ? ` · ${d.reason}` : ""}`;
   }
   if (action === "discount_removed") return `: ${brl(Number(d.amount ?? 0))}`;
+  // 92: leva e traz no Concluir
+  if (action === "transport_discount_set") {
+    const pct = d.kind === "percentual" ? `${Number(d.input).toLocaleString("pt-BR")}% · ` : "";
+    return `: ${pct}${brl(Number(d.amount ?? 0))}`;
+  }
+  if (action === "transport_discount_removed") return `: ${brl(Number(d.before ?? 0))}`;
   // 57_trocar_servico_principal: "Serviço trocado de X para Y"
   if (action === "service_changed") {
     const side = (v: unknown) => {
@@ -125,7 +135,7 @@ function editDetail(action: string, d: Record<string, unknown> | null) {
   // 48_pacote_servicos_por_data
   if (action === "package_services") return `: ${String(d.before ?? "")} → ${String(d.after ?? "")}`;
   // 49_pagamento_depois
-  if (action === "payment_registered") {
+  if (action === "payment_registered" || action === "transport_paid") {
     const m = METHOD_LABEL[String(d.method ?? "")] ?? String(d.method ?? "");
     const dt = typeof d.entry_date === "string" ? ` em ${d.entry_date.split("-").reverse().join("/")}` : "";
     return `: ${m} · ${brl(Number(d.amount ?? 0))}${dt}`;

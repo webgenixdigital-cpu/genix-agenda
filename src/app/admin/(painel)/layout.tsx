@@ -109,7 +109,7 @@ export default async function PainelLayout({ children }: { children: React.React
           <DemoBanner />
         </Suspense>
       )}
-      <div className="flex min-h-svh flex-col bg-stone-50 md:flex-row">
+      <div className="flex min-h-svh flex-col bg-stone-50 lg:flex-row">
         <AdminSidebar
           businessName={ctx.business.name}
           slug={ctx.business.slug}
@@ -120,7 +120,8 @@ export default async function PainelLayout({ children }: { children: React.React
           initialCollapsed={sidebarCollapsed}
           belowDemoBanner={isDemo}
         />
-        <div className="min-w-0 flex-1">
+        {/* abaixo de 1024 px: espaço no fim para a barra de menu de baixo não cobrir o conteúdo */}
+        <div className="min-w-0 flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
           {!isDemo && !plan.internal && !ctx.emailVerified && <EmailVerifyBanner email={ctx.email} />}
           {isOwner && <PlanBanner plan={plan} activePros={activePros} />}
           {overdueExtra && (

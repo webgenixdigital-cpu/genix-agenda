@@ -504,7 +504,7 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   Vale para rpc e gatilho disparado pelo app, inclusive tabela temporária (`delete from _tmp where true`). No SQL Editor
   a trava não existe, então a função “funciona” lá e falha na tela com `21000 DELETE requires a WHERE clause` (69).
 - **Classes Tailwind não podem ficar em `src/lib`**: a pasta não está no `content` do `tailwind.config.ts`, e a classe some do CSS de produção. Strings de classe (mapas de cor/status) moram em `src/components`.
-- Responsividade: o `DialogContent` base já tem `max-h-[92svh]`, rolagem interna, margem lateral e X de 44 px. Para alvo pequeno que não pode crescer (switch, aba, botão `sm`, link curto), use `.tap-target` (`globals.css`). Para tabela larga, use `.scroll-shadow-x`, que rola só dentro dela. Entre md e lg o menu lateral fica sempre recolhido.
+- Responsividade: o `DialogContent` base já tem `max-h-[92svh]`, rolagem interna, margem lateral e X de 44 px. Para alvo pequeno que não pode crescer (switch, aba, botão `sm`, link curto), use `.tap-target` (`globals.css`). Para tabela larga, use `.scroll-shadow-x`, que rola só dentro dela. Menu do painel: abaixo de 1024 px (celular e tablet) é a barra fixa de baixo com rolagem lateral (`BottomNav` em `admin-sidebar.tsx`; o conteúdo tem `pb` para ela e o botão da Nix fica acima); a partir de 1024 px, menu lateral recolhível.
 - **Lista desenhada no servidor + estado no navegador:** no Next 14 a `key` posta num componente de servidor (ex.: `BookingCard`)
   **não chega** aos componentes de navegador dentro dele: o React guarda o estado pela POSIÇÃO na lista. Diálogo aberto
   dentro de um item trocava de agendamento quando a lista mudava. Regras: diálogo de ação não mora dentro do item

@@ -597,7 +597,6 @@ const DIALOGS: DialogCase[] = [
   { name: "Ficha técnica", url: (m) => m.ficha, open: (p) => p.getByTestId("btn-editar-ficha").click() },
   { name: "Profissional", url: () => "/admin/profissionais", open: (p) => p.getByTestId("btn-novo-profissional").click() },
   { name: "Lançamento do caixa", url: () => "/admin/financeiro", open: (p) => p.getByTestId("btn-novo-lancamento").click() },
-  { name: "Menu do celular", url: () => "/admin", open: (p) => p.getByTestId("btn-menu-mobile").click(), onlyMobile: true },
 ];
 
 for (const [i, dc] of Array.from(DIALOGS.entries())) {

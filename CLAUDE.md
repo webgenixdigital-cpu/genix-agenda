@@ -68,6 +68,7 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
 | `NIX_MODEL` | só servidor | opcional; padrão `claude-haiku-5-5` (`lib/nix/claude.ts`). Trocar aqui + redeploy; modelo novo precisa de preço em `lib/nix/pricing.ts` |
 | `NIX_USD_BRL` | só servidor | opcional; câmbio para o custo da Nix em R$ (padrão 5,60) |
 | `NIX_TOOLS_ENABLED` | só servidor | `1` liga a Fase 2 da Nix (consultas aos dados do espaço, só leitura); sem ela a Nix só tira dúvidas. É a chave de volta: desligar na Vercel + redeploy |
+| `NIX_ACTIONS_ENABLED` / `NIX_ACTIONS_BUSINESSES` | só servidor | Fase 3 da Nix (ações com confirmação, 94): `1` liga e a lista separada por vírgula diz os **slugs** dos espaços piloto (ex.: `webgenix`). Só a matriz; precisa da `NIX_TOOLS_ENABLED`. Chave de volta: tirar e redeploy |
 | `GEMINI_API_KEY` / `GEMINI_MODEL` | **só servidor** | sem uso no chat desde a 82; reservadas para a transcrição de voz (Fase 4) |
 
 - Nunca prefixar segredos com `NEXT_PUBLIC_`. Nunca importar `lib/supabase/admin.ts` em componente `"use client"`.
@@ -469,7 +470,17 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     A rota faz até 4 rodadas de consulta (4 por rodada; a última com `tool_choice: none`), soma o custo de todas e
     manda `{t:"tool",label}` (“Consultando…”). Resultado das ferramentas = DADO (regra no prompt). Resumo do dia ao abrir:
     `/api/nix/resumo` (`daySummary`, sem Claude, não gasta uso). Caminhos `/admin/...` na resposta viram link.
-    Nada é gravado pela Nix (ações com confirmação = Fase 3). Plano: `plano-nix-fase2-consultas.md` nos arquivos do projeto.
+    Plano: `plano-nix-fase2-consultas.md` nos arquivos do projeto.
+  - **Fase 3a, ações com confirmação (94; `NIX_ACTIONS_ENABLED=1` + slug em `NIX_ACTIONS_BUSINESSES`; só a matriz):**
+    o modelo só PROPÕE (`propor_agendamento`, `propor_remarcacao`, `propor_confirmacao`, `propor_cadastro_cliente` em
+    `lib/nix/tools.ts`); `lib/nix/actions.ts` valida com a sessão (mesmos horários do Novo agendamento/Remarcar, sem
+    encaixe; pet completo no banho e tosa) e grava a pendente por `nix_action_propose` (matriz, `agent_access`, até 3
+    pendentes, 5 min, hash do nonce). A rota manda `{t:"acao",card}`; o nonce só vai para a tela. Só `/api/nix/acao`
+    executa: `nix_action_claim` (mesma pessoa, nonce, validade, uso único) → a MESMA server action da tela
+    (`createManualBooking`, `rescheduleBooking`, `updateBookingStatus`, `createCustomer`) → `nix_action_finish`. Sem
+    ferramenta de confirmar (o modelo não se autoconfirma); 1 cartão por pergunta; confirmar não gasta uso.
+    `nix_audit_log` só inclusão (proposta/executada/recusada/expirada/erro, sem texto da conversa; a matriz lê).
+    Cancelar, concluir, pagamento e bloqueios = 3b. Plano: `plano-nix-fase3-acoes.md` nos arquivos do projeto.
   Plano das fases: `docs/agente-genix-plano.md` e o plano da Nix com Claude nos arquivos do projeto. As funções `ai_usage_hit/refund/tokens` (60) ficaram sem uso.
 - **Metas (58, Profissional e Equipe):** `business_goals` (faturamento, atendimentos, ticket médio, clientes novos; período
   até 366 dias; `professional_id` só no Equipe). Tela `/admin/metas` (fora do Financeiro): matriz e recepção criam/editam,
@@ -542,7 +553,7 @@ src/app/admin/(painel)/      layout.tsx e page.tsx (Início) na raiz; pastas com
 src/app/genix/               administração da plataforma (page.tsx, actions.ts, field-actions.ts, search-actions.ts...)
 src/app/api/asaas/webhook/   webhook de pagamento
 src/app/api/nix/              Nix (assistente): POST com a pergunta → resposta do Claude em streaming (só matriz/recepção, teto no banco);
-                             resumo/ (GET, resumo do dia sem Claude, Fase 2)
+                             resumo/ (GET, resumo do dia sem Claude, Fase 2); acao/ (POST, confirmar/cancelar cartão, Fase 3)
 src/components/              admin/* (por tela do painel), genix/, vitrine/, marketing/, auth/, ui/ (shadcn)
                              + componentes soltos (site-header, site-footer, business-card, niche-*, plans-comparison...)
 src/content/                 textos: ajuda.ts, landing.ts, planos.ts (o que cada plano inclui)

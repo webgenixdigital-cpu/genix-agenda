@@ -21,14 +21,21 @@ export type NixCtx = {
   role: NixRole;
   timeZone: string;
   isPet: boolean;
+  /** Fase 3: este espaço pode propor ações (só matriz, piloto; nixActionsEnabled) */
+  actions: boolean;
 };
 
-export function nixCtxFrom(business: { id: string; timezone: string | null; subcategory?: string | null }, role: NixRole): NixCtx {
+export function nixCtxFrom(
+  business: { id: string; timezone: string | null; subcategory?: string | null },
+  role: NixRole,
+  actions = false
+): NixCtx {
   return {
     businessId: business.id,
     role,
     timeZone: business.timezone || "America/Sao_Paulo",
     isPet: business.subcategory === PET_NICHE_ID,
+    actions: actions && role === "owner",
   };
 }
 
@@ -51,15 +58,16 @@ const hm = (t: string | null | undefined) => (t ? t.slice(0, 5) : null);
 const ok = (data: unknown): ToolOutcome => ({ content: JSON.stringify(data), isError: false });
 const err = (message: string): ToolOutcome => ({ content: JSON.stringify({ erro: message }), isError: true });
 
-function nowHm(timeZone: string) {
+export function nowHm(timeZone: string) {
   return new Intl.DateTimeFormat("pt-BR", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
 }
 
-type Db = ReturnType<typeof createClient>;
+export type Db = ReturnType<typeof createClient>;
 type One<T> = T | T[] | null;
 const first = <T,>(v: One<T> | undefined): T | null => (Array.isArray(v) ? v[0] ?? null : v ?? null);
 
 type BookingRow = {
+  id: string;
   booking_date: string;
   start_time: string;
   end_time: string | null;
@@ -73,11 +81,13 @@ type BookingRow = {
   pet?: One<{ name: string | null }>;
 };
 
-const BOOKING_COLS = "booking_date, start_time, end_time, customer_name, service_name, professional_name, price, status, service_started_at, payment_status";
+const BOOKING_COLS = "id, booking_date, start_time, end_time, customer_name, service_name, professional_name, price, status, service_started_at, payment_status";
 
 function bookingOut(b: BookingRow, isPet: boolean) {
   const emAtendimento = b.status === "confirmed" && !!b.service_started_at;
   return {
+    // id: a Fase 3 usa para propor remarcar/confirmar (o executor confere que é do espaço)
+    id: b.id,
     data: b.booking_date,
     inicio: hm(b.start_time),
     fim: hm(b.end_time),
@@ -93,13 +103,13 @@ function bookingOut(b: BookingRow, isPet: boolean) {
 
 const bookingSelect = (isPet: boolean) => (isPet ? `${BOOKING_COLS}, pet:pets(name)` : BOOKING_COLS);
 
-async function activeProfessionals(db: Db, bid: string) {
+export async function activeProfessionals(db: Db, bid: string) {
   const { data } = await db.from("professionals").select("id, name").eq("business_id", bid).eq("active", true).order("sort_order");
   return (data ?? []) as { id: string; name: string }[];
 }
 
 /** Profissional pelo nome: 1 achado → id; vários → opções; nenhum → erro */
-async function resolveProfessional(db: Db, bid: string, raw: unknown) {
+export async function resolveProfessional(db: Db, bid: string, raw: unknown) {
   const name = cleanText(raw);
   if (!name) return { id: null as string | null };
   const pros = await activeProfessionals(db, bid);

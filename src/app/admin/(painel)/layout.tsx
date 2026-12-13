@@ -19,7 +19,7 @@ import { NicheFlagsProvider } from "@/components/admin/niche-flags";
 import { PET_NICHE_ID } from "@/lib/pets";
 import { EmailConfirmedToast, EmailVerifyBanner } from "@/components/admin/email-verify-banner";
 import { NixChat } from "@/components/admin/nix/nix-chat";
-import { nixAccess, nixToolsEnabled } from "@/lib/nix/access";
+import { nixAccess, nixActionsEnabled, nixToolsEnabled } from "@/lib/nix/access";
 
 export const dynamic = "force-dynamic";
 
@@ -160,7 +160,12 @@ export default async function PainelLayout({ children }: { children: React.React
         </div>
       </div>
       {nix.kind !== "oculto" && (
-        <NixChat mode={nix.kind} trialEndsAt={nix.kind === "teste" ? nix.trialEndsAt : null} consultas={nixToolsEnabled()} />
+        <NixChat
+          mode={nix.kind}
+          trialEndsAt={nix.kind === "teste" ? nix.trialEndsAt : null}
+          consultas={nixToolsEnabled()}
+          acoes={nixActionsEnabled(ctx.business, ctx.role)}
+        />
       )}
     </>
   );

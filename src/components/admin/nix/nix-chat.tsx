@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { Loader2, Lock, SendHorizontal, X } from "lucide-react";
+import { Check, Loader2, Lock, SendHorizontal, X } from "lucide-react";
 import { LockedFeatureCard } from "@/components/admin/locked-feature";
 import { Ajuda } from "@/components/ajuda";
 import { Button } from "@/components/ui/button";
@@ -13,10 +14,22 @@ import { NIX_ERRORS, NIX_TEXT } from "@/content/nix";
 import { cn } from "@/lib/utils";
 
 type Mode = "bloqueado" | "teste" | "pago";
-type Msg = { role: "user" | "assistant"; text: string };
+/** Fase 3: cartão de ação (o código secreto só existe aqui e na confirmação) */
+type Card = {
+  id: string;
+  nonce: string;
+  resumo: string;
+  risco: 1 | 2 | 3;
+  expira: string;
+  status: "pendente" | "enviando" | "executada" | "recusada" | "vencida" | "erro";
+  mensagem?: string;
+  link?: string | null;
+};
+type Msg = { role: "user" | "assistant"; text: string; cards?: Card[] };
 type Evento =
   | { t: "d"; x: string }
   | { t: "tool"; label: string }
+  | { t: "acao"; card: Omit<Card, "status"> }
   | { t: "fim"; restantes: number | null; percentual: number | null }
   | { t: "erro"; error: string };
 
@@ -36,6 +49,93 @@ const AVISO_PCT = 80;
 const BALAO_KEY = "genix-nix-balao"; // guarda o dia em que o balão já apareceu
 const BALAO_ATRASO_MS = 1500;
 const BALAO_DURACAO_MS = 10000;
+
+const hora = (iso: string) =>
+  new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date(iso));
+
+const CARD_STATUS: Record<Card["status"], string> = {
+  pendente: "esperando confirmação",
+  enviando: "confirmando",
+  executada: "feito",
+  recusada: "cancelado pela pessoa",
+  vencida: "venceu sem confirmação",
+  erro: "não deu certo",
+};
+
+/** O que vai para o modelo no histórico: o texto + o que aconteceu com cada cartão */
+const historyText = (m: Msg) =>
+  [m.text, ...(m.cards ?? []).map((c) => NIX_TEXT.acao.historico(c.resumo, c.mensagem ? `${CARD_STATUS[c.status]}: ${c.mensagem}` : CARD_STATUS[c.status]))]
+    .filter(Boolean)
+    .join("\n\n")
+    .slice(0, 4000);
+
+function ActionCardView({
+  card,
+  onDecide,
+  onNavigate,
+}: {
+  card: Card;
+  onDecide: (decisao: "confirmar" | "cancelar") => void;
+  onNavigate: () => void;
+}) {
+  const busy = card.status === "enviando";
+  const open = card.status === "pendente" || busy;
+  return (
+    <div className="mt-2 rounded-xl border border-primary/30 bg-card p-3 text-sm text-foreground" data-testid="nix-acao">
+      <p className="text-xs font-medium uppercase tracking-wide text-primary">{NIX_TEXT.acao.titulo}</p>
+      <p className="mt-1 font-medium">{card.resumo}</p>
+      {open ? (
+        <>
+          <p className="mt-1 text-xs text-muted-foreground">{NIX_TEXT.acao.valeAte(hora(card.expira))}</p>
+          <div className="mt-2 flex gap-2">
+            <Button
+              type="button"
+              className="min-h-11 flex-1"
+              disabled={busy}
+              onClick={() => onDecide("confirmar")}
+              data-testid="nix-acao-confirmar"
+            >
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} {NIX_TEXT.acao.confirmar}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 flex-1"
+              disabled={busy}
+              onClick={() => onDecide("cancelar")}
+              data-testid="nix-acao-cancelar"
+            >
+              {NIX_TEXT.acao.cancelar}
+            </Button>
+          </div>
+        </>
+      ) : (
+        <div className="mt-2" data-testid="nix-acao-resultado">
+          {card.status === "executada" ? (
+            <p className="font-medium text-emerald-700">
+              <Check className="mr-1 inline h-4 w-4" />
+              {card.mensagem ?? NIX_TEXT.acao.feito}
+            </p>
+          ) : card.status === "recusada" ? (
+            <p className="text-muted-foreground">{NIX_TEXT.acao.cancelado}</p>
+          ) : (
+            <p className="text-destructive">{card.mensagem ?? NIX_TEXT.acao.vencido}</p>
+          )}
+          {card.link && (
+            <Link
+              href={card.link}
+              onClick={onNavigate}
+              className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-2"
+              data-testid="link-nix-acao"
+            >
+              {NIX_TEXT.acao.verNaTela}
+            </Link>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 const br = (iso: string) =>
   new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date(iso));
@@ -87,12 +187,16 @@ export function NixChat({
   mode,
   trialEndsAt,
   consultas = false,
+  acoes = false,
 }: {
   mode: Mode;
   trialEndsAt?: string | null;
   /** Fase 2: consultas aos dados ligadas (NIX_TOOLS_ENABLED) */
   consultas?: boolean;
+  /** Fase 3: ações com confirmação liberadas para este espaço (só a matriz) */
+  acoes?: boolean;
 }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   /** “Consultando a agenda…” enquanto uma ferramenta roda */
   const [toolLabel, setToolLabel] = useState<string | null>(null);
@@ -121,15 +225,16 @@ export function NixChat({
     setLimit(null);
     setText("");
     // últimas 10 trocas (pergunta + resposta); a lista sempre alterna, então começa por uma pergunta
-    const history = msgs.slice(-MAX_HISTORY_MSGS);
+    const history = msgs.slice(-MAX_HISTORY_MSGS).map((m) => ({ role: m.role, text: historyText(m) }));
     setMsgs((m) => [...m, { role: "user", text: q }]);
     setSending(true);
     let got = "";
+    let gotCard = false;
     const devolver = (msg: string) => {
       setError(msg);
       // a pergunta volta para o campo, para tentar de novo
-      setMsgs((m) => (got ? m : m.slice(0, -1)));
-      if (!got) setText(q);
+      setMsgs((m) => (got || gotCard ? m : m.slice(0, -1)));
+      if (!got && !gotCard) setText(q);
     };
     try {
       const res = await fetch("/api/nix", {
@@ -166,13 +271,23 @@ export function NixChat({
           return;
         }
         if (ev.t !== "d") setToolLabel(null);
+        if (ev.t === "acao") {
+          gotCard = true;
+          const card: Card = { ...ev.card, status: "pendente" };
+          setMsgs((m) =>
+            m[m.length - 1]?.role === "assistant"
+              ? [...m.slice(0, -1), { ...m[m.length - 1], cards: [...(m[m.length - 1].cards ?? []), card] }]
+              : [...m, { role: "assistant", text: "", cards: [card] }]
+          );
+          return;
+        }
         if (ev.t === "d") {
           setToolLabel(null);
           got += ev.x;
           const textNow = got;
           setMsgs((m) =>
             m[m.length - 1]?.role === "assistant"
-              ? [...m.slice(0, -1), { role: "assistant", text: textNow }]
+              ? [...m.slice(0, -1), { ...m[m.length - 1], text: textNow }]
               : [...m, { role: "assistant", text: textNow }]
           );
         } else if (ev.t === "fim") {
@@ -200,12 +315,44 @@ export function NixChat({
           }
         }
       }
-      if (!fim && !got) devolver(NIX_ERRORS.falhou);
+      if (!fim && !got && !gotCard) devolver(NIX_ERRORS.falhou);
     } catch {
       devolver(NIX_ERRORS.conexao);
     } finally {
       setSending(false);
       setToolLabel(null);
+    }
+  }
+
+  /** Fase 3: confirmar/cancelar um cartão (não chama o Claude, não gasta uso) */
+  function patchCard(id: string, patch: Partial<Card>) {
+    setMsgs((m) => m.map((msg) => (msg.cards?.some((c) => c.id === id) ? { ...msg, cards: msg.cards.map((c) => (c.id === id ? { ...c, ...patch } : c)) } : msg)));
+  }
+  async function decide(card: Card, decisao: "confirmar" | "cancelar") {
+    if (card.status !== "pendente") return;
+    if (decisao === "confirmar" && Date.parse(card.expira) <= Date.now()) {
+      patchCard(card.id, { status: "vencida" });
+      return;
+    }
+    patchCard(card.id, { status: "enviando" });
+    try {
+      const res = await fetch("/api/nix/acao", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: card.id, nonce: card.nonce, decisao }),
+      });
+      const data = (await res.json().catch(() => null)) as
+        | { ok: boolean; status?: string; message?: string; error?: string; link?: string | null }
+        | null;
+      if (data?.ok) {
+        patchCard(card.id, decisao === "cancelar" ? { status: "recusada" } : { status: "executada", mensagem: data.message, link: data.link });
+        // a tela de trás (Agenda, Clientes) mostra a mudança
+        if (decisao === "confirmar") router.refresh();
+      } else {
+        patchCard(card.id, { status: "erro", mensagem: data?.error ?? NIX_ERRORS.falhou });
+      }
+    } catch {
+      patchCard(card.id, { status: "erro", mensagem: NIX_ERRORS.conexao });
     }
   }
 
@@ -359,7 +506,7 @@ export function NixChat({
                 {msgs.length === 0 && (
                   <div className="space-y-3">
                     <p className="text-sm text-muted-foreground">
-                      {consultas ? NIX_TEXT.boasVindasConsultas : NIX_TEXT.boasVindas}
+                      {acoes ? NIX_TEXT.boasVindasAcoes : consultas ? NIX_TEXT.boasVindasConsultas : NIX_TEXT.boasVindas}
                     </p>
                     {consultas && resumo && (
                       <div className="rounded-xl border bg-card p-3 text-sm" data-testid="nix-resumo-dia">
@@ -368,7 +515,7 @@ export function NixChat({
                       </div>
                     )}
                     <div className="flex flex-col gap-2">
-                      {(consultas ? NIX_TEXT.sugestoesConsultas : NIX_TEXT.sugestoes).map((s, i) => (
+                      {(acoes ? NIX_TEXT.sugestoesAcoes : consultas ? NIX_TEXT.sugestoesConsultas : NIX_TEXT.sugestoes).map((s, i) => (
                         <Button
                           key={s}
                           type="button"
@@ -393,6 +540,9 @@ export function NixChat({
                     )}
                   >
                     {m.role === "assistant" ? <NixText text={m.text} /> : m.text}
+                    {m.cards?.map((c) => (
+                      <ActionCardView key={c.id} card={c} onDecide={(d) => decide(c, d)} onNavigate={() => setOpen(false)} />
+                    ))}
                   </div>
                 ))}
                 {sending && (toolLabel || msgs[msgs.length - 1]?.role !== "assistant") && (

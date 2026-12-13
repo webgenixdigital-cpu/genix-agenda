@@ -362,7 +362,8 @@ test("preparar · login da demo e dados", async ({ browser }) => {
     const htmls = await Promise.all(
       days.map((d) => page.request.get(`/admin/agenda?visao=dia&data=${d}&status=all`).then((r) => r.text()).catch(() => ""))
     );
-    const idx = htmls.findIndex((h) => /btn-concluir-[0-9a-f-]{36}/.test(h) && /btn-remarcar-[0-9a-f-]{36}/.test(h));
+    // card compacto: o resumo traz a ação principal; Editar/Remarcar aparecem ao abrir o card
+    const idx = htmls.findIndex((h) => /btn-concluir-compacto-[0-9a-f-]{36}/.test(h) && /btn-detalhes-[0-9a-f-]{36}/.test(h));
     if (idx >= 0) bookingDay = days[idx];
   }
   fs.writeFileSync(META, JSON.stringify({ ficha, bookingDay } satisfies Meta));
@@ -585,9 +586,9 @@ const DIALOGS: DialogCase[] = [
       await p.locator("[role=dialog] [data-testid=check-repetir]").click();
     },
   },
-  { name: "Editar agendamento", url: (m) => m.bookingDay && `/admin/agenda?visao=dia&data=${m.bookingDay}&status=all`, open: (p) => p.locator("[data-testid^=btn-editar-]").first().click() },
-  { name: "Concluir", url: (m) => m.bookingDay && `/admin/agenda?visao=dia&data=${m.bookingDay}&status=all`, open: (p) => p.locator("[data-testid^=btn-concluir-]").first().click() },
-  { name: "Remarcar", url: (m) => m.bookingDay && `/admin/agenda?visao=dia&data=${m.bookingDay}&status=all`, open: (p) => p.locator("[data-testid^=btn-remarcar-]").first().click() },
+  { name: "Editar agendamento", url: (m) => m.bookingDay && `/admin/agenda?visao=dia&data=${m.bookingDay}&status=all`, open: async (p) => { await p.locator("[data-testid^=btn-detalhes-]").first().click(); await p.locator("[data-testid^=card-detalhes-] [data-testid^=btn-editar-]").first().click(); } },
+  { name: "Concluir", url: (m) => m.bookingDay && `/admin/agenda?visao=dia&data=${m.bookingDay}&status=all`, open: async (p) => { await p.locator("[data-testid^=btn-detalhes-]").first().click(); await p.locator("[data-testid^=card-detalhes-] [data-testid^=btn-concluir-]").first().click(); } },
+  { name: "Remarcar", url: (m) => m.bookingDay && `/admin/agenda?visao=dia&data=${m.bookingDay}&status=all`, open: async (p) => { await p.locator("[data-testid^=btn-detalhes-]").first().click(); await p.locator("[data-testid^=card-detalhes-] [data-testid^=btn-remarcar-]").first().click(); } },
   { name: "Novo bloqueio", url: () => "/admin/bloqueios", open: (p) => p.getByTestId("btn-novo-bloqueio").click() },
   { name: "Nova meta", url: () => "/admin/metas", open: (p) => p.getByTestId("btn-nova-meta").click() },
   { name: "Serviço", url: () => "/admin/servicos", open: (p) => p.getByTestId("btn-novo-servico").click() },
@@ -597,7 +598,6 @@ const DIALOGS: DialogCase[] = [
   { name: "Ficha técnica", url: (m) => m.ficha, open: (p) => p.getByTestId("btn-editar-ficha").click() },
   { name: "Profissional", url: () => "/admin/profissionais", open: (p) => p.getByTestId("btn-novo-profissional").click() },
   { name: "Lançamento do caixa", url: () => "/admin/financeiro", open: (p) => p.getByTestId("btn-novo-lancamento").click() },
-  { name: "Menu do celular", url: () => "/admin", open: (p) => p.getByTestId("btn-menu-mobile").click(), onlyMobile: true },
 ];
 
 for (const [i, dc] of Array.from(DIALOGS.entries())) {

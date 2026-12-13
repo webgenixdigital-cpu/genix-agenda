@@ -1,16 +1,14 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BellRing, CalendarDays, CalendarOff, Car, CreditCard, ExternalLink, LayoutDashboard,
-  HandCoins, Lock, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Scissors, Settings, Target, UserRound, Users, Wallet,
+  HandCoins, Lock, LogOut, PanelLeftClose, PanelLeftOpen, Scissors, Settings, Target, UserRound, Users, Wallet,
 } from "lucide-react";
 import { signOut } from "@/app/admin/actions";
 import { BrandIcon, BrandLogo } from "@/components/brand-logo";
-import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { LOCKED_FEATURES, minPlanLabel } from "@/lib/plan-features";
 import { SIDEBAR_COOKIE, setPrefCookie } from "@/lib/ui-prefs";
 import { cn } from "@/lib/utils";
@@ -50,11 +48,15 @@ const ROLE_LABEL: Record<Role, string> = {
 
 type Props = { businessName: string; slug: string; email: string; lockedHrefs?: string[]; role?: Role; petMode?: boolean };
 
+// itens que o papel vê (e "Leva e traz" só no nicho pet); usado no menu lateral e na barra de baixo
+const navFor = (role: Role, petMode: boolean) => NAV.filter((i) => i.roles.includes(role) && (!i.pet || petMode));
+const isActive = (href: string, pathname: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
+
 const ITEM = "flex h-11 items-center gap-3 rounded-lg text-sm font-medium transition-colors";
 
 function NavContent({
-  businessName, slug, email, lockedHrefs = [], role = "owner", petMode = false, onNavigate, collapsed = false, onToggle,
-}: Props & { onNavigate?: () => void; collapsed?: boolean; onToggle?: () => void }) {
+  businessName, slug, email, lockedHrefs = [], role = "owner", petMode = false, collapsed = false, onToggle,
+}: Props & { collapsed?: boolean; onToggle?: () => void }) {
   const pathname = usePathname();
   const toggleLabel = collapsed ? "Expandir menu" : "Recolher menu";
 
@@ -125,14 +127,13 @@ function NavContent({
         )}
         onScroll={hideTip}
       >
-        {NAV.filter((i) => i.roles.includes(role) && (!i.pet || petMode)).map(({ href, label, icon: Icon, lock = "planos pagos" }) => {
-          const active = href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
+        {navFor(role, petMode).map(({ href, label, icon: Icon, lock = "planos pagos" }) => {
+          const active = isActive(href, pathname);
           const locked = lockedHrefs.includes(href);
           return (
             <Link
               key={href}
               href={href}
-              onClick={onNavigate}
               aria-current={active ? "page" : undefined}
               data-testid={`nav-${href.split("/").pop()}`}
               className={cn(
@@ -196,25 +197,86 @@ function NavContent({
   );
 }
 
-// Entre md e lg (tablet) o menu fica sempre recolhido: aberto, ele ocuparia 256 px dos ~768 da tela.
-const WIDE_MEDIA = "(min-width: 1024px)";
-function subscribeWide(onChange: () => void) {
-  const mq = window.matchMedia(WIDE_MEDIA);
-  mq.addEventListener("change", onChange);
-  return () => mq.removeEventListener("change", onChange);
+const BAR_ITEM =
+  "relative flex h-16 min-w-[4.5rem] shrink-0 flex-col items-center justify-center gap-1 rounded-lg px-2 text-[11px] font-medium leading-none transition-colors";
+
+// Celular e tablet (< 1024 px): barra fixa na parte de baixo, com rolagem lateral e ícone + nome de cada função.
+function BottomNav({ slug, lockedHrefs = [], role = "owner", petMode = false }: Props) {
+  const pathname = usePathname();
+  const listRef = useRef<HTMLDivElement>(null);
+
+  // a função aberta fica visível (centralizada) na barra; scrollTo só mexe na barra, nunca na página
+  useEffect(() => {
+    const list = listRef.current;
+    const item = list?.querySelector<HTMLElement>("[aria-current=page]");
+    if (!list || !item) return;
+    const left = item.offsetLeft - (list.clientWidth - item.offsetWidth) / 2;
+    list.scrollTo({ left: Math.max(0, left) });
+  }, [pathname]);
+
+  const idle = "text-muted-foreground hover:text-foreground active:bg-secondary/60";
+  return (
+    <nav
+      aria-label="Menu do painel"
+      className="fixed inset-x-0 bottom-0 z-30 border-t bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(28,25,23,0.06)] lg:hidden"
+      data-testid="menu-inferior"
+    >
+      <div ref={listRef} className="scroll-shadow-x overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="mx-auto flex w-max min-w-full justify-center gap-0.5 px-1">
+          {navFor(role, petMode).map(({ href, label, icon: Icon, lock = "planos pagos" }) => {
+            const active = isActive(href, pathname);
+            const locked = lockedHrefs.includes(href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={active ? "page" : undefined}
+                aria-label={locked ? `${label} (${lock})` : undefined}
+                data-testid={`nav-inferior-${href.split("/").pop()}`}
+                className={cn(BAR_ITEM, active ? "text-primary" : idle)}
+              >
+                {/* traço terracota em cima da função aberta */}
+                {active && <span aria-hidden className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-primary" />}
+                <span className={cn("relative grid h-7 w-11 place-items-center rounded-full", active && "bg-secondary")}>
+                  <Icon className="h-5 w-5" />
+                  {locked && <Lock aria-hidden className="absolute -right-0.5 -top-0.5 h-3 w-3 text-muted-foreground" />}
+                </span>
+                <span className="whitespace-nowrap">{label}</span>
+              </Link>
+            );
+          })}
+          <a
+            href={`/v/${slug}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(BAR_ITEM, idle)}
+            data-testid="nav-inferior-ver-vitrine"
+          >
+            <span className="grid h-7 w-11 place-items-center">
+              <ExternalLink className="h-5 w-5" />
+            </span>
+            <span className="whitespace-nowrap">Vitrine</span>
+          </a>
+          <form action={signOut} className="flex">
+            <button type="submit" className={cn(BAR_ITEM, idle)} data-testid="btn-sair-inferior">
+              <span className="grid h-7 w-11 place-items-center">
+                <LogOut className="h-5 w-5" />
+              </span>
+              <span className="whitespace-nowrap">Sair</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </nav>
+  );
 }
-const isWide = () => window.matchMedia(WIDE_MEDIA).matches;
 
 export function AdminSidebar({
   initialCollapsed = false,
   belowDemoBanner = false,
   ...props
 }: Props & { initialCollapsed?: boolean; belowDemoBanner?: boolean }) {
-  const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(initialCollapsed);
-  // no servidor vale a preferência salva; no tablet o cliente recolhe logo após hidratar
-  const wide = useSyncExternalStore(subscribeWide, isWide, () => true);
-  const railOnly = collapsed || !wide;
 
   function toggle() {
     const next = !collapsed;
@@ -224,37 +286,28 @@ export function AdminSidebar({
 
   return (
     <>
-      {/* Desktop: recolhível (estado no cookie, lido no layout do painel) */}
+      {/* Computador (≥ 1024 px): menu lateral recolhível (estado no cookie, lido no layout do painel) */}
       <aside
         className={cn(
           // z-30: o nome no hover (menu recolhido) passa por cima do conteúdo, como a grade semanal
-          "sticky z-30 hidden shrink-0 overflow-hidden border-r bg-white transition-[width] duration-200 ease-out md:block",
+          "sticky z-30 hidden shrink-0 overflow-hidden border-r bg-white transition-[width] duration-200 ease-out lg:block",
           // demo: começa abaixo da faixa fixa (md:h-14) para o topo do menu não ficar por baixo dela
           belowDemoBanner ? "top-14 h-[calc(100svh-3.5rem)]" : "top-0 h-svh",
-          collapsed ? "w-16" : "w-16 lg:w-64"
+          collapsed ? "w-16" : "w-64"
         )}
-        data-state={railOnly ? "collapsed" : "expanded"}
+        data-state={collapsed ? "collapsed" : "expanded"}
         data-testid="menu-lateral"
       >
-        <NavContent {...props} collapsed={railOnly} onToggle={wide ? toggle : undefined} />
+        <NavContent {...props} collapsed={collapsed} onToggle={toggle} />
       </aside>
 
-      {/* Mobile: barra superior + menu deslizante */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-white/90 px-4 backdrop-blur md:hidden">
-        <div className="flex min-w-0 items-center gap-2">
-          <BrandIcon className="shrink-0" />
-          <p className="truncate font-heading text-lg">{props.businessName}</p>
-        </div>
-        <Button variant="ghost" size="icon" onClick={() => setOpen(true)} aria-label="Abrir menu" data-testid="btn-menu-mobile">
-          <Menu className="h-5 w-5" />
-        </Button>
+      {/* Celular e tablet: barra superior com o espaço + menu na parte de baixo */}
+      <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-white/90 px-4 backdrop-blur lg:hidden">
+        <BrandIcon className="shrink-0" />
+        <p className="min-w-0 flex-1 truncate font-heading text-lg">{props.businessName}</p>
+        <p className="shrink-0 text-xs text-muted-foreground">{ROLE_LABEL[props.role ?? "owner"]}</p>
       </header>
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="left" className="w-72 max-w-[85vw] p-0">
-          <SheetTitle className="sr-only">Menu do painel</SheetTitle>
-          <NavContent {...props} onNavigate={() => setOpen(false)} />
-        </SheetContent>
-      </Sheet>
+      <BottomNav {...props} />
     </>
   );
 }

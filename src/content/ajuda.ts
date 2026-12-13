@@ -100,22 +100,6 @@ const AJUDA_TEXTOS = {
       "Numa série com renovação automática, o novo horário vale também para os próximos ciclos.",
     ],
   },
-  "dar-baixa-agenda": {
-    titulo: "Dar baixa em pacote",
-    serve:
-      "Acerta a contagem de sessões do pacote: marca como feita uma sessão agendada (por exemplo, quando esqueceram de concluir) ou registra uma sessão usada fora da agenda.",
-    passos: [
-      "No card da sessão de pacote na Agenda, toque em “Dar baixa no pacote” e confirme. A sessão fica concluída.",
-      "Ou toque em “Dar baixa” no topo da Agenda e procure o cliente. Escolha o serviço e depois a sessão agendada (“Já foi feita”) ou, se houver sessão livre, a data da sessão usada fora da agenda.",
-      "Na ficha do cliente, em “Editar” no card do pacote, há as mesmas opções para cada serviço.",
-    ],
-    atencao: [
-      "A baixa não lança nada no caixa. Sessão com valor a cobrar além do pacote (um adicional, por exemplo) precisa do “Concluir”.",
-      "Quando todas as sessões do pacote já estão agendadas, não há sessão livre: a baixa vai numa das agendadas.",
-      "Baixa numa sessão agendada se desfaz reabrindo o atendimento na Agenda. Baixa fora da agenda se devolve no “Editar” do pacote.",
-      "Se a baixa fechar o ciclo de um pacote com renovação automática, o próximo pacote nasce na hora.",
-    ],
-  },
   "em-atendimento": {
     titulo: "Em atendimento",
     serve:

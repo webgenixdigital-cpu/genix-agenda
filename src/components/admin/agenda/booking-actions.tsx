@@ -5,9 +5,9 @@
 // cópia do agendamento, para não trocarem de agendamento nem fecharem sozinhos quando a
 // lista é redesenhada depois de salvar (ver booking-dialogs.tsx).
 import { useEffect, useState, useTransition } from "react";
-import { CalendarCheck, CalendarClock, Check, CheckCheck, Loader2, MessageCircle, Pencil, Play, Repeat, Star, Undo2, Wallet, X } from "lucide-react";
+import { CalendarClock, Check, CheckCheck, Loader2, MessageCircle, Pencil, Play, Repeat, Star, Undo2, Wallet, X } from "lucide-react";
 import { toast } from "sonner";
-import { completePackageSession, setBookingInService, updateBookingStatus } from "@/app/admin/(painel)/agenda/actions";
+import { setBookingInService, updateBookingStatus } from "@/app/admin/(painel)/agenda/actions";
 import { ActionRow, ActionTile } from "@/components/admin/agenda/action-tile";
 import { whatsappLink } from "@/lib/format";
 import { customerMessage } from "@/lib/messages";
@@ -89,6 +89,7 @@ export function BookingActions({
   fullAccess = true,
   reschedule,
   onCancelling,
+  mode = "full",
 }: {
   booking: AgendaBooking;
   businessName: string;
@@ -98,6 +99,8 @@ export function BookingActions({
   reschedule?: RescheduleProps;
   /** cancelamento confirmado (true) ou desfeito por erro (false): quem lista esconde na hora */
   onCancelling?: (hidden: boolean) => void;
+  /** "primary": só a ação principal do status, num botão pequeno (card fechado da lista do Dia) */
+  mode?: "full" | "primary";
 }) {
   const { openBooking } = useBookingDialogs();
   // 59: Grátis vencido = só consulta (cancelar continua); pedido de avaliação só no Profissional+
@@ -126,17 +129,63 @@ export function BookingActions({
       else toast.error(r.error);
     });
   const startIcon = pending ? <Loader2 className="animate-spin" /> : <Play />;
-  // 86: “Dar baixa” na sessão de pacote (banho já feito / ajuste da contagem), com confirmação
-  const [confirmBaixa, setConfirmBaixa] = useState(false);
-  const canBaixa = editable && !!b.customer_package_id;
-  const doBaixa = () =>
-    start(async () => {
-      const r = await completePackageSession(b.id);
-      if (!r) return; // demonstração: o servidor redirecionou
-      setConfirmBaixa(false);
-      if (r.ok) toast.success("Baixa feita · sessão do pacote concluída");
-      else toast.error(r.error);
-    });
+  const showTransport = petMode && editable && !!reschedule?.canChooseProfessional;
+  const canUndoStart = inService && !readOnly;
+  const canCancelSeries = !!b.series_id && active;
+
+  if (mode === "primary") {
+    const cls =
+      "inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-semibold disabled:opacity-50 [&_svg]:h-4 [&_svg]:w-4";
+    if (b.status === "pending" && !readOnly)
+      return (
+        <button
+          type="button"
+          className={`${cls} bg-primary text-primary-foreground hover:bg-primary/90`}
+          disabled={pending}
+          aria-label="Confirmar"
+          onClick={() =>
+            start(async () => {
+              const r = await updateBookingStatus(b.id, "confirmed");
+              if (!r) return; // demonstração: o servidor redirecionou
+              if (r.ok) toast.success("Agendamento confirmado");
+              else toast.error(r.error);
+            })
+          }
+          data-testid={`btn-confirmar-compacto-${b.id}`}
+        >
+          {pending ? <Loader2 className="animate-spin" /> : <Check />}
+          <span className="hidden sm:inline">Confirmar</span>
+        </button>
+      );
+    if (b.status === "confirmed" && !readOnly)
+      return (
+        <button
+          type="button"
+          className={`${cls} bg-primary text-primary-foreground hover:bg-primary/90`}
+          disabled={pending}
+          aria-label="Concluir"
+          onClick={() => open("complete")}
+          data-testid={`btn-concluir-compacto-${b.id}`}
+        >
+          <CheckCheck />
+          <span className="hidden sm:inline">Concluir</span>
+        </button>
+      );
+    if (b.status === "completed" && b.payment_status === "pending")
+      return (
+        <button
+          type="button"
+          className={`${cls} bg-primary text-primary-foreground hover:bg-primary/90`}
+          aria-label="Registrar pagamento"
+          onClick={() => open("payment")}
+          data-testid={`btn-pagamento-compacto-${b.id}`}
+        >
+          <Wallet />
+          <span className="hidden sm:inline">Pagamento</span>
+        </button>
+      );
+    return null;
+  }
 
   return (
     <div className="space-y-2">
@@ -254,74 +303,36 @@ export function BookingActions({
         )}
       </ActionRow>
 
-      {/* 4b: leva e traz do pet (banho e tosa; matriz e recepção) */}
-      {petMode && editable && reschedule?.canChooseProfessional && (
-        <BookingTransportButton bookingId={b.id} current={b.transport} who={attendeeText(b)} />
-      )}
-
-      {/* 86: baixa direto no card da sessão de pacote */}
-      {canBaixa && !confirmBaixa && (
-        <button
-          type="button"
-          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg text-sm font-medium text-teal-800 hover:bg-teal-50 disabled:opacity-50"
-          disabled={pending}
-          onClick={() => setConfirmBaixa(true)}
-          data-testid={`btn-baixa-pacote-${b.id}`}
-        >
-          <CalendarCheck className="h-4 w-4" /> Dar baixa no pacote
-        </button>
-      )}
-      {canBaixa && confirmBaixa && (
-        <div className="space-y-2 rounded-lg bg-teal-50 p-2 text-sm text-teal-900" data-testid={`confirmar-baixa-pacote-${b.id}`}>
-          <p>Marcar esta sessão como feita? Ela conta como usada no pacote e não lança nada no caixa.</p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              className="min-h-11 flex-1 rounded-lg hover:bg-teal-100"
+      {/* segunda fileira: leva e traz, desfazer início e cancelar a série */}
+      {(showTransport || canUndoStart || canCancelSeries) && (
+        <ActionRow data-testid={`acoes-extra-${b.id}`}>
+          {/* 4b: leva e traz do pet (banho e tosa; matriz e recepção) */}
+          {showTransport && <BookingTransportButton variant="tile" bookingId={b.id} current={b.transport} who={attendeeText(b)} />}
+          {/* 83: desfazer um início marcado por engano */}
+          {canUndoStart && (
+            <ActionTile
+              className="text-violet-800"
+              icon={<Undo2 />}
+              label="Desfazer início"
               disabled={pending}
-              onClick={() => setConfirmBaixa(false)}
-              data-testid={`btn-voltar-baixa-pacote-${b.id}`}
-            >
-              Voltar
-            </button>
-            <button
-              type="button"
-              className="flex min-h-11 flex-1 items-center justify-center rounded-lg bg-teal-700 font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
+              onClick={() => toggleStart(false)}
+              data-testid={`btn-desfazer-inicio-${b.id}`}
+            />
+          )}
+          {canCancelSeries && (
+            <ActionTile
+              variant="danger"
+              icon={<Repeat />}
+              label="Cancelar série"
+              title="Cancelar as próximas desta série"
               disabled={pending}
-              onClick={doBaixa}
-              data-testid={`btn-confirmar-baixa-pacote-${b.id}`}
-            >
-              {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Dar baixa"}
-            </button>
-          </div>
-        </div>
+              onClick={() => open("cancel-series")}
+              data-testid={`btn-cancelar-serie-${b.id}`}
+            />
+          )}
+        </ActionRow>
       )}
 
-      {/* 83: desfazer um início marcado por engano */}
-      {inService && !readOnly && (
-        <button
-          type="button"
-          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg text-sm text-violet-800 hover:bg-violet-50 disabled:opacity-50"
-          disabled={pending}
-          onClick={() => toggleStart(false)}
-          data-testid={`btn-desfazer-inicio-${b.id}`}
-        >
-          <Undo2 className="h-4 w-4" /> Desfazer início
-        </button>
-      )}
-
-      {/* linha própria, só quando existir */}
-      {b.series_id && active && (
-        <button
-          type="button"
-          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg text-sm text-destructive/80 hover:bg-red-50 hover:text-destructive disabled:opacity-50"
-          disabled={pending}
-          onClick={() => open("cancel-series")}
-          data-testid={`btn-cancelar-serie-${b.id}`}
-        >
-          <Repeat className="h-4 w-4" /> Cancelar as próximas desta série
-        </button>
-      )}
     </div>
   );
 }

@@ -497,6 +497,10 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   **server actions de escrita usam `getEditorContext()`** (bloqueia a demo).
 - Server actions retornam `{ ok: true } | { ok: false; error: string }` com mensagem amigável em pt-BR.
 - No cliente, depois de `await` de uma action: `if (!r) return;` (a demo redireciona e a action devolve `undefined`).
+- **Card da lista do Dia (compacto):** `BookingCard` = resumo em 2 linhas (horário, nome, selos em ícone, status,
+  serviço · profissional · valor) + ação principal (`BookingActions mode="primary"`: Confirmar, Concluir ou Pagamento);
+  tocar no card ou na seta (`AgendaCardExpand`) abre tutor, telefone, origem, observação e todas as ações em 2 fileiras
+  de `ActionTile` (a 2ª: Leva e traz, Desfazer início, Cancelar série; “Dar baixa” no pacote fica só na ficha do cliente). Semana e Mês usam o `BookingActions` completo.
 - Toque mínimo de 44 px; mobile-first; diálogos com `max-h-[92svh] overflow-y-auto`.
 - Design: fundo `#FAF7F2`, texto `#1C1917`, primária terracota `#99582A`, destaque `#C47B47`/`#F2C078`;
   títulos Playfair Display, texto DM Sans (via `next/font`). WhatsApp verde `bg-whatsapp`.
@@ -514,7 +518,7 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   Vale para rpc e gatilho disparado pelo app, inclusive tabela temporária (`delete from _tmp where true`). No SQL Editor
   a trava não existe, então a função “funciona” lá e falha na tela com `21000 DELETE requires a WHERE clause` (69).
 - **Classes Tailwind não podem ficar em `src/lib`**: a pasta não está no `content` do `tailwind.config.ts`, e a classe some do CSS de produção. Strings de classe (mapas de cor/status) moram em `src/components`.
-- Responsividade: o `DialogContent` base já tem `max-h-[92svh]`, rolagem interna, margem lateral e X de 44 px. Para alvo pequeno que não pode crescer (switch, aba, botão `sm`, link curto), use `.tap-target` (`globals.css`). Para tabela larga, use `.scroll-shadow-x`, que rola só dentro dela. Entre md e lg o menu lateral fica sempre recolhido.
+- Responsividade: o `DialogContent` base já tem `max-h-[92svh]`, rolagem interna, margem lateral e X de 44 px. Para alvo pequeno que não pode crescer (switch, aba, botão `sm`, link curto), use `.tap-target` (`globals.css`). Para tabela larga, use `.scroll-shadow-x`, que rola só dentro dela. Menu do painel: abaixo de 1024 px (celular e tablet) é a barra fixa de baixo com rolagem lateral (`BottomNav` em `admin-sidebar.tsx`; o conteúdo tem `pb` para ela e o botão da Nix fica acima); a partir de 1024 px, menu lateral recolhível.
 - **Lista desenhada no servidor + estado no navegador:** no Next 14 a `key` posta num componente de servidor (ex.: `BookingCard`)
   **não chega** aos componentes de navegador dentro dele: o React guarda o estado pela POSIÇÃO na lista. Diálogo aberto
   dentro de um item trocava de agendamento quando a lista mudava. Regras: diálogo de ação não mora dentro do item

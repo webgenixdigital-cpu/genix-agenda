@@ -38,3 +38,16 @@ export function usageCost(model: string, usage: Anthropic.Usage | null | undefin
   const usd = (input * p.input + output * p.output + cacheRead * p.cacheRead + cacheWrite * p.cacheWrite) / 1_000_000;
   return { input, output, cacheRead, cacheWrite, costBrl: Math.round(usd * usdBrl() * 10_000) / 10_000 };
 }
+
+/** Soma o custo das rodadas de uma mesma pergunta (Fase 2: consultas = várias chamadas) */
+export function addUsage(a: NixUsage, b: NixUsage): NixUsage {
+  return {
+    input: a.input + b.input,
+    output: a.output + b.output,
+    cacheRead: a.cacheRead + b.cacheRead,
+    cacheWrite: a.cacheWrite + b.cacheWrite,
+    costBrl: Math.round((a.costBrl + b.costBrl) * 10_000) / 10_000,
+  };
+}
+
+export const ZERO_USAGE: NixUsage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, costBrl: 0 };

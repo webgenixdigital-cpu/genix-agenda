@@ -16,8 +16,19 @@ type Mode = "bloqueado" | "teste" | "pago";
 type Msg = { role: "user" | "assistant"; text: string };
 type Evento =
   | { t: "d"; x: string }
+  | { t: "tool"; label: string }
   | { t: "fim"; restantes: number | null; percentual: number | null }
   | { t: "erro"; error: string };
+
+/** Resumo do dia (Fase 2, /api/nix/resumo; sem Claude, não gasta uso) */
+type Resumo = {
+  atendimentos: number;
+  concluidos: number;
+  emAtendimento: number;
+  proximo: { inicio: string | null; cliente: string; servico: string | null } | null;
+  aConfirmar: number;
+  pagamentosPendentes: number;
+};
 
 const MAX = 1000;
 const MAX_HISTORY_MSGS = 20; // 10 trocas, igual ao limite da rota
@@ -33,6 +44,23 @@ const br = (iso: string) =>
  * Texto da Nix: só **negrito** vira <strong>; listas com "* " / "- " viram "• "; "#" de título sai.
  * Sem HTML vindo do modelo (React escapa o resto).
  */
+/** caminho do painel citado pela Nix (/admin/agenda?data=…) vira link; nada fora do /admin */
+const ADMIN_PATH = /(\/admin(?:\/[\w-]+)*(?:\?[\w=&.-]*[\w=&-])?)/g;
+
+function withLinks(part: string, key: string) {
+  const pieces = part.split(ADMIN_PATH);
+  if (pieces.length === 1) return part;
+  return pieces.map((p, k) =>
+    k % 2 === 1 ? (
+      <Link key={`${key}-${k}`} href={p} className="font-medium text-primary underline underline-offset-2" data-testid="link-nix-tela">
+        {p}
+      </Link>
+    ) : (
+      p
+    )
+  );
+}
+
 function NixText({ text }: { text: string }) {
   const lines = text
     .split("\n")
@@ -45,7 +73,7 @@ function NixText({ text }: { text: string }) {
             part.startsWith("**") && part.endsWith("**") && part.length > 4 ? (
               <strong key={j}>{part.slice(2, -2)}</strong>
             ) : (
-              part
+              withLinks(part, `${i}-${j}`)
             )
           )}
           {i < lines.length - 1 && "\n"}
@@ -55,8 +83,20 @@ function NixText({ text }: { text: string }) {
   );
 }
 
-export function NixChat({ mode, trialEndsAt }: { mode: Mode; trialEndsAt?: string | null }) {
+export function NixChat({
+  mode,
+  trialEndsAt,
+  consultas = false,
+}: {
+  mode: Mode;
+  trialEndsAt?: string | null;
+  /** Fase 2: consultas aos dados ligadas (NIX_TOOLS_ENABLED) */
+  consultas?: boolean;
+}) {
   const [open, setOpen] = useState(false);
+  /** “Consultando a agenda…” enquanto uma ferramenta roda */
+  const [toolLabel, setToolLabel] = useState<string | null>(null);
+  const [resumo, setResumo] = useState<Resumo | null>(null);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
@@ -121,7 +161,13 @@ export function NixChat({ mode, trialEndsAt }: { mode: Mode; trialEndsAt?: strin
       let buf = "";
       let fim = false;
       const handle = (ev: Evento) => {
+        if (ev.t === "tool") {
+          setToolLabel(ev.label);
+          return;
+        }
+        if (ev.t !== "d") setToolLabel(null);
         if (ev.t === "d") {
+          setToolLabel(null);
           got += ev.x;
           const textNow = got;
           setMsgs((m) =>
@@ -159,10 +205,26 @@ export function NixChat({ mode, trialEndsAt }: { mode: Mode; trialEndsAt?: strin
       devolver(NIX_ERRORS.conexao);
     } finally {
       setSending(false);
+      setToolLabel(null);
     }
   }
 
   const locked = mode === "bloqueado";
+
+  // Fase 2: resumo do dia a cada abertura (sem Claude; falhou = só não aparece)
+  useEffect(() => {
+    if (!open || !consultas || locked) return;
+    let alive = true;
+    fetch("/api/nix/resumo", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { resumo: Resumo | null } | null) => {
+        if (alive) setResumo(d?.resumo ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [open, consultas, locked]);
 
   // Balão de fala: aparece 1 vez por dia (neste navegador), some sozinho e ao abrir a Nix.
   const [bubble, setBubble] = useState(false);
@@ -296,9 +358,17 @@ export function NixChat({ mode, trialEndsAt }: { mode: Mode; trialEndsAt?: strin
               <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4" data-testid="nix-mensagens">
                 {msgs.length === 0 && (
                   <div className="space-y-3">
-                    <p className="text-sm text-muted-foreground">{NIX_TEXT.boasVindas}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {consultas ? NIX_TEXT.boasVindasConsultas : NIX_TEXT.boasVindas}
+                    </p>
+                    {consultas && resumo && (
+                      <div className="rounded-xl border bg-card p-3 text-sm" data-testid="nix-resumo-dia">
+                        <p className="font-medium">{NIX_TEXT.resumoTitulo}</p>
+                        <p className="text-muted-foreground">{NIX_TEXT.resumoLinha(resumo)}</p>
+                      </div>
+                    )}
                     <div className="flex flex-col gap-2">
-                      {NIX_TEXT.sugestoes.map((s, i) => (
+                      {(consultas ? NIX_TEXT.sugestoesConsultas : NIX_TEXT.sugestoes).map((s, i) => (
                         <Button
                           key={s}
                           type="button"
@@ -325,9 +395,9 @@ export function NixChat({ mode, trialEndsAt }: { mode: Mode; trialEndsAt?: strin
                     {m.role === "assistant" ? <NixText text={m.text} /> : m.text}
                   </div>
                 ))}
-                {sending && msgs[msgs.length - 1]?.role !== "assistant" && (
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" /> {NIX_TEXT.pensando}
+                {sending && (toolLabel || msgs[msgs.length - 1]?.role !== "assistant") && (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground" data-testid="nix-pensando">
+                    <Loader2 className="h-4 w-4 animate-spin" /> {toolLabel ?? NIX_TEXT.pensando}
                   </div>
                 )}
                 <div ref={endRef} />

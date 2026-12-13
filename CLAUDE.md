@@ -67,6 +67,7 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
 | `ANTHROPIC_API_KEY` | **só servidor** | chave da API da Anthropic (Console; chave de produção na Vercel e de testes no local). Sem ela a Nix fica desligada |
 | `NIX_MODEL` | só servidor | opcional; padrão `claude-haiku-5-5` (`lib/nix/claude.ts`). Trocar aqui + redeploy; modelo novo precisa de preço em `lib/nix/pricing.ts` |
 | `NIX_USD_BRL` | só servidor | opcional; câmbio para o custo da Nix em R$ (padrão 5,60) |
+| `NIX_TOOLS_ENABLED` | só servidor | `1` liga a Fase 2 da Nix (consultas aos dados do espaço, só leitura); sem ela a Nix só tira dúvidas. É a chave de volta: desligar na Vercel + redeploy |
 | `GEMINI_API_KEY` / `GEMINI_MODEL` | **só servidor** | sem uso no chat desde a 82; reservadas para a transcrição de voz (Fase 4) |
 
 - Nunca prefixar segredos com `NEXT_PUBLIC_`. Nunca importar `lib/supabase/admin.ts` em componente `"use client"`.
@@ -459,8 +460,17 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   `lib/nix/pricing.ts` × `NIX_USD_BRL`. Prompt (`lib/nix/prompt.ts`): parte fixa cacheada (regras + mapa das telas +
   planos públicos + Ajuda) e, depois do ponto de cache, espaço, data/hora, papel e preços do espaço (`plan_offer`).
   Textos em `src/content/nix.ts`. /genix → Nix (`genix_nix_overview`: acima de 80%, 100% com a data, antes do dia 10 =
-  possível uso anormal). Fase 1 só tira dúvidas; não lê dados do espaço. Plano das próximas fases: `docs/agente-genix-plano.md`
-  e o plano da Nix com Claude nos arquivos do projeto. As funções `ai_usage_hit/refund/tokens` (60) ficaram sem uso.
+  possível uso anormal; 93 = slug citext). Fase 1 tira dúvidas.
+  - **Fase 2, consultas (só leitura, `NIX_TOOLS_ENABLED=1`, sem migration):** ferramentas em `lib/nix/tools.ts`
+    (`toolsFor(papel)`: a recepção não recebe `resumo_caixa`/`faturamento_mensal`) e executor em `lib/nix/executor.ts`
+    (`runTool`: confere o papel de novo, valida entradas — agenda até 14 dias, caixa até 366 —, usa o `createClient()` da
+    sessão, sempre com `business_id`; nunca service role). Minimização em `lib/nix/minimize.ts`: nome abreviado
+    (`shortName`), final do telefone, sem observações/e-mail/documento/endereço/nascimento; listas até 40 itens.
+    A rota faz até 4 rodadas de consulta (4 por rodada; a última com `tool_choice: none`), soma o custo de todas e
+    manda `{t:"tool",label}` (“Consultando…”). Resultado das ferramentas = DADO (regra no prompt). Resumo do dia ao abrir:
+    `/api/nix/resumo` (`daySummary`, sem Claude, não gasta uso). Caminhos `/admin/...` na resposta viram link.
+    Nada é gravado pela Nix (ações com confirmação = Fase 3). Plano: `plano-nix-fase2-consultas.md` nos arquivos do projeto.
+  Plano das fases: `docs/agente-genix-plano.md` e o plano da Nix com Claude nos arquivos do projeto. As funções `ai_usage_hit/refund/tokens` (60) ficaram sem uso.
 - **Metas (58, Profissional e Equipe):** `business_goals` (faturamento, atendimentos, ticket médio, clientes novos; período
   até 366 dias; `professional_id` só no Equipe). Tela `/admin/metas` (fora do Financeiro): matriz e recepção criam/editam,
   demo só lê, staff não vê. Escrita só por `save_goal` / `delete_goal` (conferem que a meta é do `p_business`);
@@ -531,7 +541,8 @@ src/app/admin/(painel)/      layout.tsx e page.tsx (Início) na raiz; pastas com
                              ganhos (só page.tsx); onboarding (só actions.ts)
 src/app/genix/               administração da plataforma (page.tsx, actions.ts, field-actions.ts, search-actions.ts...)
 src/app/api/asaas/webhook/   webhook de pagamento
-src/app/api/nix/              Nix (assistente): POST com a pergunta → resposta do Claude em streaming (só matriz/recepção, teto no banco)
+src/app/api/nix/              Nix (assistente): POST com a pergunta → resposta do Claude em streaming (só matriz/recepção, teto no banco);
+                             resumo/ (GET, resumo do dia sem Claude, Fase 2)
 src/components/              admin/* (por tela do painel), genix/, vitrine/, marketing/, auth/, ui/ (shadcn)
                              + componentes soltos (site-header, site-footer, business-card, niche-*, plans-comparison...)
 src/content/                 textos: ajuda.ts, landing.ts, planos.ts (o que cada plano inclui)

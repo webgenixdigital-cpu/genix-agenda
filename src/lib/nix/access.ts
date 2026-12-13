@@ -25,6 +25,12 @@ export const nixEnabled = () => {
   return (flag === "1" || (!flag && legacy === "1")) && !!process.env.ANTHROPIC_API_KEY?.trim();
 };
 
+/**
+ * Fase 2 (consultas aos dados do espaço) ligada? NIX_TOOLS_ENABLED=1. Sem ela, a Nix só tira dúvidas
+ * (como na Fase 1). Desligar = tirar a variável na Vercel + redeploy, sem mexer no código.
+ */
+export const nixToolsEnabled = () => process.env.NIX_TOOLS_ENABLED?.trim() === "1";
+
 export function nixAccess(ctx: Pick<AdminContext, "role" | "business">, plan: PlanContext): NixAccess {
   if (!nixEnabled()) return { kind: "oculto" };
   if (ctx.role !== "owner" && ctx.role !== "reception") return { kind: "oculto" };

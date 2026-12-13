@@ -164,8 +164,8 @@ const AJUDA_TEXTOS = {
       "A conversa fica aberta enquanto você está na página; ao recarregar, começa de novo.",
     ],
     atencao: [
-      "Por enquanto a Nix só consulta: ela não agenda, não remarca, não cancela e não lança nada no caixa. Para isso, ela mostra o caminho da tela.",
-      "A recepção consulta agenda, clientes, pendências e metas; o caixa só a matriz vê.",
+      "Nos espaços com as ações liberadas, a matriz pode pedir para a Nix agendar, remarcar, confirmar um agendamento ou cadastrar um cliente. Ela só prepara: aparece um cartão com o resumo, e nada muda até você tocar em Confirmar (o cartão vale 5 minutos). Cancelar, concluir, receber e lançar no caixa continuam pelas telas.",
+      "A recepção consulta agenda, clientes, pendências e metas; o caixa e as ações só a matriz.",
       "A conversa é processada pelo Claude, da Anthropic. Para responder, a Nix envia só o necessário: nome abreviado do cliente, serviço, horário e valor; nunca o telefone completo, observações ou documentos. Não envie senhas nem cartões.",
       "A Nix pode errar. Na dúvida, confira no ponto de Ajuda (?) de cada tela.",
       "Recurso do plano Equipe (matriz e recepção). No teste de 15 dias, fica liberada o teste todo, com 3 perguntas por dia.",

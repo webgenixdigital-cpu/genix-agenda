@@ -49,3 +49,20 @@ export function nixAccess(ctx: Pick<AdminContext, "role" | "business">, plan: Pl
   if ((plan.status === "active" || plan.status === "past_due") && hasTeamFeatures(plan)) return { kind: "pago" };
   return { kind: "bloqueado" };
 }
+
+/**
+ * Fase 3 (ações com confirmação) ligada para este espaço? NIX_ACTIONS_ENABLED=1 (chave de volta) e o
+ * endereço curto (slug) do espaço na lista NIX_ACTIONS_BUSINESSES (piloto), separada por vírgula.
+ * Só a matriz age (a recepção segue só com dúvidas e consultas). Sem consultas (Fase 2), sem ações.
+ */
+export function nixActionsEnabled(business: { slug?: string | null }, role: string) {
+  if (role !== "owner" || !nixToolsEnabled()) return false;
+  if (process.env.NIX_ACTIONS_ENABLED?.trim() !== "1") return false;
+  const slug = business.slug?.trim().toLowerCase();
+  if (!slug) return false;
+  const list = (process.env.NIX_ACTIONS_BUSINESSES ?? "")
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  return list.includes(slug);
+}

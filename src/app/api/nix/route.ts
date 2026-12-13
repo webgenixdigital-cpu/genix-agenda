@@ -1,5 +1,7 @@
 // Nix (assistente) com Claude. Fase 1: dúvidas de uso. Fase 2 (NIX_TOOLS_ENABLED=1): consultas SÓ DE LEITURA
 // aos dados do espaço (lib/nix/tools.ts + executor.ts), com a sessão de quem pergunta (RLS), nunca service role.
+// Fase 3 (NIX_ACTIONS_ENABLED=1 + espaço em NIX_ACTIONS_BUSINESSES, só a matriz): o modelo PROPÕE ações
+// (lib/nix/actions.ts); a rota manda o cartão para a tela e só /api/nix/acao executa, com o toque da pessoa.
 // Acesso: Equipe pago ou teste de 15 dias (lib/nix/access.ts + agent_access no banco, 60/82).
 // Limites no banco (82): nix_usage_check reserva 1 uso ANTES do Claude (papel, plano, 10/min,
 // teto de custo do mês, usos do dia no teste); nix_usage_add grava custo e tokens DEPOIS.
@@ -7,16 +9,17 @@
 // Chave e modelo só no servidor (ANTHROPIC_API_KEY, NIX_MODEL).
 //
 // Resposta: 4xx/5xx em JSON { error, motivo? } quando nem começa; senão 200 com
-// NDJSON (uma linha por evento): {t:"d",x:texto} e {t:"tool",label} (consultando…) … e por fim
+// NDJSON (uma linha por evento): {t:"d",x:texto}, {t:"tool",label} (consultando…), {t:"acao",card} (Fase 3) … e por fim
 // {t:"fim",...} ou {t:"erro",error}.
 import { NextResponse } from "next/server";
 import { NIX_ERRORS } from "@/content/nix";
 import { getAdminContext } from "@/lib/admin";
 import { Anthropic, nixModel, streamNix, toMessages, type NixTurn } from "@/lib/nix/claude";
-import { nixAccess, nixEnabled, nixToolsEnabled } from "@/lib/nix/access";
+import { nixAccess, nixActionsEnabled, nixEnabled, nixToolsEnabled } from "@/lib/nix/access";
+import { proposeAction } from "@/lib/nix/actions";
 import { nixCtxFrom, runTool } from "@/lib/nix/executor";
 import { addUsage, usageCost, ZERO_USAGE } from "@/lib/nix/pricing";
-import { isToolName, TOOL_LABEL, toolsFor } from "@/lib/nix/tools";
+import { ACTION_LABEL, actionToolsFor, isActionToolName, isToolName, TOOL_LABEL, toolsFor } from "@/lib/nix/tools";
 import { contextoDoMomento, instrucaoFixa } from "@/lib/nix/prompt";
 import { todayInZone } from "@/lib/dates";
 import { getPlanContext } from "@/lib/plan";
@@ -34,6 +37,8 @@ const MAX_HISTORY = 10;
 /** Fase 2: rodadas de consulta por pergunta (a seguinte responde só em texto) e consultas por rodada */
 const MAX_TOOL_ROUNDS = 4;
 const MAX_CALLS_PER_ROUND = 4;
+/** Fase 3: uma ação (cartão) por pergunta */
+const MAX_PROPOSALS = 1;
 
 type Check = {
   permitido: boolean;
@@ -131,12 +136,14 @@ export async function POST(req: Request) {
 
   // parte fixa (cacheada) e parte do momento
   const [publicPlans, offer] = await Promise.all([getPublicPlans(), getPlanOffer(ctx.business.id)]);
-  const fixed = instrucaoFixa(publicPlans, nixToolsEnabled());
   // Fase 2: consultas ligadas? Ferramentas por papel (a recepção não recebe as de caixa)
   const role = ctx.role as "owner" | "reception";
   const toolsOn = nixToolsEnabled();
-  const tools = toolsOn ? toolsFor(role) : undefined;
-  const nixCtx = nixCtxFrom(ctx.business, role);
+  // Fase 3: propostas de ação só para a matriz dos espaços piloto
+  const actionsOn = toolsOn && nixActionsEnabled(ctx.business, role);
+  const fixed = instrucaoFixa(publicPlans, toolsOn, actionsOn);
+  const tools = toolsOn ? [...toolsFor(role), ...actionToolsFor(actionsOn)] : undefined;
+  const nixCtx = nixCtxFrom(ctx.business, role, actionsOn);
   const context = contextoDoMomento({
     businessName: ctx.business.name,
     now: agora(ctx.business.timezone),
@@ -161,6 +168,7 @@ export async function POST(req: Request) {
       let stop: string | null | undefined;
       let cost = ZERO_USAGE;
       const used: string[] = [];
+      let proposals = 0;
       const messages = toMessages(body.history, body.message);
 
       try {
@@ -188,6 +196,21 @@ export async function POST(req: Request) {
               const results: Anthropic.ToolResultBlockParam[] = [];
               for (const call of calls.slice(0, MAX_CALLS_PER_ROUND)) {
                 used.push(call.name);
+                if (isActionToolName(call.name)) {
+                  // Fase 3: proposta = cartão na tela; nada é gravado aqui
+                  if (proposals >= MAX_PROPOSALS) {
+                    results.push({ type: "tool_result", tool_use_id: call.id, content: '{"erro":"Uma ação por vez: espere a pessoa decidir o cartão."}', is_error: true });
+                    continue;
+                  }
+                  send({ t: "tool", label: ACTION_LABEL[call.name] });
+                  const p = await proposeAction(nixCtx, call.name, call.input);
+                  if (p.card) {
+                    proposals++;
+                    send({ t: "acao", card: p.card });
+                  }
+                  results.push({ type: "tool_result", tool_use_id: call.id, content: p.outcome.content, is_error: p.outcome.isError });
+                  continue;
+                }
                 send({ t: "tool", label: isToolName(call.name) ? TOOL_LABEL[call.name] : "Consultando…" });
                 const r = await runTool(nixCtx, call.name, call.input);
                 results.push({ type: "tool_result", tool_use_id: call.id, content: r.content, is_error: r.isError });
@@ -210,7 +233,7 @@ export async function POST(req: Request) {
           if (stop === "refusal") {
             send(sent ? { t: "d", x: `\n\n${NIX_ERRORS.recusou}` } : { t: "erro", error: NIX_ERRORS.recusou });
             ok = sent > 0;
-          } else if (!sent) {
+          } else if (!sent && !proposals) {
             send({ t: "erro", error: NIX_ERRORS.semResposta });
           } else {
             if (stop === "max_tokens") send({ t: "d", x: `\n\n${NIX_ERRORS.cortada}` });
@@ -251,6 +274,7 @@ export async function POST(req: Request) {
           ok,
           // Fase 2: só os nomes das consultas, sem dados de cliente
           tools: used,
+          cards: proposals,
           in: cost.input,
           out: cost.output,
           cache_read: cost.cacheRead,

@@ -20,6 +20,26 @@ export const NIX_TEXT = {
     "Tem horário livre amanhã à tarde?",
     "Quem está com pagamento pendente?",
   ],
+  // Fase 3 (ações com confirmação; só a matriz dos espaços piloto)
+  boasVindasAcoes:
+    "Oi! Eu sou a Nix. Posso consultar a agenda, os clientes, as pendências e as metas, e também preparar agendamentos, remarcações, confirmações e cadastros de cliente. Nada é feito sem o seu toque em Confirmar.",
+  sugestoesAcoes: [
+    "Quem eu atendo hoje?",
+    "Tem horário livre amanhã à tarde?",
+    "Quais agendamentos estão a confirmar?",
+  ],
+  acao: {
+    titulo: "Confirme para eu fazer",
+    confirmar: "Confirmar",
+    cancelar: "Cancelar",
+    valeAte: (hora: string) => `Vale até ${hora}.`,
+    feito: "Feito",
+    cancelado: "Cancelado. Nada foi alterado.",
+    vencido: "Este cartão venceu. Peça de novo à Nix.",
+    verNaTela: "Ver na tela",
+    // linha que vai no histórico para o modelo saber o que aconteceu com o cartão
+    historico: (resumo: string, status: string) => `[Cartão: ${resumo} — ${status}]`,
+  },
   resumoTitulo: "Hoje",
   resumoLinha: (r: {
     atendimentos: number;

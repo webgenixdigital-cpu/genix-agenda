@@ -59,7 +59,10 @@ export default function PrivacidadePage() {
             recebe também os dados necessários para a resposta, de forma reduzida: primeiro nome e inicial do sobrenome do
             cliente, nome do pet, serviço, data, horário, profissional e valores. Não recebe telefone completo (no máximo os 4
             últimos dígitos, para diferenciar pessoas com o mesmo nome), e-mail, documentos, endereço, data de nascimento nem
-            observações. A Nix só consulta: não altera dados.
+            observações. A matriz também pode pedir que a Nix prepare ações (agendar, remarcar, confirmar ou cadastrar
+            cliente): a Nix só propõe, e nada é gravado sem a confirmação da matriz na tela. Os dados que a própria matriz
+            digitar na conversa (por exemplo, nome e WhatsApp de um cliente novo) são enviados como foram escritos. Cada
+            ação proposta, confirmada ou cancelada fica registrada, sem o texto da conversa.
           </li>
         </ul>
         <p>Também podemos compartilhar dados quando exigido por lei ou por ordem de autoridade competente.</p>

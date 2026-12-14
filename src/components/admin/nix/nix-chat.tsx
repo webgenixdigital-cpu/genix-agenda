@@ -557,7 +557,7 @@ export function NixChat({
       {bubble && (
         <div
           role="status"
-          className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-[92px] z-40 flex max-w-[min(12rem,calc(100vw-7rem))] items-start gap-0.5 rounded-xl border border-primary/20 bg-card py-1.5 pl-2.5 pr-0.5 text-xs text-foreground shadow-lg animate-in fade-in slide-in-from-right-2 lg:bottom-8 lg:right-[100px]"
+          className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-[92px] z-40 flex max-w-[min(12rem,calc(100vw-7rem))] items-start gap-0.5 rounded-xl border border-[#C47B47]/40 bg-[#1C1917] py-1.5 pl-2.5 pr-0.5 text-xs italic text-[#F5D9B4] shadow-lg animate-in fade-in slide-in-from-right-2 lg:bottom-8 lg:right-[100px]"
           data-testid="nix-balao"
         >
           <button
@@ -572,7 +572,7 @@ export function NixChat({
             type="button"
             onClick={() => setBubble(false)}
             aria-label="Fechar o balão da Nix"
-            className="tap-target shrink-0 rounded-full p-1 text-muted-foreground hover:text-foreground"
+            className="tap-target shrink-0 rounded-full p-1 text-[#F5D9B4]/70 hover:text-[#F5D9B4]"
             data-testid="btn-nix-balao-fechar"
           >
             <X className="h-3 w-3" />
@@ -580,7 +580,7 @@ export function NixChat({
           {/* ponta do balão, apontando para a personagem */}
           <span
             aria-hidden
-            className="absolute -right-[6px] bottom-3.5 h-2.5 w-2.5 rotate-45 border-r border-t border-primary/20 bg-card"
+            className="absolute -right-[6px] bottom-3.5 h-2.5 w-2.5 rotate-45 border-r border-t border-[#C47B47]/40 bg-[#1C1917]"
           />
         </div>
       )}

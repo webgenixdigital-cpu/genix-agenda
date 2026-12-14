@@ -315,8 +315,8 @@ export default async function Dashboard({ searchParams }: Props) {
       {/* 4c: a Nix em destaque, acima dos quadros */}
       {nixLevel && <NixHomeCard nivel={nixLevel} voz={nixVoiceEnabled(nix)} />}
 
-      {/* Quadros */}
-      <section aria-label="Resumo" className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4" data-testid="quadros-inicio">
+      {/* Quadros: no computador (lg+) todos numa linha só, encolhendo para caber */}
+      <section aria-label="Resumo" className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-flow-col lg:auto-cols-[minmax(0,1fr)] lg:grid-cols-none lg:gap-2 xl:gap-3" data-testid="quadros-inicio">
         {tiles.map((t) => (
           <HomeTile key={t.id} {...t} />
         ))}

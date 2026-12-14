@@ -4,6 +4,7 @@ import { getLaunchOffer, getPublicPlans } from "@/lib/plans-server";
 import { ClosingCta, LandingFaq, LandingFooter } from "@/components/landing/landing-closing";
 import { LandingHeader } from "@/components/landing/landing-header";
 import { LandingPricing } from "@/components/landing/landing-pricing";
+import { ReferralSection } from "@/components/landing/referral-section";
 import { Hero } from "@/components/landing/hero";
 import { NicheMarquee } from "@/components/landing/niche-marquee";
 import { NixSection } from "@/components/landing/nix-section";
@@ -50,6 +51,7 @@ export default async function Home() {
           </div>
         </section>
 
+        <ReferralSection />
         <LandingFaq offer={offer} />
         <ClosingCta />
       </main>

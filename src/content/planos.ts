@@ -357,8 +357,17 @@ export function planFeatureRows(inc: Included): PlanFeatureRow[] {
 }
 
 // ---------------------------------------------------------------------
-// Cartões de preço (landing "/" e /para): mesmo conteúdo nos dois
+// Cartões de preço (landing "/" e /para): mesmo conteúdo nos dois.
+// 14/12 (Leonardo): sem cartão do Grátis; o período grátis aparece no cartão do Básico (BASIC_CARD_FREE),
+// porque ele começa com as mesmas funções do Básico. A linha `gratis` fica para a tipagem (sem uso nos cartões).
 // ---------------------------------------------------------------------
+/** Selo do período grátis no cartão do Básico */
+export const BASIC_CARD_FREE = {
+  badge: `Comece com ${FREE_DAYS} dias grátis`,
+  steps: [`${BASIC_DAYS} dias no Básico`, `${PRO_DAYS} no Profissional`, `${TRIAL_DAYS} no Equipe`],
+  note: "Sem cartão. Cada etapa começa sozinha.",
+} as const;
+
 export const PLAN_CARDS: Record<PlanKind, { tagline: string; items: (inc: Included) => string[] }> = {
   gratis: {
     tagline: `${FREE_DAYS} dias grátis para conhecer tudo, sem pagar nada.`,
@@ -372,11 +381,12 @@ export const PLAN_CARDS: Record<PlanKind, { tagline: string; items: (inc: Includ
     ],
   },
   basico: {
-    tagline: "Agenda sem prazo, lembretes e caixa para quem atende sozinho.",
+    tagline: "Agenda, clientes, lembretes e caixa para quem atende sozinho.",
     items: () => [
-      "Tudo do Grátis, sem prazo e sem o selo",
+      "Agenda, clientes, ficha e histórico",
       "Lembretes da véspera em um toque",
       "Caixa, faturamento, contador e custo dos serviços",
+      "Cartão de visita com botão do WhatsApp",
       "1 profissional",
       "Nix descansando: acorda no Profissional",
     ],

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { HelpCircle } from "lucide-react";
 import {
   LANDING_IMPLICATION,
   LANDING_NEED,
@@ -8,7 +9,7 @@ import {
 } from "@/content/landing";
 import { LossCalculator } from "./loss-calculator";
 import { SpinQuestion } from "./spin-question";
-import { lpCard, lpHeadTitle, lpKicker, lpSection, lpWrap } from "./styles";
+import { lpCard, lpHeadTitle, lpKicker, lpSection, lpSeloGreen, lpWrap } from "./styles";
 
 /** P — Problema: pergunta + 4 cards de dor */
 export function ProblemSection() {
@@ -81,6 +82,20 @@ export function NeedSection() {
 }
 
 /** Como resolve: 9 cards (dor em marrom + recurso + texto + etiqueta do plano) */
+/** Pergunta-chave do recurso: selo verde no topo do card, levemente inclinado (alterna o lado) */
+function KeyQuestion({ q, label, tilt }: { q: string; label: string; tilt: number }) {
+  return (
+    <p
+      className={`${lpSeloGreen} -mt-[38px] mb-4 max-w-full md:-mt-[46px] ${tilt % 2 ? "rotate-1" : "-rotate-1"}`}
+      data-testid="selo-pergunta-chave"
+    >
+      <HelpCircle className="h-3.5 w-3.5 shrink-0" aria-hidden />
+      <span className="sr-only">{label}: </span>
+      <span>{q}</span>
+    </p>
+  );
+}
+
 export function SolutionSection() {
   const s = LANDING_SOLUTION;
   return (
@@ -90,9 +105,10 @@ export function SolutionSection() {
           <span className={lpKicker}>{s.kicker}</span>
           <h2 className={lpHeadTitle}>{s.title}</h2>
         </div>
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
           {/* Nix: um card como os outros, com a personagem */}
-          <div className={`lp-reveal ${lpCard} relative flex flex-col items-start overflow-hidden pr-24 md:pr-28`} data-testid="recurso-nix">
+          <div className={`lp-reveal ${lpCard} relative flex flex-col items-start pr-24 md:pr-28`} data-testid="recurso-nix">
+            <KeyQuestion q={s.nix.q} label={s.questionLabel} tilt={0} />
             <p className="mb-2 text-[13px] font-bold text-primary">{s.nix.from}</p>
             <h3 className="mb-2 text-[21px] font-bold">{s.nix.title}</h3>
             <p className="mb-4 text-muted-foreground">{s.nix.text}</p>
@@ -104,8 +120,9 @@ export function SolutionSection() {
             </div>
             <Image src="/nix/poses/agenda.webp" alt="" width={360} height={403} className="absolute right-2 top-4 h-24 w-auto md:h-28" />
           </div>
-          {s.items.map((f) => (
-            <div key={f.title} className={`lp-reveal ${lpCard} flex flex-col items-start`}>
+          {s.items.map((f, i) => (
+            <div key={f.title} className={`lp-reveal ${lpCard} relative flex flex-col items-start`}>
+              <KeyQuestion q={f.q} label={s.questionLabel} tilt={i + 1} />
               <p className="mb-2 text-[13px] font-bold text-primary">{f.from}</p>
               <h3 className="mb-2 text-[21px] font-bold">{f.title}</h3>
               <p className="mb-4 text-muted-foreground">{f.text}</p>

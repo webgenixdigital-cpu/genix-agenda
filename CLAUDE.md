@@ -536,6 +536,10 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     você” e o teste. 4 perguntas no FAQ e a Nix no fechamento. Textos em `content/landing.ts` (`LANDING_HERO.nix`,
     `LANDING_NIX`). Poses em `public/nix/poses/*.webp` (originais nos arquivos do projeto). Sem comparação com
     concorrentes nem “única no mercado” (decisão do Leonardo).
+    **Planos e Indique (14/12, 3ª versão):** cartões de preço da `/` e da `/para` sem o cartão do Grátis: o período
+    grátis aparece no cartão do Básico (`BASIC_CARD_FREE`, selo verde). “Indique e ganhe” virou seção própria `#indique`
+    depois dos planos (`referral-section.tsx`, `LANDING_REFERRAL`, link no menu). Cada card de recurso tem uma
+    pergunta-chave (`LANDING_SOLUTION.items[].q`) num selo verde (`lpSeloGreen` em `components/landing/styles.ts`).
   Plano das fases: `docs/agente-genix-plano.md` e o plano da Nix com Claude nos arquivos do projeto. As funções `ai_usage_hit/refund/tokens` (60) ficaram sem uso.
 - **Metas (58, Profissional e Equipe):** `business_goals` (faturamento, atendimentos, ticket médio, clientes novos; período
   até 366 dias; `professional_id` só no Equipe). Tela `/admin/metas` (fora do Financeiro): matriz e recepção criam/editam,

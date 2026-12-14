@@ -23,6 +23,7 @@ export const LANDING_NAV = {
     { href: "#recursos", label: "Recursos", testid: "link-nav-recursos" },
     { href: "#nix", label: "Nix", testid: "link-nav-nix", novo: true },
     { href: "#planos", label: "Planos", testid: "link-nav-planos" },
+    { href: "#indique", label: "Indique e ganhe", testid: "link-nav-indique" },
     { href: "#duvidas", label: "Dúvidas", testid: "link-nav-duvidas" },
   ],
   // “Encontrar um espaço” saiu da landing (14/12): volta quando houver base maior de clientes pelo país
@@ -145,11 +146,14 @@ export const LANDING_NIX = {
 
 export const LANDING_SOLUTION = {
   kicker: "Como resolve",
+  /** 14/12: cada recurso tem uma pergunta-chave (selo verde no topo do card) */
+  questionLabel: "Pergunta-chave",
   title: "Cada recurso existe para acabar com uma dor",
   /** card da Nix (mesmo tamanho dos outros, primeiro da lista) */
   nix: {
     from: "Acaba com a informação perdida",
     title: "Nix, sua colaboradora",
+    q: "E se a sua agenda trabalhasse junto com você?",
     text: "Colaboradora interna: consulta as informações do sistema e, no Equipe, faz as ações por você.",
     plan: planTag("nix"),
     link: "Conhecer a Nix",
@@ -158,60 +162,70 @@ export const LANDING_SOLUTION = {
     {
       from: "Ajuda a reduzir as faltas",
       title: "WhatsApp automático",
+      q: "Quantos clientes faltaram este mês?",
       text: "Do seu número: confirmação do agendamento, lembrete na véspera, lembrete antes do horário e parabéns no aniversário. Com ritmo seguro, das 8h às 20h.",
       plan: planTag("whatsapp"),
     },
     {
       from: "Acaba com o WhatsApp à noite",
       title: "Vitrine aberta 24h",
+      q: "Quantos pedidos de horário chegam depois das 22h?",
       text: "Um link com serviços, fotos e só os horários livres. O cliente escolhe e agenda sozinho, a qualquer hora.",
       plan: planTag("vitrine"),
     },
     {
       from: "Seu link desde o primeiro dia",
       title: "Cartão de visita",
+      q: "Seu cliente acha seus preços sem te chamar?",
       text: "No Grátis e no Básico, seu link mostra serviços, preços, endereço, avaliações e o botão “Agendar pelo WhatsApp”.",
       plan: planTag("cartao"),
     },
     {
       from: "Acaba com o horário perdido",
       title: "Encaixe e encaixe sobreposto",
+      q: "Quanto tempo fica parado na pausa da química?",
       text: "Encaixe um cliente entre horários ou durante a pausa de outro atendimento, como no tempo de ação da química.",
       plan: planTag("encaixe"),
     },
     {
       from: "Acaba com o cliente fixo esquecido",
       title: "Recorrência",
+      q: "Seu cliente fixo já sai com o próximo horário?",
       text: "O cliente de toda semana ou de cada 15 dias já fica com os próximos horários marcados.",
       plan: planTag("recorrencia"),
     },
     {
       from: "Acaba com o cliente que some",
       title: "Retornos",
+      q: "Quem não volta há mais de um mês?",
       text: "Uma lista de quem está na hora de voltar, para você chamar com um toque.",
       plan: planTag("retornos"),
     },
     {
       from: "Aumenta o valor de cada visita",
       title: "Pacotes, planos fechados e combos",
+      q: "Seu cliente já pagou as próximas visitas?",
       text: "Venda 4 manicures + 2 pedicures com preço fechado, com datas livres ou já marcadas. O saldo baixa sozinho.",
       plan: planTag("pacotes"),
     },
     {
       from: "Acaba com as contas misturadas",
       title: "Caixa organizado",
+      q: "Quanto sobrou de verdade no fim do mês?",
       text: "Entradas e saídas por período, pagamentos pendentes, planilha para baixar e relatório para o contador.",
       plan: planTag("financeiro"),
     },
     {
       from: "Acaba com a ficha de papel",
       title: "Ficha do cliente",
+      q: "Você lembra o que fez na última visita dela?",
       text: "Histórico de atendimentos, aniversário e telefone de qualquer país, tudo num lugar só.",
       plan: planTag("agenda"),
     },
     {
       from: "Organiza a equipe",
       title: "Equipe e comissões",
+      q: "Quanto cada profissional ganhou este mês?",
       text: "Acesso para recepção e profissionais, % de comissão por profissional e a estimativa de ganhos de cada um.",
       plan: planTag("comissoes"),
     },
@@ -266,10 +280,6 @@ export const LANDING_PLANS = {
   perYear: "/ano",
   cta: "Começar grátis",
   yearlyEquivalent: (perMonth: string) => `equivale a ${perMonth}/mês`,
-  free: {
-    price: "R$ 0",
-    per: `por ${FREE_DAYS} dias · depois só consulta`,
-  },
   pro: {
     badge: "Mais escolhido",
   },
@@ -278,10 +288,33 @@ export const LANDING_PLANS = {
   },
   /** linha abaixo dos cartões */
   trialNote: `${PLAN_PROMISE.free}, sem cartão. ${PLAN_PROMISE.afterTrial}`,
-  /** [negrito, resto] */
-  referral: ["Indique e ganhe:", REFERRAL_TEXT.landing] as const,
   roi: ["Uma única falta evitada por mês ", "já paga o plano Básico", "."] as Marked,
 };
+
+/** Indique e ganhe (14/12: seção própria, depois dos planos). Regra em REFERRAL_TEXT (planos.ts, migration 61). */
+export const LANDING_REFERRAL = {
+  kicker: "Indique e ganhe",
+  selo: "Quem você conhece que também vive no WhatsApp?",
+  title: ["Indique quem você conhece e ", "pague menos", " na sua mensalidade."] as Marked,
+  text: REFERRAL_TEXT.homeBody,
+  steps: [
+    { n: "1", title: "Copie o seu link", text: "Ele fica no painel, em Assinatura, pronto para mandar pelo WhatsApp." },
+    { n: "2", title: "O espaço cria a conta", text: `Começa com os ${FREE_DAYS} dias grátis, como você.` },
+    { n: "3", title: "Você ganha crédito", text: "Quando ele pagar a 1ª mensalidade, sua próxima cobrança fica menor, ou sai 1 mês grátis." },
+  ],
+  perks: ["Sem limite de indicações", "Os créditos se acumulam", "Você acompanha tudo no painel"],
+  /** exemplo do painel (a lista real fica na Assinatura) */
+  demo: {
+    title: "Suas indicações",
+    rows: [
+      { name: "Espaço indicado 1", status: "Pagou", prize: "Crédito na mensalidade" },
+      { name: "Espaço indicado 2", status: "Assinou", prize: "Aguardando o pagamento" },
+      { name: "Espaço indicado 3", status: "Cadastrou", prize: "No período grátis" },
+    ],
+    note: "Exemplo da lista que aparece no seu painel.",
+  },
+  cta: "Começar e pegar meu link",
+} as const;
 
 /** Pergunta do preço de lançamento: só entra no FAQ enquanto o cupom está no prazo */
 export const LANDING_FAQ_LAUNCH = (end: string, months: number | null) => ({

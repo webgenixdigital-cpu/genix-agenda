@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Check, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FREE_DAYS, LAUNCH_TEXT, PLAN_CARDS, PLAN_PROMISE, yearlyBonus } from "@/content/planos";
+import { BASIC_CARD_FREE, FREE_DAYS, LAUNCH_TEXT, PLAN_CARDS, PLAN_PROMISE, yearlyBonus } from "@/content/planos";
 import { useOfferOpen } from "@/components/use-offer-open";
 import { brl } from "@/lib/format";
 import { offerEndLabel, offerPrice, type LaunchOffer, type Plan } from "@/lib/plans-public";
@@ -104,28 +104,14 @@ export function Pricing({ plans, offer: serverOffer = null }: { plans: Plan[]; o
         {bonus && <p className="text-sm font-semibold text-green-700">{bonus} no plano anual</p>}
       </div>
 
-      <div className="mt-10 grid items-start gap-8 md:grid-cols-2">
-        {/* ---------- GRÁTIS ---------- */}
-        <div className="rounded-3xl border bg-card p-6 md:p-8" data-testid="card-plano-gratis">
-          <p className="text-sm font-semibold text-muted-foreground">Grátis</p>
-          <PriceLine value="R$ 0" per={`por ${FREE_DAYS} dias`} />
-          <p className="mt-2 text-sm text-muted-foreground">{PLAN_CARDS.gratis.tagline}</p>
-          <ul className="mx-auto mt-8 w-fit space-y-3">
-            {PLAN_CARDS.gratis.items(inc).map((f) => (
-              <Item key={f}>{f}</Item>
-            ))}
-          </ul>
-          <Button asChild variant="outline" className="mt-8 h-12 w-full text-base" data-testid="btn-plano-gratis">
-            <Link href="/cadastro">Criar conta grátis</Link>
-          </Button>
-          <p className="mt-3 text-xs text-muted-foreground">
-            Com o selo “Feito com Genix Agenda” no cartão de visita. {PLAN_PROMISE.freeOver}
-          </p>
-        </div>
-
+      <div className="mt-10 grid items-start gap-8 md:grid-cols-2 lg:grid-cols-3">
         {/* ---------- BÁSICO ---------- */}
         {basic && (
-          <div className="rounded-3xl border bg-card p-6 md:p-8" data-testid="card-plano-basico">
+          <div className="relative rounded-3xl border bg-card p-6 md:p-8" data-testid="card-plano-basico">
+            {/* 14/12: sem cartão do Grátis; o período grátis começa com as funções do Básico */}
+            <span className="absolute -top-3 left-1/2 -translate-x-1/2 -rotate-1 whitespace-nowrap rounded-full bg-[#E4F2E7] px-3 py-1 text-xs font-bold text-[#1F5E3B] ring-1 ring-[#A8D5B5]">
+              {BASIC_CARD_FREE.badge}
+            </span>
             <p className="text-sm font-semibold text-muted-foreground">Básico</p>
             {offer && basicPromo != null && <LaunchBadge offer={offer} />}
             <PriceLine
@@ -137,9 +123,11 @@ export function Pricing({ plans, offer: serverOffer = null }: { plans: Plan[]; o
             <p className="mt-2 text-sm text-muted-foreground">
               {basicPromo != null ? promoNote(basic.base_price, basicPromo) : equiv(basic.base_price)}
             </p>
+            <p className="mx-auto mt-4 w-fit rounded-2xl bg-[#F1F8F3] px-4 py-2 text-xs text-[#1F5E3B]">
+              {BASIC_CARD_FREE.steps.join(" → ")}. {BASIC_CARD_FREE.note}
+            </p>
             <ul className="mx-auto mt-8 w-fit space-y-3">
-              <Item strong>{PLAN_CARDS.basico.items(inc)[0]}, mais:</Item>
-              {PLAN_CARDS.basico.items(inc).slice(1).map((f) => (
+              {PLAN_CARDS.basico.items(inc).map((f) => (
                 <Item key={f}>{f}</Item>
               ))}
             </ul>

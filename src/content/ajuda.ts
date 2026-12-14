@@ -322,7 +322,7 @@ const AJUDA_TEXTOS = {
       `Dá para antecipar a etapa seguinte pelo botão “Antecipar”: os dias que faltavam da etapa atual são perdidos.`,
       `Assinando antes, o plano começa no dia da assinatura: a 1ª cobrança vence nesse dia e, quando ela é paga, o período grátis termina.`,
       `No Grátis e no Básico, seu link é um cartão de visita com o botão do WhatsApp. ${PLAN_PROMISE.vitrineFrom}.`,
-      "Básico e Profissional são para 1 profissional. Para mais gente, escolha o Equipe.",
+      "O Básico é para 1 profissional. O Profissional e o Equipe já incluem mais profissionais (veja na tabela) e aceitam profissional extra; acesso individual para cada profissional é do Equipe.",
       "Plano maior no mensal: muda na hora, e o novo valor vale a partir da próxima cobrança.",
       "Plano maior no anual: muda quando você pagar a diferença proporcional aos dias que faltam.",
       "Plano menor: começa na próxima renovação.",

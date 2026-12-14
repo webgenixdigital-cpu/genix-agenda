@@ -160,7 +160,11 @@ export function Pricing({ plans, offer: serverOffer = null }: { plans: Plan[]; o
               <Item key={f} strong={i === 0}>{f}</Item>
             ))}
           </ul>
-          <p className="mt-6 text-sm text-muted-foreground">Para 1 profissional. Se a equipe crescer, é só mudar para o Equipe.</p>
+          <p className="mt-6 text-sm text-muted-foreground">
+            {inc.profissional > 1 && pro.extra_professional_price > 0
+              ? `${inc.profissional} profissionais incluídos; extra por ${brl(pro.extra_professional_price)}${per}. Acesso para cada profissional é do Equipe.`
+              : "Para 1 profissional. Se a equipe crescer, é só mudar para o Equipe."}
+          </p>
           <Button asChild className="mt-8 h-12 w-full text-base active:scale-95" data-testid="btn-plano-profissional">
             <Link href="/cadastro">Testar {FREE_DAYS} dias grátis</Link>
           </Button>

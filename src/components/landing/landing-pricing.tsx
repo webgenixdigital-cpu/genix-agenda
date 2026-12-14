@@ -165,6 +165,9 @@ export function LandingPricing({ plans, offer: serverOffer = null }: { plans: Pl
             <p className={cn(perLine, "text-stone-300")} data-testid={proPromo != null ? "selo-preco-lancamento" : undefined}>
               {perText(pro.base_price, proPromo)}
             </p>
+            {pro.extra_professional_price > 0 && (
+              <p className={cn(perLine, "text-stone-300")}>{t.team.extra(money(pro.extra_professional_price), per)}</p>
+            )}
             <Features items={PLAN_CARDS.profissional.items(inc)} dark />
             <Link href={signup} className={lpBtnGold} data-testid="btn-plano-profissional">{t.cta}</Link>
           </div>

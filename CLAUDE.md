@@ -116,6 +116,12 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     (`upgradeFromBasic`). **Fim do prazo** (`free_period_over`): painel **SÓ CONSULTA** — vê agenda, clientes e histórico e pode
     **cancelar**; não cria, edita, remarca, confirma nem conclui agendamentos, nem cria/edita clientes (gatilho
     `guard_free_read_only`, erro `PLANO_CONSULTA`; na tela `usePlanFlags().readOnly`). Nada é apagado.
+  - **Preços 2027 (78a/78b, valem para quem assina agora):** a tabela abaixo (Básico 28,70 / Profissional 62,70 / Equipe
+    121,70) é a **oferta 2026**, só para contas criadas antes de 04/12/2026 e vendida até 31/12/2026. Conta nova vê as linhas
+    `*_2027l_*` (lançamento, travado enquanto mantiver a assinatura, vendido até 31/01/2027): **Básico 48,70** (cheio 59,90),
+    **Profissional 92,70** (cheio 119,80) com **2 profissionais incluídos** + recepção, **Equipe 198,90** (cheio 299,50) com
+    **5 incluídos**; extra 48,70/mês (543,49/ano) no Profissional e no Equipe; anual = 12 × mensal − 7%. De 01/02/2027:
+    linhas `*_2027_*` (preço cheio). Valores sempre do banco (`plan_offer`); a landing nunca fixa número.
   - **Básico** (R$ 28,70/mês | R$ 287,00/ano): Grátis sem prazo e sem selo + **fila manual de véspera** e financeiro
     (caixa, pagar depois, faturamento, contador). 1 profissional. Link = cartão de visita. **Sem** encaixe, bloqueios
     e recorrência (67): no Básico, como no Grátis, o manual só usa os horários da lista.

@@ -395,7 +395,8 @@ export const PLAN_CARDS: Record<PlanKind, { tagline: string; items: (inc: Includ
     tagline: "Vitrine completa: o cliente agenda sozinho, 24h.",
     items: (inc) => [
       "Tudo do Básico",
-      `${inc.profissional} ${inc.profissional === 1 ? "profissional incluído" : "profissionais incluídos"} + acesso de recepção`,
+      inc.profissional === 1 ? "1 profissional + acesso de recepção" : `${inc.profissional} profissionais incluídos + extra`,
+      ...(inc.profissional === 1 ? [] : ["Acesso de recepção"]),
       "Vitrine com agendamento online 24h",
       "Encaixe, bloqueios e recorrência",
       "Confirmação automática e diretório",
@@ -409,9 +410,9 @@ export const PLAN_CARDS: Record<PlanKind, { tagline: string; items: (inc: Includ
     tagline: "Para salões e equipes.",
     items: (inc) => [
       "Tudo do Profissional",
-      `Até ${inc.equipe} profissionais incluídos`,
-      "Acessos para profissionais e “Meus ganhos”",
-      "Comissões, “Meus ganhos” e salão-parceiro",
+      `${inc.equipe} profissionais incluídos + extra`,
+      "Acesso para cada profissional, com “Meus ganhos”",
+      "Comissões por profissional e salão-parceiro",
       "Nix Assistente: faz as tarefas da agenda, até por voz",
     ],
   },
@@ -426,7 +427,7 @@ export function upgradeFromBasic(inc: Partial<Included>): Record<"profissional" 
     TABLE_ORDER.filter((k) => FEATURES[k].min === min && !FEATURES[k].hidden).map((k) => FEATURES[k].label);
   return {
     profissional: [...(inc.profissional ? [`${inc.profissional} profissionais incluídos + extra`] : []), ...only("profissional")],
-    equipe: [...(inc.equipe ? [`Até ${inc.equipe} profissionais incluídos + extra`] : []), ...only("equipe")],
+    equipe: [...(inc.equipe ? [`${inc.equipe} profissionais incluídos + extra`] : []), ...only("equipe")],
   };
 }
 

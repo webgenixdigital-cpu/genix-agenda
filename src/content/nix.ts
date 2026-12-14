@@ -77,6 +77,16 @@ export const NIX_TEXT = {
   verPlanos: "Ver planos",
   usosRestantes: (n: number) => (n === 1 ? "Resta 1 pedido hoje." : `Restam ${n} pedidos hoje.`),
   continuarEquipe: "Continue com o plano Equipe",
+  // 4b: comando de voz (Assistente) e resposta falada (voz do próprio aparelho)
+  voz: {
+    gravar: "Falar com a Nix",
+    parar: "Parar e enviar",
+    gravando: (s: number) => `Gravando… ${s}s. Toque de novo para enviar.`,
+    transcrevendo: "Ouvindo o seu pedido…",
+    ouvir: "Ouvir resposta",
+    pararOuvir: "Parar",
+    dica: "Toque no microfone e fale o pedido (até 60 segundos). O áudio não é guardado.",
+  },
   aviso80: (pct: number) =>
     `A Nix já usou ${Math.min(Math.round(pct), 100)}% do limite deste mês. Quando chegar a 100%, ela pausa até o dia 1º.`,
 } as const;
@@ -101,4 +111,12 @@ export const NIX_ERRORS = {
   cortada: "(A resposta ficou longa e foi cortada. Peça “continue” ou pergunte por partes.)",
   conexao: "Sem conexão. Confira a internet e tente de novo.",
   indisponivel: "Não foi possível falar com a Nix agora. Tente de novo em instantes.",
+  // 4b
+  vozSoAssistente: "O comando de voz é da Nix Assistente, no plano Equipe. Escreva a sua pergunta.",
+  vozDesligada: "O comando de voz está desligado no momento. Escreva a sua pergunta.",
+  vozAudio: "O áudio não chegou certo. Grave de novo (até 60 segundos).",
+  vozVazio: "A Nix não entendeu o áudio. Fale mais perto do microfone ou escreva a pergunta.",
+  vozFalhou: "A Nix não conseguiu ouvir o áudio agora. Tente de novo ou escreva a pergunta.",
+  microfone: "Sem acesso ao microfone. Libere o microfone para este site nas permissões do navegador.",
+  semMicrofone: "Este navegador não grava áudio. Escreva a sua pergunta.",
 } as const;

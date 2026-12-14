@@ -69,7 +69,9 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
 | `NIX_USD_BRL` | só servidor | opcional; câmbio para o custo da Nix em R$ (padrão 5,60) |
 | `NIX_TOOLS_ENABLED` | só servidor | `1` liga a Fase 2 da Nix (consultas aos dados do espaço, só leitura); sem ela a Nix só tira dúvidas. É a chave de volta: desligar na Vercel + redeploy |
 | `NIX_ACTIONS_ENABLED` / `NIX_ACTIONS_BUSINESSES` | só servidor | Fase 3 da Nix (ações com confirmação, 94/95): `1` liga para a matriz no nível Assistente (Equipe). A lista (opcional, separada por vírgula) restringe a **slugs** piloto (ex.: `webgenix`); vazia ou ausente = todos os espaços Assistente. Precisa da `NIX_TOOLS_ENABLED`. Chave de volta: tirar e redeploy |
-| `GEMINI_API_KEY` / `GEMINI_MODEL` | **só servidor** | sem uso no chat desde a 82; reservadas para a transcrição de voz (Fase 4) |
+| `GEMINI_API_KEY` / `GEMINI_MODEL` | **só servidor** | sem uso no chat desde a 82; só a transcrição do comando de voz da Nix (4b; modelo padrão `gemini-3.6-flash`, `lib/nix/voice.ts`) |
+| `NIX_VOICE_ENABLED` | só servidor | `1` liga o comando de voz e o “Ouvir resposta” da Nix (4b, nível Assistente); precisa da `GEMINI_API_KEY`. Chave de volta: tirar e redeploy |
+| `NIX_VOICE_USD_IN` / `NIX_VOICE_USD_OUT` | só servidor | opcionais; preço de referência da transcrição (US$ por 1 milhão de tokens; padrão 1 e 3) para o teto do mês |
 
 - Nunca prefixar segredos com `NEXT_PUBLIC_`. Nunca importar `lib/supabase/admin.ts` em componente `"use client"`.
 - No `.env.local`, a chave do Asaas começa com `$`: escrever `ASAAS_API_KEY=\$aact_...` (na Vercel, sem a barra).
@@ -454,7 +456,7 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   Só **matriz e recepção**; desde a 95, **Profissional** (Consultora) e **Equipe** (Assistente), regras nos “Níveis”
   abaixo; Grátis e Básico veem o cadeado; staff e demo não veem.
   Regra em `nixAccess` (`lib/nix/access.ts`) e no banco (`agent_access`). **Teto de custo real por espaço e mês** (fuso do
-  espaço): `plans.ai_monthly_cost_brl` (Equipe R$ 7,50); ao chegar a 100% pausa até o dia 1º; a partir de 80% a matriz vê
+  espaço): `plans.ai_monthly_cost_brl` (95: Profissional R$ 4,00, Equipe R$ 12,00); ao chegar a 100% pausa até o dia 1º; a partir de 80% a matriz vê
   aviso em %/barra (sem R$). Rota **sem service role**: `nix_usage_check` (security definer; papel, plano, 10/min por
   usuário em `nix_rate`, teto, usos do dia; **reserva** 1 uso) antes do Claude e `nix_usage_add` (custo e tokens na linha
   do dia de `ai_usage`; `p_ok = false` devolve o uso só se houver reserva aberta) depois. Custo pelo `usage` em
@@ -501,6 +503,13 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     `nixActionsEnabled(business, papel, acesso)` = matriz + Assistente + `NIX_ACTIONS_ENABLED=1`
     (`NIX_ACTIONS_BUSINESSES` vazia = todos; com slugs = piloto). Recursos `nix` (Profissional) e `nixAssistente`
     (Equipe) em `planos.ts`. Plano: `plano-nix-fase4-niveis-voz.md` nos arquivos do projeto.
+  - **Comando de voz (4b, sem migration; `NIX_VOICE_ENABLED=1` + `GEMINI_API_KEY`):** só no nível Assistente
+    (`nixVoiceEnabled`; matriz e recepção — a voz é só outro jeito de perguntar, as ações seguem só da matriz). Microfone
+    na conversa (1º toque grava, 2º ou 60 s envia; `components/admin/nix/nix-voice.ts` converte para WAV 16 kHz mono).
+    A MESMA rota `/api/nix` recebe multipart (`audio` + `history`): `nix_usage_check` reserva 1 uso, confere
+    `nivel = 'assistente'` no banco, transcreve com o Gemini (`lib/nix/voice.ts`, até 2,2 MB, áudio só em memória e
+    descartado; falhou = devolve o uso) e segue como pergunta escrita; 1º evento `{t:"voz",texto}`. Custo da transcrição
+    entra no teto do mês. “Ouvir resposta” = `speechSynthesis` do aparelho (sem custo, nada sai). Privacidade e Ajuda citam o Gemini.
   Plano das fases: `docs/agente-genix-plano.md` e o plano da Nix com Claude nos arquivos do projeto. As funções `ai_usage_hit/refund/tokens` (60) ficaram sem uso.
 - **Metas (58, Profissional e Equipe):** `business_goals` (faturamento, atendimentos, ticket médio, clientes novos; período
   até 366 dias; `professional_id` só no Equipe). Tela `/admin/metas` (fora do Financeiro): matriz e recepção criam/editam,

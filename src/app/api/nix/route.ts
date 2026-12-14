@@ -11,15 +11,17 @@
 //
 // Resposta: 4xx/5xx em JSON { error, motivo? } quando nem começa; senão 200 com
 // NDJSON (uma linha por evento): {t:"d",x:texto}, {t:"tool",label} (consultando…), {t:"acao",card} (Fase 3) … e por fim
-// {t:"fim",...} ou {t:"erro",error}.
+// {t:"fim",...} ou {t:"erro",error}. 4b (comando de voz): multipart com o áudio; o 1º evento é
+// {t:"voz",texto} (o que a Nix entendeu), depois tudo igual.
 import { NextResponse } from "next/server";
 import { NIX_ERRORS } from "@/content/nix";
 import { getAdminContext } from "@/lib/admin";
 import { Anthropic, nixModel, streamNix, toMessages, type NixTurn } from "@/lib/nix/claude";
-import { nixAccess, nixActionsEnabled, nixEnabled, nixToolsEnabled } from "@/lib/nix/access";
+import { nixAccess, nixActionsEnabled, nixEnabled, nixToolsEnabled, nixVoiceEnabled } from "@/lib/nix/access";
 import { proposeAction } from "@/lib/nix/actions";
 import { nixCtxFrom, runTool } from "@/lib/nix/executor";
 import { addUsage, usageCost, ZERO_USAGE } from "@/lib/nix/pricing";
+import { audioMime, MAX_AUDIO_BYTES, transcribe } from "@/lib/nix/voice";
 import { ACTION_LABEL, actionToolsFor, isActionToolName, isToolName, TOOL_LABEL, toolsFor } from "@/lib/nix/tools";
 import { contextoDoMomento, instrucaoFixa } from "@/lib/nix/prompt";
 import { todayInZone } from "@/lib/dates";
@@ -55,12 +57,13 @@ type Check = {
 const fail = (status: number, error: string, extra?: Record<string, unknown>) =>
   NextResponse.json({ error, ...extra }, { status });
 
-function parseBody(raw: unknown): { message: string; history: NixTurn[] } | null {
+function parseBody(raw: unknown, voice = false): { message: string; history: NixTurn[] } | null {
   if (!raw || typeof raw !== "object") return null;
   const { message, history } = raw as { message?: unknown; history?: unknown };
   if (typeof message !== "string") return null;
   const msg = message.trim();
-  if (!msg || msg.length > MAX_MESSAGE) return null;
+  // 4b: no comando de voz a pergunta vem do áudio (preenchida depois da transcrição)
+  if (!voice && (!msg || msg.length > MAX_MESSAGE)) return null;
   if (history !== undefined && !Array.isArray(history)) return null;
   const turns = (history ?? []) as unknown[];
   if (turns.length > MAX_HISTORY * 2) return null;
@@ -107,13 +110,39 @@ export async function POST(req: Request) {
   const access = nixAccess(ctx, plan);
   if (access.kind !== "pago" && access.kind !== "teste") return fail(403, NIX_ERRORS.plano);
 
+  // 4b: comando de voz = multipart com o áudio (campo "audio") e o histórico (campo "history", JSON).
+  // O áudio fica só em memória: é transcrito e descartado.
   let body: ReturnType<typeof parseBody> = null;
-  try {
-    body = parseBody(await req.json());
-  } catch {
-    body = null;
+  let audio: { data: ArrayBuffer; mime: string } | null = null;
+  const isVoice = (req.headers.get("content-type") ?? "").toLowerCase().startsWith("multipart/form-data");
+  if (isVoice) {
+    if (!nixVoiceEnabled(access)) {
+      return fail(403, access.level === "assistente" ? NIX_ERRORS.vozDesligada : NIX_ERRORS.vozSoAssistente);
+    }
+    // tamanho declarado antes de ler (o limite real é conferido de novo abaixo)
+    const declared = Number(req.headers.get("content-length") ?? 0);
+    if (declared > MAX_AUDIO_BYTES + 200_000) return fail(413, NIX_ERRORS.vozAudio);
+    try {
+      const form = await req.formData();
+      const file = form.get("audio");
+      const hist = form.get("history");
+      const mime = file instanceof Blob ? audioMime(file.type) : null;
+      if (file instanceof Blob && mime && file.size > 0 && file.size <= MAX_AUDIO_BYTES) {
+        audio = { data: await file.arrayBuffer(), mime };
+        body = parseBody({ message: "", history: typeof hist === "string" && hist ? JSON.parse(hist) : [] }, true);
+      }
+    } catch {
+      body = null;
+    }
+    if (!body || !audio) return fail(400, NIX_ERRORS.vozAudio);
+  } else {
+    try {
+      body = parseBody(await req.json());
+    } catch {
+      body = null;
+    }
+    if (!body) return fail(400, NIX_ERRORS.pergunta(MAX_MESSAGE));
   }
-  if (!body) return fail(400, NIX_ERRORS.pergunta(MAX_MESSAGE));
 
   // acesso, limite por minuto, teto do mês e usos do dia: tudo no banco, e já reserva 1 uso
   const supabase = createClient();
@@ -132,6 +161,37 @@ export async function POST(req: Request) {
       ? fail(429, NIX_ERRORS.usosHoje(limite, check.modo === "teste"), { motivo: "USOS_HOJE", restantes: 0 })
       : fail(429, NIX_ERRORS.teto, { motivo: "TETO", percentual: check.percentual });
   }
+  // 4b: transcrição ANTES do stream (falhou = devolve o uso e responde em JSON, como os outros erros).
+  // O comando de voz conta 1 uso (a reserva acima); o custo da transcrição entra no teto do mês.
+  let voiceCost = 0;
+  if (audio) {
+    // o banco é a fonte da verdade do nível (teste que passou do 3º dia, plano que mudou)
+    const refund = (costBrl = 0) =>
+      supabase.rpc("nix_usage_add", {
+        p_business: ctx.business.id,
+        p_ok: false,
+        p_cost_brl: costBrl,
+        p_input: 0,
+        p_output: 0,
+        p_cache_read: 0,
+        p_cache_write: 0,
+        p_model: nixModel(),
+      });
+    if (check.nivel !== "assistente") {
+      await refund();
+      return fail(403, NIX_ERRORS.vozSoAssistente);
+    }
+    const tr = await transcribe(audio.data, audio.mime, req.signal);
+    audio = null; // descarta o áudio
+    if (!tr.ok) {
+      await refund(tr.costBrl);
+      console.info("[nix] voz", JSON.stringify({ ok: false, reason: tr.reason, brl: tr.costBrl }));
+      return fail(tr.reason === "ocupado" ? 429 : 422, tr.reason === "vazio" ? NIX_ERRORS.vozVazio : tr.reason === "ocupado" ? NIX_ERRORS.ocupada : NIX_ERRORS.vozFalhou);
+    }
+    voiceCost = tr.costBrl;
+    body.message = tr.text.slice(0, MAX_MESSAGE);
+  }
+
   const restantes =
     check.limite_usos_hoje !== null && check.usos_hoje !== null
       ? Math.max(check.limite_usos_hoje - check.usos_hoje, 0)
@@ -171,10 +231,13 @@ export async function POST(req: Request) {
       let sent = 0;
       let ok = false;
       let stop: string | null | undefined;
-      let cost = ZERO_USAGE;
+      // 4b: a transcrição já custou (entra no teto do mês junto com o Claude)
+      let cost = { ...ZERO_USAGE, costBrl: voiceCost };
       const used: string[] = [];
       let proposals = 0;
       const messages = toMessages(body.history, body.message);
+      // 4b: a tela mostra o que a Nix entendeu do áudio como a pergunta da pessoa
+      if (isVoice) send({ t: "voz", texto: body.message });
 
       try {
         // Fase 2: até MAX_TOOL_ROUNDS rodadas de consulta; a última rodada responde só em texto
@@ -280,6 +343,7 @@ export async function POST(req: Request) {
           // Fase 2: só os nomes das consultas, sem dados de cliente
           tools: used,
           cards: proposals,
+          voz: isVoice,
           in: cost.input,
           out: cost.output,
           cache_read: cost.cacheRead,

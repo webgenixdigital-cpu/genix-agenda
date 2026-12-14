@@ -64,6 +64,12 @@ export default function PrivacidadePage() {
             digitar na conversa (por exemplo, nome e WhatsApp de um cliente novo) são enviados como foram escritos. Cada
             ação proposta, confirmada ou cancelada fica registrada, sem o texto da conversa.
           </li>
+          <li>
+            Transcrição do comando de voz da Nix (Google, modelo Gemini, pela API paga): no nível Assistente, quando a
+            matriz ou a recepção grava um pedido por voz, o áudio é enviado para ser transcrito em texto e é descartado
+            em seguida, sem ficar guardado no Genix Agenda. O texto transcrito segue para a Nix como uma pergunta
+            digitada. A resposta falada (“Ouvir resposta”) é feita pelo próprio aparelho, sem enviar nada para fora.
+          </li>
         </ul>
         <p>Também podemos compartilhar dados quando exigido por lei ou por ordem de autoridade competente.</p>
       </section>

@@ -37,7 +37,7 @@ type Props = {
   recommended: PaidKind;
   /** "7% de desconto" / "2 meses grátis" (yearlyBonus); null = só "Anual" */
   yearlyLabel?: string | null;
-  firstDueLabel: string; // "hoje" ou "em 03/11/2026 (fim do teste)"
+  firstDueLabel: string; // "hoje" (96: + aviso de que o período grátis termina ao pagar)
 };
 
 const METHODS = [

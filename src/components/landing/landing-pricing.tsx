@@ -3,12 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { LANDING_NAV, LANDING_PLANS } from "@/content/landing";
-import { LAUNCH_TEXT, PLAN_CARDS, PLAN_NAMES, yearlyBonus } from "@/content/planos";
+import { BASIC_CARD_FREE, LAUNCH_TEXT, PLAN_CARDS, PLAN_NAMES, yearlyBonus } from "@/content/planos";
 import { useOfferOpen } from "@/components/use-offer-open";
 import { brl } from "@/lib/format";
 import { offerEndLabel, offerPrice, type LaunchOffer, type Plan } from "@/lib/plans-public";
 import { cn } from "@/lib/utils";
-import { lpBtnGold, lpBtnOutline, lpCard } from "./styles";
+import { lpBtnGold, lpBtnOutline, lpCard, lpSeloGreen } from "./styles";
 
 // Valores sempre da tabela plans (migrations 28a/28b/52), lidos no servidor por getPublicPlans().
 // Preço de lançamento (53): launch_offer() no servidor (getLaunchOffer, coupon_prices do cupom),
@@ -48,7 +48,7 @@ function Price({ value, per, dark, was }: { value: string; per?: string; dark?: 
   );
 }
 
-/** Planos: Mensal/Anual; Grátis, Básico, Profissional (destaque escuro) e Equipe (4 colunas a partir de 1100 px) */
+/** Planos: Mensal/Anual; Básico (com o período grátis), Profissional (destaque escuro) e Equipe (3 colunas a partir de 900 px) */
 export function LandingPricing({ plans, offer: serverOffer = null }: { plans: Plan[]; offer?: LaunchOffer | null }) {
   const t = LANDING_PLANS;
   const offer = useOfferOpen(serverOffer);
@@ -108,20 +108,14 @@ export function LandingPricing({ plans, offer: serverOffer = null }: { plans: Pl
         </div>
       </div>
 
-      <div className="mx-auto grid max-w-md items-stretch gap-6 md:max-w-4xl md:grid-cols-2 min-[1100px]:max-w-none min-[1100px]:grid-cols-4">
-        {/* ---------- GRÁTIS ---------- */}
-        <div className={cn(lpCard, "lp-reveal flex flex-col")} data-testid="card-plano-gratis">
-          <h3 className="text-[21px] font-bold">{PLAN_NAMES.gratis}</h3>
-          <p className="mt-2 text-muted-foreground">{PLAN_CARDS.gratis.tagline}</p>
-          <Price value={t.free.price} />
-          <p className={cn(perLine, "text-muted-foreground")}>{t.free.per}</p>
-          <Features items={PLAN_CARDS.gratis.items(inc)} />
-          <Link href={signup} className={lpBtnOutline} data-testid="btn-plano-gratis">{t.cta}</Link>
-        </div>
-
+      <div className="mx-auto grid max-w-md items-stretch gap-6 min-[900px]:max-w-none min-[900px]:grid-cols-3">
         {/* ---------- BÁSICO ---------- */}
         {basic && (
-          <div className={cn(lpCard, "lp-reveal flex flex-col")} data-testid="card-plano-basico">
+          <div className={cn(lpCard, "lp-reveal relative flex flex-col")} data-testid="card-plano-basico">
+            {/* 14/12: o período grátis começa com as funções do Básico (sem cartão do Grátis) */}
+            <span className={cn(lpSeloGreen, "absolute -top-[13px] left-6 -rotate-2 md:left-8")} data-testid="selo-plano-basico-gratis">
+              {BASIC_CARD_FREE.badge}
+            </span>
             <h3 className="text-[21px] font-bold">{PLAN_NAMES.basico}</h3>
             <p className="mt-2 text-muted-foreground">{PLAN_CARDS.basico.tagline}</p>
             <Price
@@ -130,6 +124,18 @@ export function LandingPricing({ plans, offer: serverOffer = null }: { plans: Pl
               was={basicPromo != null ? money(basic.base_price) : undefined}
             />
             <p className={cn(perLine, "text-muted-foreground")}>{perText(basic.base_price, basicPromo)}</p>
+            <div className="mt-5 rounded-2xl border border-[#A8D5B5] bg-[#F1F8F3] p-4 text-sm text-[#1F5E3B]" data-testid="plano-basico-etapas">
+              <p className="font-bold">{BASIC_CARD_FREE.badge}</p>
+              <ol className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                {BASIC_CARD_FREE.steps.map((step, i) => (
+                  <li key={step} className="flex items-center gap-1.5">
+                    {i > 0 && <span aria-hidden>→</span>}
+                    {step}
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-1 text-[#2F6B4A]">{BASIC_CARD_FREE.note}</p>
+            </div>
             <Features items={PLAN_CARDS.basico.items(inc)} />
             <Link href={signup} className={lpBtnOutline} data-testid="btn-plano-basico">{t.cta}</Link>
           </div>
@@ -141,7 +147,7 @@ export function LandingPricing({ plans, offer: serverOffer = null }: { plans: Pl
           <div
             className={cn(
               lpCard,
-              "relative flex flex-1 flex-col border-foreground bg-foreground text-[#f3ece4] shadow-[0_30px_60px_-30px_rgba(28,25,23,0.6)] min-[900px]:-translate-y-3"
+              "relative flex flex-1 flex-col border-foreground bg-foreground bg-none text-[#f3ece4] shadow-[0_30px_60px_-30px_rgba(28,25,23,0.6)] min-[900px]:-translate-y-3"
             )}
             data-testid="card-plano-profissional"
           >
@@ -159,6 +165,9 @@ export function LandingPricing({ plans, offer: serverOffer = null }: { plans: Pl
             <p className={cn(perLine, "text-stone-300")} data-testid={proPromo != null ? "selo-preco-lancamento" : undefined}>
               {perText(pro.base_price, proPromo)}
             </p>
+            {pro.extra_professional_price > 0 && (
+              <p className={cn(perLine, "text-stone-300")}>{t.team.extra(money(pro.extra_professional_price), per)}</p>
+            )}
             <Features items={PLAN_CARDS.profissional.items(inc)} dark />
             <Link href={signup} className={lpBtnGold} data-testid="btn-plano-profissional">{t.cta}</Link>
           </div>
@@ -181,10 +190,6 @@ export function LandingPricing({ plans, offer: serverOffer = null }: { plans: Pl
       </div>
 
       <p className="mt-10 text-center text-sm text-muted-foreground" data-testid="texto-teste-planos">{t.trialNote}</p>
-      <p className="lp-reveal mx-auto mt-8 max-w-[640px] rounded-[20px] border border-dashed border-[#D9A05B] bg-white p-6 text-center">
-        <b>{t.referral[0]}</b>
-        {t.referral[1]}
-      </p>
       <p className="mt-8 text-center text-base text-muted-foreground">
         {t.roi[0]}
         <b className="text-primary">{t.roi[1]}</b>

@@ -52,7 +52,7 @@ export function PanelCard({
     <Tag
       aria-labelledby={headingId}
       {...props}
-      className={cn("min-w-0 overflow-hidden rounded-2xl border bg-card", className)}
+      className={cn("min-w-0 overflow-hidden rounded-2xl border bg-card", !/(^|\s)bg-/.test(className ?? "") && "art-panel-card", className)}
     >
       <div className="flex min-h-11 items-center gap-2 bg-band py-1.5 pl-4 pr-1.5 text-band-foreground md:pl-5 print:min-h-0 print:bg-transparent print:px-0 print:text-foreground">
         <div className="flex min-w-0 flex-1 items-center gap-2">

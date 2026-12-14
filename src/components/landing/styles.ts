@@ -14,7 +14,11 @@ export const lpBtnOutline = `${lpBtn} text-primary shadow-[inset_0_0_0_2px_hsl(v
 export const lpBtnGold = `${lpBtn} bg-[#F2C078] text-foreground hover:bg-[#ebb066]`;
 
 /** card branco alinhado à esquerda */
-export const lpCard = "rounded-[20px] border bg-card p-6 text-left md:p-8";
+export const lpCard = "art-card rounded-[20px] border p-6 text-left md:p-8";
+
+/** selo verde (14/12): perguntas-chave dos recursos, período grátis e indicação */
+export const lpSeloGreen =
+  "inline-flex w-fit items-center gap-1.5 rounded-full bg-[#E4F2E7] px-3 py-1 text-xs font-bold text-[#1F5E3B] shadow-[0_6px_14px_-8px_rgba(31,94,59,0.55)] ring-1 ring-[#A8D5B5]";
 
 /** rótulo pequeno em caixa alta acima dos títulos de seção */
 export const lpKicker = "mb-4 inline-block text-xs font-bold uppercase tracking-[0.14em] text-primary";

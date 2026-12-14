@@ -1,7 +1,7 @@
 // Planos para as páginas públicas ("/" e /para/[nicho]): leitura, tipos e FAQ.
 // Valores sempre da tabela plans (migrations 28a/28b/52); nada de preço fixo no código.
 import { brl } from "@/lib/format";
-import { FREE_DAYS, PLAN_PROMISE, TRIAL_DAYS, yearlyBonus } from "@/content/planos";
+import { BASIC_DAYS, FREE_DAYS, PLAN_PROMISE, PRO_DAYS, PRO_FROM_DAY, TEAM_FROM_DAY, TRIAL_DAYS, yearlyBonus } from "@/content/planos";
 
 export type Plan = {
   id: string;
@@ -160,7 +160,7 @@ export function planFaq(plans: Plan[]) {
   return [
     {
       q: "Quanto tempo dura o plano Grátis?",
-      a: `${FREE_DAYS} dias a partir do cadastro, com as mesmas funções do Básico: agenda, clientes e ficha, lembretes da véspera, caixa e custo dos serviços, 1 profissional e o cartão de visita. O teste de ${TRIAL_DAYS} dias do Equipe, se você quiser, conta dentro desse prazo. ${PLAN_PROMISE.freeOver} O Básico custa${basicM ? ` ${brl(basicM.base_price)}/mês` : " pouco"}. Sem cartão.`,
+      a: `${FREE_DAYS} dias a partir do cadastro: os ${BASIC_DAYS} primeiros com as mesmas funções do Básico (agenda, clientes e ficha, lembretes da véspera, caixa e custo dos serviços, 1 profissional e o cartão de visita) depois ${PRO_DAYS} no Profissional, com a vitrine de agendamento online, e ${TRIAL_DAYS} no Equipe, com tudo liberado. ${PLAN_PROMISE.freeOver} O Básico custa${basicM ? ` ${brl(basicM.base_price)}/mês` : " pouco"}. Sem cartão.`,
     },
     {
       q: "Qual a diferença entre Básico, Profissional e Equipe?",
@@ -173,8 +173,8 @@ export function planFaq(plans: Plan[]) {
         : `O Equipe já inclui ${included} profissionais; a partir daí, cada pessoa ativa tem um valor adicional.`,
     },
     {
-      q: `O que acontece quando o teste de ${TRIAL_DAYS} dias acaba?`,
-      a: `O teste começa quando você clica no botão do painel: ${TRIAL_DAYS} dias do plano Equipe com tudo liberado, inclusive a vitrine de agendamento online, sem cartão, dentro dos ${FREE_DAYS} dias grátis. No fim, escolha o Básico, o Profissional ou o Equipe. Se não assinar, a conta volta ao Grátis, com as funções do Básico, até completar os ${FREE_DAYS} dias, e nada é apagado.`,
+      q: `Como funcionam os ${FREE_DAYS} dias grátis?`,
+      a: `Você começa no Básico. No ${PRO_FROM_DAY}º dia, o Profissional é liberado sozinho por ${PRO_DAYS} dias, com a vitrine de agendamento online; no ${TEAM_FROM_DAY}º, o Equipe, por ${TRIAL_DAYS} dias, com tudo. Sem cartão. Se quiser, antecipe a etapa seguinte pelo painel (os dias que faltavam da etapa atual são perdidos). No fim, escolha o Básico, o Profissional ou o Equipe. ${PLAN_PROMISE.freeOver} ${PLAN_PROMISE.subscribeEnds}`,
     },
     {
       q: "Quais formas de pagamento são aceitas?",

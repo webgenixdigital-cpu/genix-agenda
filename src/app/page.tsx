@@ -4,8 +4,10 @@ import { getLaunchOffer, getPublicPlans } from "@/lib/plans-server";
 import { ClosingCta, LandingFaq, LandingFooter } from "@/components/landing/landing-closing";
 import { LandingHeader } from "@/components/landing/landing-header";
 import { LandingPricing } from "@/components/landing/landing-pricing";
+import { ReferralSection } from "@/components/landing/referral-section";
 import { Hero } from "@/components/landing/hero";
 import { NicheMarquee } from "@/components/landing/niche-marquee";
+import { NixSection } from "@/components/landing/nix-section";
 import { RevealObserver } from "@/components/landing/reveal-observer";
 import { ImplicationSection, NeedSection, ProblemSection, SolutionSection } from "@/components/landing/spin-sections";
 import { lpHeadTitle, lpKicker, lpSection, lpWrap } from "@/components/landing/styles";
@@ -36,9 +38,10 @@ export default async function Home() {
         <ImplicationSection />
         <NeedSection />
         <SolutionSection />
+        <NixSection />
         <Testimonials />
 
-        <section id="planos" className={`${lpSection} scroll-mt-[72px] bg-secondary`}>
+        <section id="planos" className={`${lpSection} scroll-mt-[72px] art-bg`}>
           <div className={lpWrap}>
             <div className="lp-reveal mx-auto mb-12 max-w-[680px] text-center">
               <span className={lpKicker}>{LANDING_PLANS.kicker}</span>
@@ -48,6 +51,7 @@ export default async function Home() {
           </div>
         </section>
 
+        <ReferralSection />
         <LandingFaq offer={offer} />
         <ClosingCta />
       </main>

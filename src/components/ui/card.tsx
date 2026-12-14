@@ -10,6 +10,8 @@ const Card = React.forwardRef<
     ref={ref}
     className={cn(
       "rounded-xl border bg-card text-card-foreground shadow",
+      // visual artístico (14/12): degradê suave, só quando o card não pede outra cor de fundo
+      !/(^|\s)bg-/.test(className ?? "") && "art-panel-card",
       className
     )}
     {...props}

@@ -95,9 +95,9 @@ export async function startSubscription(input: {
     return { ok: false, error: "Já existe um pagamento pendente. Abra a fatura ou cancele para trocar de plano." };
   }
 
-  // 1ª cobrança vence no fim do teste (ou hoje, se já acabou); o preço depende desse vencimento (cupom)
-  const trialEnd = sub.trial_ends_at ? dateSP(sub.trial_ends_at) : todayISO();
-  const nextDueDate = trialEnd > todayISO() ? trialEnd : todayISO();
+  // 96: o plano começa na assinatura: a 1ª cobrança vence hoje, mesmo no teste ou no Grátis
+  // (quando ela é paga, o webhook encerra o teste e o Grátis). O preço depende desse vencimento (cupom)
+  const nextDueDate = todayISO();
 
   const q = await quoteFor(biz.id, input.planId, nextDueDate);
   if (!q) return { ok: false, error: "Não foi possível calcular o valor do plano." };
@@ -386,7 +386,9 @@ export async function cancelPlanChange(): Promise<Result> {
 // Teste do Equipe pelo botão (79): 1 vez por espaço, só a matriz.
 // A regra (conta sem teste, nunca assinou, sem cortesia) mora no banco: start_trial.
 // ---------------------------------------------------------------------
-export async function startTrial(): Promise<{ ok: true; trialEndsAt: string | null } | { ok: false; error: string }> {
+export async function startTrial(): Promise<
+  { ok: true; trialEndsAt: string | null; plan: "profissional" | "equipe" } | { ok: false; error: string }
+> {
   const ctx = await getEditorContext();
   if (ctx.role !== "owner") return { ok: false, error: "Somente o dono do espaço pode liberar o teste." };
 
@@ -399,6 +401,7 @@ export async function startTrial(): Promise<{ ok: true; trialEndsAt: string | nu
     return { ok: false, error: "Não foi possível liberar o teste agora. Tente de novo em instantes." };
   }
   refresh();
-  const end = (data as { trial_ends_at?: string } | null)?.trial_ends_at ?? null;
-  return { ok: true, trialEndsAt: end };
+  const r = data as { trial_ends_at?: string; plan?: string } | null;
+  // 97: antecipar o Profissional devolve plan = "profissional" (o Equipe vem depois, sozinho)
+  return { ok: true, trialEndsAt: r?.trial_ends_at ?? null, plan: r?.plan === "profissional" ? "profissional" : "equipe" };
 }

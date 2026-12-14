@@ -147,7 +147,7 @@ export default async function EspacosPage({ searchParams }: Props) {
             <div>
               <h2 className="text-3xl">Você atende com hora marcada?</h2>
               <p className="copy mt-3 text-stone-300">
-                {PLAN_PROMISE.free}, sem cartão. Quando quiser, teste {PLAN_PROMISE.trial}.
+                {PLAN_PROMISE.free}, sem cartão.
               </p>
             </div>
             <Button asChild size="lg" className="h-12 shrink-0 px-7 text-base" data-testid="btn-home-profissional">

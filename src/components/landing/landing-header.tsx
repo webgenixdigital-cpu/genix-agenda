@@ -7,7 +7,7 @@ import { lpBtnOutline, lpBtnSolid, lpWrap } from "./styles";
 /** Barra superior fixa da landing: logo · âncoras (some no celular) · Entrar · Começar grátis */
 export function LandingHeader() {
   return (
-    <header className="sticky top-0 z-40 bg-background/90 backdrop-blur-md">
+    <header className="sticky top-0 z-40 bg-[#fff8ee]/90 backdrop-blur-md">
       <div className={`${lpWrap} flex h-[72px] items-center justify-between gap-2`}>
         <Link href="/" className="flex min-h-11 min-w-11 shrink-0 items-center" data-testid="link-home">
           {/* telas estreitas (< 400 px): só o ícone, para caber ao lado dos botões */}
@@ -26,15 +26,9 @@ export function LandingHeader() {
               data-testid={l.testid}
             >
               {l.label}
+              {"novo" in l && l.novo && <span className="ml-1.5 size-2 rounded-full bg-[#C47B47]" aria-label="novo" />}
             </a>
           ))}
-          <Link
-            href={LANDING_NAV.findSpace.href}
-            className="mr-2 hidden min-h-11 items-center px-2 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline md:inline-flex"
-            data-testid="link-encontrar-espaco"
-          >
-            {LANDING_NAV.findSpace.label}
-          </Link>
           <Link
             href={LANDING_NAV.login.href}
             className={cn(lpBtnOutline, "h-11 px-3.5 text-sm sm:px-5 sm:text-[15px]")}

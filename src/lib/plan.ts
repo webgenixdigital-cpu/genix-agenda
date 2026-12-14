@@ -2,7 +2,7 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { planAllows, type PlanKind } from "@/lib/plan-features";
-import { FREE_LINK_GRACE_DAYS } from "@/content/planos";
+import { FREE_LINK_GRACE_DAYS, type TrialStep } from "@/content/planos";
 
 export { planAllows, PLAN_NAMES, type PlanKind } from "@/lib/plan-features";
 
@@ -20,6 +20,12 @@ export type PlanContext = {
   trialEndsAt: string | null;
   /** quando o teste começou (subscriptions.trial_started_at, 79a); null em testes antigos */
   trialStartedAt: string | null;
+  /** 96: quando o teste do Equipe agendado começa (conta nova: dia 15); null = sem teste agendado */
+  trialScheduledAt: string | null;
+  /** 97: quando o teste do Profissional agendado começa (conta nova: dia 8); null = sem etapa agendada */
+  proScheduledAt: string | null;
+  /** 97: plano do teste em andamento (subscriptions.trial_plan; null = Equipe, testes antigos) */
+  trialPlan: "profissional" | "equipe";
   currentPeriodEnd: string | null;
   /** dias restantes do teste (só enquanto o teste está valendo) */
   trialDaysLeft: number | null;
@@ -27,7 +33,7 @@ export type PlanContext = {
   internal: boolean;
   /** cortesia concedida pela Genix (plan_grants, migration 38); expiresAt null = vitalícia */
   grant: { kind: "profissional" | "equipe"; expiresAt: string | null } | null;
-  /** fim do Grátis (subscriptions.free_ends_at; 45 dias desde a 81); null = sem data */
+  /** fim do Grátis (subscriptions.free_ends_at; 21 dias desde a 96, 45 na 81); null = sem data */
   freeEndsAt: string | null;
   /** dias restantes do Grátis (só no Grátis, enquanto vale) */
   freeDaysLeft: number | null;
@@ -63,7 +69,7 @@ export const getPlanContext = cache(async (businessId: string): Promise<PlanCont
     supabase.rpc("plan_kind", { bid: businessId }),
     supabase
       .from("subscriptions")
-      .select("status, plan_id, trial_ends_at, trial_started_at, current_period_end, free_ends_at")
+      .select("status, plan_id, trial_ends_at, trial_started_at, current_period_end, free_ends_at, trial_scheduled_at, trial_plan, pro_scheduled_at")
       .eq("business_id", businessId)
       .maybeSingle(),
     // sem a tabela (migration 38 ainda não aplicada) vem erro → sem cortesia
@@ -80,6 +86,7 @@ export const getPlanContext = cache(async (businessId: string): Promise<PlanCont
   let sub = subRes.data as {
     status: string; plan_id: string | null; trial_ends_at: string | null;
     current_period_end: string | null; free_ends_at?: string | null; trial_started_at?: string | null;
+    trial_scheduled_at?: string | null; trial_plan?: string | null; pro_scheduled_at?: string | null;
   } | null;
   if (subRes.error) {
     const { data } = await supabase
@@ -119,6 +126,9 @@ export const getPlanContext = cache(async (businessId: string): Promise<PlanCont
     planId: sub?.plan_id ?? null,
     trialEndsAt: sub?.trial_ends_at ?? null,
     trialStartedAt: sub?.trial_started_at ?? null,
+    trialScheduledAt: sub?.trial_scheduled_at ?? null,
+    proScheduledAt: sub?.pro_scheduled_at ?? null,
+    trialPlan: sub?.trial_plan === "profissional" ? "profissional" : "equipe",
     currentPeriodEnd: sub?.current_period_end ?? null,
     trialDaysLeft,
     internal: !sub || !!grant,
@@ -141,6 +151,34 @@ export const getPlanContext = cache(async (businessId: string): Promise<PlanCont
 /** Atalho: o acesso do espaço chega ao mínimo? (Grátis no prazo = Básico, 81) */
 export const allows = (plan: Pick<PlanContext, "accessKind">, min: Exclude<PlanKind, "gratis">) =>
   planAllows(plan.accessKind, min);
+
+/** Próxima etapa do período grátis que o dono pode antecipar (96/97); left = dias da etapa atual que faltam */
+export type NextTrialStage = TrialStep & { at: string; left: number };
+
+export function nextTrialStage(
+  plan: Pick<PlanContext, "status" | "trialPlan" | "trialScheduledAt" | "proScheduledAt">
+): NextTrialStage | null {
+  const future = (iso: string | null) => {
+    if (!iso) return null;
+    const ms = new Date(iso).getTime() - Date.now();
+    return ms > 0 ? Math.ceil(ms / 86_400_000) : null;
+  };
+  if (plan.status === "expired") {
+    // 97: Básico → Profissional (dia 8)
+    const pro = future(plan.proScheduledAt);
+    if (pro !== null && plan.proScheduledAt) return { from: "basico", next: "profissional", at: plan.proScheduledAt, left: pro };
+    // 96: Básico → Equipe
+    const team = future(plan.trialScheduledAt);
+    if (team !== null && plan.trialScheduledAt) return { from: "basico", next: "equipe", at: plan.trialScheduledAt, left: team };
+    return null;
+  }
+  if (plan.status === "trialing" && plan.trialPlan === "profissional") {
+    // 97: Profissional → Equipe (dia 15)
+    const team = future(plan.trialScheduledAt);
+    if (team !== null && plan.trialScheduledAt) return { from: "profissional", next: "equipe", at: plan.trialScheduledAt, left: team };
+  }
+  return null;
+}
 
 /** Plano recomendado no fim do teste: 1 profissional ativo → Profissional; 2+ → Equipe */
 export const recommendedKind = (activeProfessionals: number): "profissional" | "equipe" =>

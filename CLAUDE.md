@@ -79,10 +79,24 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
 
 ## 4. Decisões de produto (respeitar sempre)
 
-- **Freemium — 4 planos** (migrations 28a/28b, 52a/52b, 79 e **81**): toda conta nova nasce no **Grátis de 45 dias com as
-  funções do Básico** e pode, 1 vez, começar o **teste de 15 dias do Equipe pelo botão** (`start_trial`; termina no máximo
-  no fim do Grátis — `least`; recusado faltando < 3 dias). No fim do teste a conta volta ao Grátis-Básico até o fim dos
-  45 dias; a oferta segue a equipe ativa (1 profissional → Profissional; 2+ → Equipe). Nada é apagado.
+- **Freemium — 4 planos** (migrations 28a/28b, 52a/52b, 79, 81, 96 e **97**): toda conta nova tem **21 dias grátis**
+  (divulgação mostra o total) em **3 etapas que começam sozinhas**: dias **1 a 7 no Grátis com as funções do Básico**
+  (`expired`, como na 81), dias **8 a 14 no teste do Profissional** e dias **15 a 21 no teste do Equipe**.
+  `subscriptions.pro_scheduled_at` (cadastro + 7) e `trial_scheduled_at` (cadastro + 14); `trial_plan`
+  (`profissional`|`equipe`, null = Equipe, testes antigos) diz o plano do teste e `plan_kind` devolve ele. O job
+  `teste-equipe-agendado` do pg_cron chama `start_scheduled_trials` a cada 10 min (Básico → Profissional; Profissional →
+  Equipe, recomeçando `trial_started_at`); o teste vai até `free_ends_at` = cadastro + 21. Depois, só consulta.
+  **Antecipar** (`start_trial`, 1 vez por etapa; `nextTrialStage(plan)`, `TRIAL_CTA.anticipate*`): no Básico,
+  “Antecipar o plano Profissional por 7 dias” (7 de Profissional + 7 de Equipe a partir do toque, os dias do Básico que
+  faltavam são perdidos); no Profissional, “Antecipar o plano Equipe por 7 dias” (7 dias do toque, o grátis termina
+  junto). Nix: Consultora no teste do Profissional (usos do teste), Assistente nos 3 primeiros dias do Equipe.
+  Contas da 96 ainda no Básico foram convertidas na 97; contas anteriores à 96 mantêm as datas (45 dias) e quem não
+  testou ainda tem o botão (`start_trial`, 7 dias de Equipe, `least` com o fim do Grátis; recusado faltando < 3 dias).
+  **Assinou antes do fim:** a 1ª cobrança vence no dia da assinatura e, paga, o webhook chama `end_free_period`
+  (Grátis, testes e etapas agendadas acabam na hora). A oferta do fim do teste segue a equipe ativa
+  (1 profissional → Profissional; 2+ → Equipe). Nada é apagado.
+  Constantes `BASIC_DAYS`, `PRO_DAYS`, `TRIAL_DAYS` (7 cada), `FREE_DAYS` (21), `PRO_FROM_DAY`, `TEAM_FROM_DAY` em `planos.ts`;
+  faixas `TRIAL_CTA.scheduledPro` / `scheduledTeam` / `scheduled` (96).
   - **Cobrança × acesso (81):** `billing_tier` = situação de cobrança (corpo antigo do `access_tier`: pago/teste/cortesia
     × grátis); `access_tier` = acesso (Grátis com `free_ends_at > now()` = `completo`). `plan_kind` segue `gratis`
     (selo, nome, teto, Nix) e `plan_allows` trata o Grátis no prazo como Básico (`free_period_active`). Faixas e textos
@@ -90,18 +104,24 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     Grátis até 7 dias depois do fim (`public_link_allowed`, modo consulta); depois, página neutra. E-mails D-7/D-3/D-0:
     etapa A2 (separada).
   Ordem: Grátis < Básico < Profissional < Equipe (`plan_rank`/`plan_allows` no banco; `planAllows`/`allows` no código).
-  - **Vitrine só a partir do Profissional (59):** o teste de 15 dias libera tudo, **inclusive a vitrine de agendamento
+  - **Vitrine só a partir do Profissional (59):** o teste do Equipe libera tudo, **inclusive a vitrine de agendamento
     online**. No Grátis e no Básico o link `/v/[slug]` é um **cartão de visita** (serviços e preços sem combos/pacotes,
     endereço, horários, avaliações já recebidas, botão “Agendar pelo WhatsApp”; `public_plan_info.card_only`), fora do
     diretório (`/espacos`, `/explorar`) e dentro do sitemap. Regra única no banco: `vitrine_online_allowed(bid)`
     (= `plan_allows(bid, 'profissional')`; cortesia e teste liberam). O limite de 6/dia do Grátis deixou de existir.
-  - **Grátis** (**45 dias**, `subscriptions.free_ends_at`, 81): contas novas = cadastro + 45 dias (o teste fica dentro);
+  - **Grátis** (`subscriptions.free_ends_at`, 81/96): contas novas = cadastro + 21 dias (os dias 15 a 21 são o teste do Equipe);
     contas anteriores mantêm a data gravada. **Mesmas funções do Básico** (caixa, fila de véspera, custo/margem, link em
     cartão de visita), **1 profissional**, com o selo "Feito com Genix Agenda". Painel: mensagem fixa “O plano Básico mantém
     exatamente as mesmas funções…” + “Ativar o Básico” (`/admin/assinatura?plano=basico`) e card de upgrade
     (`upgradeFromBasic`). **Fim do prazo** (`free_period_over`): painel **SÓ CONSULTA** — vê agenda, clientes e histórico e pode
     **cancelar**; não cria, edita, remarca, confirma nem conclui agendamentos, nem cria/edita clientes (gatilho
     `guard_free_read_only`, erro `PLANO_CONSULTA`; na tela `usePlanFlags().readOnly`). Nada é apagado.
+  - **Preços 2027 (78a/78b, valem para quem assina agora):** a tabela abaixo (Básico 28,70 / Profissional 62,70 / Equipe
+    121,70) é a **oferta 2026**, só para contas criadas antes de 04/12/2026 e vendida até 31/12/2026. Conta nova vê as linhas
+    `*_2027l_*` (lançamento, travado enquanto mantiver a assinatura, vendido até 31/01/2027): **Básico 48,70** (cheio 59,90),
+    **Profissional 92,70** (cheio 119,80) com **2 profissionais incluídos** + recepção, **Equipe 198,90** (cheio 299,50) com
+    **5 incluídos**; extra 48,70/mês (543,49/ano) no Profissional e no Equipe; anual = 12 × mensal − 7%. De 01/02/2027:
+    linhas `*_2027_*` (preço cheio). Valores sempre do banco (`plan_offer`); a landing nunca fixa número.
   - **Básico** (R$ 28,70/mês | R$ 287,00/ano): Grátis sem prazo e sem selo + **fila manual de véspera** e financeiro
     (caixa, pagar depois, faturamento, contador). 1 profissional. Link = cartão de visita. **Sem** encaixe, bloqueios
     e recorrência (67): no Básico, como no Grátis, o manual só usa os horários da lista.
@@ -493,8 +513,8 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     pagamento dividido, desconto, fatura do tutor, série/visita inteira, reabrir, bloqueio recorrente e apagar bloqueio.
     Plano: `plano-nix-fase3b-acoes.md` nos arquivos do projeto.
   - **Níveis (95, 14/12/2026):** `nix_level(bid)` = regra única: **Consultora** (dúvidas + consultas, nada executa) no
-    **Profissional** (inclusive cortesia Profissional) e **Assistente** (+ ações e, na 4b, voz) no **Equipe**; teste de 15
-    dias = Assistente nos `plans.ai_trial_full_days` (3) primeiros dias (desde `trial_started_at`; teste antigo = fim − 15
+    **Profissional** (inclusive cortesia Profissional) e **Assistente** (+ ações e, na 4b, voz) no **Equipe**; teste do
+    Equipe (7 dias, dias 15 a 21 desde a 96/97; o teste do Profissional da 97 = Consultora) = Assistente nos `plans.ai_trial_full_days` (3) primeiros dias (desde `trial_started_at`; teste antigo = fim − 15
     dias) e Consultora depois, com `ai_trial_daily_uses` (3). Grátis e Básico: cadeado. `agent_access` continua
     'pago'|'teste'|null a partir do nível. Limite **por dia** em todos os níveis (`plans.ai_daily_uses`: Profissional 15,
     Equipe 40; `nix_daily_limit`) + teto do mês como rede (`ai_monthly_cost_brl`: 4,00 / 12,00; `nix_monthly_cap` pelo
@@ -510,6 +530,22 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     `nivel = 'assistente'` no banco, transcreve com o Gemini (`lib/nix/voice.ts`, até 2,2 MB, áudio só em memória e
     descartado; falhou = devolve o uso) e segue como pergunta escrita; 1º evento `{t:"voz",texto}`. Custo da transcrição
     entra no teto do mês. “Ouvir resposta” = `speechSynthesis` do aparelho (sem custo, nada sai). Privacidade e Ajuda citam o Gemini.
+  - **Destaque (4c, sem migration):** textos em `NIX_PROMO` (`content/nix.ts`, planos por `planTag`). Landing: seção
+    `#nix` (`components/landing/nix-section.tsx`, fundo escuro, Consultora × Assistente, exemplo de voz) + link no menu;
+    cartões de preço citam a Nix (`PLAN_CARDS`). Cadastro: bloco da Nix no teste (lateral e celular). Início: `NixHomeCard`
+    (só com a Nix liberada) abre a conversa pelo evento `NIX_OPEN_EVENT`. Personagem flutuante maior (72 px).
+    **Landing com a Nix (14/12, 2ª versão):** a página vende o sistema completo e a Nix é a colaboradora interna.
+    Hero: “Sua agenda cheia, sem viver no WhatsApp.”, sem foto (a `LANDING_HERO_IMAGE` ficou sem uso), com a Nix grande
+    flutuando + cartão de ação, sem balões na frente do rosto (`HeroNix` em `hero.tsx`). Recursos: card da Nix do mesmo tamanho dos outros.
+    “Conheça a Nix” (`#nix`, `nix-section.tsx`): 4 passos (ouvindo → pensando → confirmando → concluída), a Nix de cada
+    plano (descansando no Grátis/Básico, Consultora no Profissional, Assistente no Equipe), “Nada muda sem
+    você” e o teste. 4 perguntas no FAQ e a Nix no fechamento. Textos em `content/landing.ts` (`LANDING_HERO.nix`,
+    `LANDING_NIX`). Poses em `public/nix/poses/*.webp` (originais nos arquivos do projeto). Sem comparação com
+    concorrentes nem “única no mercado” (decisão do Leonardo).
+    **Planos e Indique (14/12, 3ª versão):** cartões de preço da `/` e da `/para` sem o cartão do Grátis: o período
+    grátis aparece no cartão do Básico (`BASIC_CARD_FREE`, selo verde). “Indique e ganhe” virou seção própria `#indique`
+    depois dos planos (`referral-section.tsx`, `LANDING_REFERRAL`, link no menu). Cada card de recurso tem uma
+    pergunta-chave (`LANDING_SOLUTION.items[].q`) num selo verde (`lpSeloGreen` em `components/landing/styles.ts`).
   Plano das fases: `docs/agente-genix-plano.md` e o plano da Nix com Claude nos arquivos do projeto. As funções `ai_usage_hit/refund/tokens` (60) ficaram sem uso.
 - **Metas (58, Profissional e Equipe):** `business_goals` (faturamento, atendimentos, ticket médio, clientes novos; período
   até 366 dias; `professional_id` só no Equipe). Tela `/admin/metas` (fora do Financeiro): matriz e recepção criam/editam,
@@ -543,6 +579,10 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   de `ActionTile` (a 2ª: Leva e traz, Desfazer início, Cancelar série; “Dar baixa” no pacote fica só na ficha do cliente). Semana e Mês usam o `BookingActions` completo.
 - Toque mínimo de 44 px; mobile-first; diálogos com `max-h-[92svh] overflow-y-auto`.
 - Design: fundo `#FAF7F2`, texto `#1C1917`, primária terracota `#99582A`, destaque `#C47B47`/`#F2C078`;
+  **visual artístico (14/12, pedido do Leonardo):** degradê creme com brilho dourado e verde-sálvia (`.art-bg`,
+  `.art-bg-alt`, `.art-bg-dark`, `.art-card` na landing; `.art-panel` no fundo do painel e `.art-panel-card` no `Card`/
+  `PanelCard` quando o card não pede outro `bg-`), em `globals.css`; selos verdes `lpSeloGreen`. Fundo de cor própria
+  num card: passe a classe `bg-…` (o degradê sai sozinho); fundo escuro sobre `lpCard`: `bg-none`.
   títulos Playfair Display, texto DM Sans (via `next/font`). WhatsApp verde `bg-whatsapp`.
 - Em JSX, aspas no texto devem ser tipográficas (“ ”) — o lint barra aspas retas.
 

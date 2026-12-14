@@ -1,4 +1,6 @@
-import { FREE_DAYS, PLAN_PROMISE, TRIAL_DAYS } from "@/content/planos";
+import { BASIC_DAYS, FREE_DAYS, PLAN_PROMISE, PRO_DAYS, TRIAL_DAYS } from "@/content/planos";
+import { NIX_PROMO } from "@/content/nix";
+import Image from "next/image";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
 import { redirect } from "next/navigation";
@@ -10,11 +12,12 @@ import { getActiveNiches } from "@/lib/niches";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Criar conta grátis | Genix Agenda" };
 
-// 81: a conta nasce no Grátis (45 dias com as funções do Básico); o teste do Equipe começa pelo botão no painel
+// 97: 21 dias grátis = 7 dias com as funções do Básico + 7 no Profissional + 7 no Equipe (cada etapa começa sozinha)
 const PERKS = [
-  `${FREE_DAYS} dias grátis com as funções do Básico: agenda, clientes, lembretes e caixa`,
-  "Sem cartão de crédito",
-  `Quando quiser, ${TRIAL_DAYS} dias do plano Equipe com tudo liberado, inclusive a vitrine de agendamento online (dentro dos ${FREE_DAYS} dias)`,
+  `${FREE_DAYS} dias grátis, sem cartão de crédito`,
+  `${BASIC_DAYS} dias com as funções do Básico: agenda, clientes, lembretes e caixa`,
+  `Depois, ${PRO_DAYS} dias do Profissional, com a vitrine de agendamento online (começa sozinho)`,
+  `E mais ${TRIAL_DAYS} dias do Equipe, com tudo liberado, inclusive a Nix Assistente`,
   "Passo a passo guiado para deixar tudo pronto",
   `${PLAN_PROMISE.vitrineFrom}`,
 ];
@@ -52,6 +55,11 @@ export default async function CadastroPage({ searchParams }: { searchParams: { n
               </li>
             ))}
           </ul>
+          {/* 4c: a Nix no teste do Equipe */}
+          <div className="mx-auto mt-10 flex max-w-md items-center gap-4 rounded-2xl border border-[#C47B47]/40 bg-stone-900/70 p-4 text-left" data-testid="cadastro-nix">
+            <Image src="/nix/nix.webp" alt="Nix, a assistente" width={128} height={128} className="nix-float h-16 w-16 shrink-0 object-contain" />
+            <p className="italic text-[#F5D9B4]">{NIX_PROMO.cadastro}</p>
+          </div>
         </div>
 
         <p className="text-sm text-stone-500">Genix Sistemas Integrativos</p>
@@ -67,7 +75,7 @@ export default async function CadastroPage({ searchParams }: { searchParams: { n
           <h2 className="text-center text-3xl">{mode === "full" ? "Criar conta grátis" : "Falta pouco"}</h2>
           <p className="mb-10 mt-3 text-center leading-relaxed text-muted-foreground">
             {mode === "full"
-              ? `${PLAN_PROMISE.free}, sem cartão. Teste o plano Equipe quando quiser.`
+              ? `${PLAN_PROMISE.free}. Sem cartão.`
               : "Sua conta foi criada. Agora conte sobre o seu espaço para concluir."}
           </p>
 
@@ -85,6 +93,13 @@ export default async function CadastroPage({ searchParams }: { searchParams: { n
                 Entrar
               </Link>
             </p>
+          )}
+
+          {mode === "full" && (
+            <div className="mt-8 flex items-center gap-3 rounded-2xl bg-foreground p-4 lg:hidden" data-testid="cadastro-nix-celular">
+              <Image src="/nix/nix.webp" alt="Nix, a assistente" width={128} height={128} className="h-14 w-14 shrink-0 object-contain" />
+              <p className="text-sm italic text-[#F5D9B4]">{NIX_PROMO.cadastro}</p>
+            </div>
           )}
         </div>
       </main>

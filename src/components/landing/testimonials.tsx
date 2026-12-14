@@ -13,7 +13,7 @@ function Stars({ label }: { label?: string }) {
 export function Testimonials() {
   const p = LANDING_PROOF;
   return (
-    <section className={lpSection}>
+    <section className={`${lpSection} art-bg-alt`}>
       <div className={lpWrap}>
         <div className="lp-reveal mx-auto mb-12 max-w-[680px] text-center">
           <span className={lpKicker}>{p.kicker}</span>

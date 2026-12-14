@@ -1,3 +1,4 @@
+import { PLAN_PROMISE } from "@/content/planos";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -192,7 +193,7 @@ export default async function ExplorarNichoPage({ params, searchParams }: Props)
                   Conhecer o Genix <ArrowRight className="ml-1.5 h-4 w-4" />
                 </Link>
               </Button>
-              <p className="mt-2 text-center text-xs text-stone-400">15 dias grátis, sem cartão</p>
+              <p className="mt-2 text-center text-xs text-stone-400">{PLAN_PROMISE.freeShort}, sem cartão</p>
             </div>
           </aside>
         </div>

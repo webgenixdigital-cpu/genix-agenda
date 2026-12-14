@@ -6,7 +6,10 @@ import { Check, Rocket } from "lucide-react";
 import { PanelCard } from "@/components/ui/panel-card";
 import { StartTrialButton } from "@/components/admin/assinatura/start-trial-button";
 import { PLAN_PROMISE, TRIAL_CTA, trialDaysFor, upgradeFromBasic, type Included } from "@/content/planos";
-import type { PlanContext } from "@/lib/plan";
+import { nextTrialStage, type PlanContext } from "@/lib/plan";
+
+const dm = (iso: string) =>
+  new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" }).format(new Date(iso));
 
 export function UpgradeCard({
   plan,
@@ -23,6 +26,7 @@ export function UpgradeCard({
   const lists = upgradeFromBasic(inc);
   const days = trialDaysFor(plan.freeDaysLeft);
   const showTrial = isOwner && plan.trialAvailable && days > 0;
+  const anticipate = nextTrialStage(plan); // 96/97: conta nova, próxima etapa agendada
 
   return (
     <PanelCard
@@ -47,9 +51,20 @@ export function UpgradeCard({
           </div>
         ))}
       </div>
-      {showTrial && <p className="copy mt-4 text-sm text-muted-foreground">{TRIAL_CTA.note}</p>}
+      {showTrial && <p className="copy mt-4 text-sm text-muted-foreground">{anticipate
+            ? anticipate.next === "profissional"
+              ? TRIAL_CTA.scheduledPro(dm(anticipate.at))
+              : anticipate.from === "profissional"
+                ? TRIAL_CTA.scheduledTeam(dm(anticipate.at))
+                : TRIAL_CTA.scheduled(dm(anticipate.at))
+            : TRIAL_CTA.note}</p>}
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        {showTrial && <StartTrialButton className="w-full sm:w-auto" testid={`btn-comecar-teste-${where}`} days={days} />}
+        {showTrial && <StartTrialButton
+            className="w-full sm:w-auto"
+            testid={anticipate ? `btn-antecipar-${anticipate.next}-${where}` : `btn-comecar-teste-${where}`}
+            days={days}
+            anticipate={anticipate}
+          />}
         <Link
           href="/admin/assinatura#assinar"
           className="tap-target inline-flex items-center font-semibold text-primary underline-offset-4 hover:underline"

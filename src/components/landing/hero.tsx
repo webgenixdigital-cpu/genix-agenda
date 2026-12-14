@@ -1,11 +1,7 @@
 import Image from "next/image";
 import { LANDING_HERO } from "@/content/landing";
 import { HeroSignupForm } from "./hero-signup-form";
-import { PhoneMock } from "./phone-mock";
 import { lpKicker, lpWrap } from "./styles";
-
-/** Foto de capa opcional (public/brand/capa-hero.webp|jpg), conferida no build pelo next.config.mjs */
-const HERO_IMAGE = process.env.LANDING_HERO_IMAGE || "";
 
 /** Lista com ✓ das microgarantias (hero e fechamento) */
 export function MicroList({ items, className = "", checkClassName = "text-primary" }: { items: string[]; className?: string; checkClassName?: string }) {
@@ -22,52 +18,69 @@ export function MicroList({ items, className = "", checkClassName = "text-primar
 }
 
 /**
- * Hero (Situação), fundo escuro.
- * Com a foto de capa: só o texto (metade esquerda no desktop), a foto aparece à direita sem véu;
- * no celular/tablet o texto fica por cima com um véu escuro mais forte (contraste AA).
- * Sem a foto: texto à esquerda e celular ilustrado à direita; até 899 px, uma coluna centralizada.
+ * Ilustração do hero: a Nix grande, flutuando, com uma consulta (Consultora) e um cartão de ação (Assistente).
+ * No celular ela fica menor, acima do título, com um balão só.
+ */
+function HeroNix() {
+  const n = LANDING_HERO.nix;
+  return (
+    <div className="relative mx-auto flex w-full max-w-[460px] justify-center" aria-hidden>
+      {/* brilho dourado atrás da personagem */}
+      <div className="absolute inset-[8%] bg-[radial-gradient(circle_at_50%_45%,rgba(242,192,120,0.4),transparent_65%)] blur-[30px]" />
+      <Image
+        src="/nix/poses/ajuda.webp"
+        alt=""
+        width={360}
+        height={436}
+        priority
+        className="nix-float relative h-48 w-auto drop-shadow-[0_14px_28px_rgba(0,0,0,0.55)] min-[900px]:h-[400px] xl:h-[440px]"
+      />
+
+      {/* ação: cartão para confirmar */}
+      <div
+        className="lp-float absolute bottom-[8%] right-0 hidden w-[210px] rounded-2xl bg-[#FAF7F2] p-3.5 text-left text-foreground shadow-[0_20px_40px_-18px_rgba(0,0,0,0.6)] min-[900px]:block"
+        style={{ animationDelay: "1.8s, 2.4s" }}
+      >
+        <p className="text-[13px] font-semibold">{n.card.linha}</p>
+        <span className="mt-2.5 flex h-9 items-center justify-center rounded-full bg-primary text-[13px] font-bold text-primary-foreground">
+          {n.card.botao}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Hero (fundo escuro): o sistema na promessa principal e a Nix, grande, ao lado.
+ * Até 899 px, uma coluna centralizada com a Nix menor acima do título.
  */
 export function Hero() {
   const h = LANDING_HERO;
-  const photo = !!HERO_IMAGE;
   return (
-    <section className="relative flex items-center overflow-hidden bg-foreground py-24 text-[#f3ece4] md:min-h-[min(92vh,860px)] md:py-32">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_75%_30%,#5a3519,#1c1917_70%)]" aria-hidden>
-        {photo ? (
-          <>
-            <Image
-              src={HERO_IMAGE}
-              alt=""
-              fill
-              priority
-              sizes="100vw"
-              className="object-cover object-[78%_center] min-[900px]:object-[70%_center]"
-            />
-            {/* celular/tablet: véu forte por igual; desktop: escuro só até ~55% da largura */}
-            <div className="absolute inset-0 bg-[rgba(28,25,23,0.8)] min-[900px]:hidden" />
-            <div className="absolute inset-0 hidden bg-[linear-gradient(90deg,rgba(28,25,23,0.94)_0%,rgba(28,25,23,0.9)_40%,rgba(28,25,23,0.72)_48%,rgba(28,25,23,0)_55%)] min-[900px]:block" />
-          </>
-        ) : (
-          <div className="absolute inset-0 bg-[linear-gradient(100deg,rgba(28,25,23,0.94)_0%,rgba(28,25,23,0.82)_45%,rgba(28,25,23,0.45)_100%)]" />
-        )}
-      </div>
+    <section className="relative flex items-center overflow-hidden bg-foreground py-16 text-[#f3ece4] md:min-h-[min(92vh,860px)] md:py-24">
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_75%_35%,#5a3519,#1c1917_70%)]" aria-hidden />
 
-      <div
-        className={`${lpWrap} relative grid items-center gap-12 text-center min-[900px]:text-left ${
-          photo ? "" : "min-[900px]:grid-cols-[1.05fr_0.95fr] min-[900px]:gap-16"
-        }`}
-      >
-        <div className={photo ? "min-[900px]:max-w-[46%]" : undefined}>
-          <span className={`${lpKicker} !text-[#F2C078]`}>{h.kicker}</span>
+      <div className={`${lpWrap} relative grid items-center gap-8 text-center min-[900px]:grid-cols-[1.05fr_0.95fr] min-[900px]:gap-12 min-[900px]:text-left`}>
+        <div className="order-last min-[900px]:order-first">
+          <a
+            href="#nix"
+            className={`${lpKicker} !mb-5 inline-flex min-h-11 items-center gap-2 rounded-full border border-[#F2C078]/40 bg-[#F2C078]/10 px-4 text-sm !normal-case !tracking-normal !text-[#F2C078] hover:bg-[#F2C078]/20`}
+            data-testid="link-hero-nix"
+          >
+            <span className="size-2 shrink-0 rounded-full bg-[#F2C078]" aria-hidden />
+            {h.kicker}
+          </a>
           <h1 className="font-bold text-[length:clamp(36px,5.4vw,60px)] leading-[1.15] tracking-[-0.01em] text-white">
             {h.title[0]}
             <em className="text-[#F2C078]">{h.title[1]}</em>
+            {h.title[2]}
           </h1>
           <p className="mx-auto mb-8 mt-6 max-w-[30em] text-[19px] leading-relaxed text-[#d8cdc1] min-[900px]:mx-0">{h.lead}</p>
           <HeroSignupForm />
           <MicroList items={h.micro} className="text-[#cbbfb3] min-[900px]:justify-start" checkClassName="text-[#F2C078]" />
+          <p className="mt-4 text-sm font-medium text-[#F5D9B4]" data-testid="hero-nix-teste">{h.nixTrial}</p>
         </div>
-        {!photo && <PhoneMock />}
+        <HeroNix />
       </div>
     </section>
   );

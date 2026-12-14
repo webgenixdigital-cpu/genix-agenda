@@ -46,27 +46,27 @@ export function HomeTile({ id, href, icon: Icon, title, value, hint, tone = "nor
       href={href}
       data-testid={`quadro-${id}`}
       className={cn(
-        "flex min-h-[9.5rem] min-w-0 flex-col rounded-2xl border p-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:aspect-square sm:min-h-0 md:aspect-auto md:min-h-[140px] md:p-4",
+        "flex min-h-[9.5rem] min-w-0 flex-col rounded-2xl border p-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:aspect-square sm:min-h-0 md:aspect-auto md:min-h-[140px] md:p-4 lg:min-h-[120px] lg:p-2.5 xl:p-4",
         t.box
       )}
     >
-      <span className="flex items-center gap-1.5 sm:gap-2">
-        <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-lg sm:size-9 sm:rounded-xl", t.chip)} aria-hidden>
-          <Icon className="size-4 sm:size-[18px]" />
+      <span className="flex items-center gap-1.5 sm:gap-2 lg:flex-col lg:items-start lg:gap-1.5 2xl:flex-row 2xl:items-center 2xl:gap-2">
+        <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-lg sm:size-9 sm:rounded-xl lg:size-7 lg:rounded-lg xl:size-8", t.chip)} aria-hidden>
+          <Icon className="size-4 sm:size-[18px] lg:size-4" />
         </span>
-        <span className="min-w-0 break-words text-[13px] font-semibold leading-tight sm:text-sm">{title}</span>
+        <span className="min-w-0 break-words text-[13px] font-semibold leading-tight sm:text-sm lg:break-normal lg:text-xs xl:text-[13px]">{title}</span>
       </span>
       <span className="mt-auto pt-3 md:pt-2">
         <span
           className={cn(
-            "block break-words font-heading leading-tight",
-            textValue ? "text-xl md:text-2xl" : "text-3xl",
+            "block break-words font-heading leading-tight lg:whitespace-nowrap",
+            textValue ? "text-xl md:text-2xl lg:text-sm xl:text-lg 2xl:text-xl" : "text-3xl lg:text-xl xl:text-2xl 2xl:text-3xl",
             t.value
           )}
         >
           {value}
         </span>
-        <span className={cn("mt-1 block text-xs leading-snug sm:text-sm", t.hint)}>{hint}</span>
+        <span className={cn("mt-1 block text-xs leading-snug sm:text-sm lg:text-[11px] xl:text-xs", t.hint)}>{hint}</span>
       </span>
     </Link>
   );

@@ -6,6 +6,7 @@ import { LandingHeader } from "@/components/landing/landing-header";
 import { LandingPricing } from "@/components/landing/landing-pricing";
 import { Hero } from "@/components/landing/hero";
 import { NicheMarquee } from "@/components/landing/niche-marquee";
+import { NixSection } from "@/components/landing/nix-section";
 import { RevealObserver } from "@/components/landing/reveal-observer";
 import { ImplicationSection, NeedSection, ProblemSection, SolutionSection } from "@/components/landing/spin-sections";
 import { lpHeadTitle, lpKicker, lpSection, lpWrap } from "@/components/landing/styles";
@@ -36,6 +37,7 @@ export default async function Home() {
         <ImplicationSection />
         <NeedSection />
         <SolutionSection />
+        <NixSection />
         <Testimonials />
 
         <section id="planos" className={`${lpSection} scroll-mt-[72px] bg-secondary`}>

@@ -351,6 +351,7 @@ export const PLAN_CARDS: Record<PlanKind, { tagline: string; items: (inc: Includ
       "Lembretes da véspera em um toque",
       "Caixa, faturamento, contador e custo dos serviços",
       "1 profissional",
+      "Nix descansando: acorda no Profissional",
     ],
   },
   profissional: {
@@ -364,6 +365,7 @@ export const PLAN_CARDS: Record<PlanKind, { tagline: string; items: (inc: Includ
       "WhatsApp automático (ativação assistida)",
       "Retornos, pacotes, combos e metas",
       "Pedido de avaliação",
+      "Nix Consultora: tira dúvidas e consulta a agenda",
     ],
   },
   equipe: {
@@ -373,6 +375,7 @@ export const PLAN_CARDS: Record<PlanKind, { tagline: string; items: (inc: Includ
       `Até ${inc.equipe} profissionais incluídos`,
       "Acessos para profissionais e “Meus ganhos”",
       "Comissões, “Meus ganhos” e salão-parceiro",
+      "Nix Assistente executiva: faz as tarefas da agenda, até por voz",
     ],
   },
 };

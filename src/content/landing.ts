@@ -6,7 +6,7 @@
 // e o preço de lançamento de launch_offer() (getLaunchOffer, migration 53).
 // =====================================================================
 
-import { FREE_DAYS, PLAN_MICRO, PLAN_PROMISE, REFERRAL_TEXT, TRIAL_DAYS, planTag } from "@/content/planos";
+import { FREE_DAYS, NIX_TRIAL_FULL_DAYS, PLAN_PROMISE, REFERRAL_TEXT, TRIAL_DAYS, planTag } from "@/content/planos";
 
 /** Trecho de título com palavra grifada em dourado: [antes, grifo, depois] */
 export type Marked = readonly [string, string, string];
@@ -14,49 +14,40 @@ export type Marked = readonly [string, string, string];
 export const LANDING_SEO = {
   title: "Genix Agenda | Agenda online e WhatsApp automático para quem atende com hora marcada",
   description:
-    `Vitrine digital, agenda online e WhatsApp automático para salões, barbearias, estética e outros profissionais. Comece grátis: ${PLAN_PROMISE.free}, sem cartão.`,
+    `Vitrine digital, agenda online, WhatsApp automático e a Nix, assistente que agenda por voz para salões, barbearias, estética e outros profissionais. Comece grátis: ${PLAN_PROMISE.free}, sem cartão.`,
 };
 
 export const LANDING_NAV = {
   ariaLabel: "Principal",
   links: [
     { href: "#recursos", label: "Recursos", testid: "link-nav-recursos" },
+    { href: "#nix", label: "Nix", testid: "link-nav-nix", novo: true },
     { href: "#planos", label: "Planos", testid: "link-nav-planos" },
     { href: "#duvidas", label: "Dúvidas", testid: "link-nav-duvidas" },
   ],
-  findSpace: { href: "/espacos", label: "Encontrar um espaço", short: "Espaços" },
+  // “Encontrar um espaço” saiu da landing (14/12): volta quando houver base maior de clientes pelo país
   login: { href: "/admin/login", label: "Entrar" },
   signup: { href: "/cadastro", label: "Começar grátis" },
 };
 
-/** Microgarantias do hero e do fechamento */
-const LANDING_MICRO = PLAN_MICRO;
+/** Microgarantias do hero e do fechamento: o período grátis SOMADO (96, pedido do Leonardo, 14/12) */
+const LANDING_MICRO = ["Sem cartão", `${FREE_DAYS} dias grátis`, `${TRIAL_DAYS} deles com tudo do Equipe`];
 
 export const LANDING_HERO = {
-  kicker: "Genix Agenda · Sua agenda trabalha. Você atende.",
-  title: ["Você atende, responde WhatsApp e cuida da agenda ", "ao mesmo tempo?"] as const,
-  lead: "A Genix Agenda recebe os agendamentos, lembra seu cliente pelo WhatsApp e organiza o seu caixa, enquanto você faz o que sabe fazer.",
+  /** selo acima do título: leva à seção da Nix */
+  kicker: "Conheça a Nix, sua colaboradora na agenda",
+  title: ["Sua agenda cheia, ", "sem viver no WhatsApp", "."] as const,
+  lead: "Um sistema completo, simples e moderno para agenda, clientes e caixa. E a Nix, sua colaboradora, que consulta as informações e faz as tarefas quando você pede.",
   inputPlaceholder: "Seu e-mail ou WhatsApp",
   cta: "Começar grátis",
   micro: LANDING_MICRO,
-};
-
-/** Mock do celular (ilustração; nomes fictícios) */
-export const LANDING_PHONE = {
-  day: "Hoje · quinta",
-  count: "3 atendimentos",
-  slots: [
-    { time: "09:00", service: "Corte + escova", customer: "Ana Souza" },
-    { time: "10:30", service: "Manicure", customer: "Júlia Lima" },
-    { time: "14:00", service: "Coloração", customer: "Bia Rocha" },
-  ],
-  confirmed: "Confirmado",
-  reminderLabel: "Lembrete automático · 12:30",
-  reminderText: "Oi, Bia! Passando para lembrar do seu horário hoje às 14h, com a Carla. Até já! 💛",
-  floats: [
-    { value: "+12", label: "agendamentos online esta semana" },
-    { value: "4 tipos", label: "de mensagem automática" },
-  ],
+  /** linha abaixo das microgarantias */
+  nixTrial: `Nos ${FREE_DAYS} dias grátis, ${TRIAL_DAYS} são do plano Equipe. Nos ${NIX_TRIAL_FULL_DAYS} primeiros deles, a Nix Assistente trabalha por você.`,
+  /** ilustração ao lado do título (nomes fictícios) */
+  nix: {
+    alt: "Nix, a colaboradora da agenda",
+    card: { linha: "Ana · amanhã, 10h · Escova", botao: "Confirmar" },
+  },
 };
 
 export const LANDING_NICHES = ["Salões", "Barbearias", "Manicures", "Estética", "Sobrancelha e cílios", "Massoterapia", "Tatuagem", "Personal trainer"];
@@ -108,11 +99,61 @@ export const LANDING_NEED = {
   },
 };
 
+/** Conheça a Nix: como ela trabalha (4 passos) e a Nix de cada plano. Ilustração com nomes fictícios. */
+export const LANDING_NIX = {
+  kicker: "Conheça a Nix",
+  title: "A Nix trabalha com você, do jeito do seu plano",
+  lead: "Ela é a colaboradora interna do sistema: consulta as informações quando você pergunta e, no Equipe, faz as tarefas da agenda. Escrevendo ou falando.",
+  stepsTitle: "Como ela trabalha",
+  steps: [
+    { id: "ouvindo", pose: "ouvindo", label: "Ouvindo", text: "“Nix, encaixa a Júlia sexta às 15h para manicure.”", you: true },
+    { id: "pensando", pose: "pensando", label: "Pensando", text: "Consultando a agenda… Sexta às 15h está livre com a Carla." },
+    { id: "confirmando", pose: "confirmando", label: "Confirmando", text: "" },
+    { id: "concluida", pose: "concluido", label: "Concluída", text: "Pronto! Júlia agendada para sexta às 15h." },
+  ],
+  card: { title: "Novo agendamento", lines: ["Júlia · Manicure", "Sexta, 15:00 · Carla"], button: "Confirmar" },
+  plansTitle: "A Nix de cada plano",
+  plans: [
+    {
+      id: "basico",
+      pose: "pausada",
+      plano: "Grátis e Básico",
+      nome: "Nix descansando",
+      texto: "Ela fica descansando e acorda quando você passa para o Profissional ou o Equipe.",
+      itens: [] as string[],
+    },
+    {
+      id: "consultora",
+      pose: "ajuda",
+      plano: planTag("nix"),
+      nome: "Nix Consultora",
+      texto: "Tira dúvidas de uso e consulta as informações do seu espaço, sem mudar nada.",
+      itens: ["“Quem eu atendo amanhã?”", "“Quais horários tenho livres na sexta?”", "“Quem está com pagamento pendente?”"],
+    },
+    {
+      id: "assistente",
+      pose: "agenda",
+      plano: planTag("nixAssistente"),
+      nome: "Nix Assistente executiva",
+      texto: "Tudo da Consultora e, além disso, faz as tarefas da agenda na plataforma, também por comando de voz.",
+      itens: ["Agenda, remarca, confirma e cancela", "Conclui atendimentos e registra pagamentos", "Cadastra clientes e bloqueia horários", "Pedidos por voz e resposta falada"],
+    },
+  ],
+};
+
 /** Etiquetas de plano dos cards: vêm do catálogo (src/content/planos.ts, FEATURES) */
 
 export const LANDING_SOLUTION = {
   kicker: "Como resolve",
   title: "Cada recurso existe para acabar com uma dor",
+  /** card da Nix (mesmo tamanho dos outros, primeiro da lista) */
+  nix: {
+    from: "Acaba com a informação perdida",
+    title: "Nix, sua colaboradora",
+    text: "Colaboradora interna: consulta as informações do sistema e, no Equipe, faz as ações por você.",
+    plan: planTag("nix"),
+    link: "Conhecer a Nix",
+  },
   items: [
     {
       from: "Ajuda a reduzir as faltas",
@@ -273,6 +314,22 @@ export const LANDING_FAQ = {
       q: "É difícil começar?",
       a: "Você cadastra serviços e horários em poucos minutos, e a configuração inicial guia cada passo. Os botões de ajuda explicam cada tela.",
     },
+    {
+      q: "A Nix pode mexer na minha agenda sozinha?",
+      a: "Não. Ela prepara a ação e mostra um cartão com o resumo. Só acontece quando você toca em Confirmar.",
+    },
+    {
+      q: "Meus dados ficam seguros com a Nix?",
+      a: "A Nix só vê os dados do seu espaço, com as mesmas permissões de quem está usando. O áudio do comando de voz só serve para entender o pedido e não fica guardado.",
+    },
+    {
+      q: "A recepção pode usar a Nix?",
+      a: "Pode, para tirar dúvidas e consultar a agenda. As ações, como agendar ou concluir, ficam só com a matriz.",
+    },
+    {
+      q: "A Nix tem custo extra?",
+      a: `Não. A Nix Consultora já vem no Profissional e a Nix Assistente no Equipe, com um limite de uso por dia. Nos ${TRIAL_DAYS} dias do Equipe que vêm nos ${FREE_DAYS} dias grátis, a Assistente fica liberada nos ${NIX_TRIAL_FULL_DAYS} primeiros.`,
+    },
     { q: "Posso cancelar quando quiser?", a: "Sim, sem multa." },
   ],
 };
@@ -283,6 +340,7 @@ export const LANDING_CLOSING = {
   title: ["Quanto tempo você quer ", "continuar perdendo", " com faltas e mensagens?"] as Marked,
   cta: "Começar grátis",
   micro: LANDING_MICRO,
+  nix: "Sua agenda organizada. E a Nix do seu lado quando você precisar.",
 };
 
 export const LANDING_FOOTER = {

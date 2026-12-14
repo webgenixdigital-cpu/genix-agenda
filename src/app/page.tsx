@@ -41,7 +41,7 @@ export default async function Home() {
         <NixSection />
         <Testimonials />
 
-        <section id="planos" className={`${lpSection} scroll-mt-[72px] bg-secondary`}>
+        <section id="planos" className={`${lpSection} scroll-mt-[72px] art-bg`}>
           <div className={lpWrap}>
             <div className="lp-reveal mx-auto mb-12 max-w-[680px] text-center">
               <span className={lpKicker}>{LANDING_PLANS.kicker}</span>

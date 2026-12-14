@@ -147,7 +147,7 @@ export function LandingPricing({ plans, offer: serverOffer = null }: { plans: Pl
           <div
             className={cn(
               lpCard,
-              "relative flex flex-1 flex-col border-foreground bg-foreground text-[#f3ece4] shadow-[0_30px_60px_-30px_rgba(28,25,23,0.6)] min-[900px]:-translate-y-3"
+              "relative flex flex-1 flex-col border-foreground bg-foreground bg-none text-[#f3ece4] shadow-[0_30px_60px_-30px_rgba(28,25,23,0.6)] min-[900px]:-translate-y-3"
             )}
             data-testid="card-plano-profissional"
           >

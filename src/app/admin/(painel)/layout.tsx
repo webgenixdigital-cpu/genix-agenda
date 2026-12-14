@@ -110,7 +110,7 @@ export default async function PainelLayout({ children }: { children: React.React
           <DemoBanner />
         </Suspense>
       )}
-      <div className="flex min-h-svh flex-col bg-stone-50 lg:flex-row">
+      <div className="art-panel flex min-h-svh flex-col lg:flex-row">
         <AdminSidebar
           businessName={ctx.business.name}
           slug={ctx.business.slug}

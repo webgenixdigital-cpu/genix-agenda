@@ -141,6 +141,48 @@
     opacity: 1;
     transform: none;
   }
+  /* Visual artístico (14/12, pedido do Leonardo): degradê creme com brilho dourado e verde-sálvia,
+     o mesmo do “Indique e ganhe”. Camadas de radial-gradient (sem blur: leve para o celular). */
+  .art-bg {
+    background-color: #fff8ee;
+    background-image:
+      radial-gradient(56rem 30rem at 100% 0%, rgb(242 192 120 / 0.3), transparent 62%),
+      radial-gradient(48rem 28rem at 0% 100%, rgb(168 213 181 / 0.26), transparent 62%);
+  }
+  /* seções alternadas: brilhos trocados de lado e base um pouco mais quente */
+  .art-bg-alt {
+    background-color: #fbf1e3;
+    background-image:
+      radial-gradient(52rem 30rem at 0% 0%, rgb(242 192 120 / 0.32), transparent 62%),
+      radial-gradient(52rem 30rem at 100% 100%, rgb(168 213 181 / 0.3), transparent 62%);
+  }
+  /* seções escuras com o mesmo brilho, bem discreto */
+  .art-bg-dark {
+    background-color: #1c1917;
+    background-image:
+      radial-gradient(50rem 30rem at 100% 0%, rgb(242 192 120 / 0.14), transparent 62%),
+      radial-gradient(46rem 28rem at 0% 100%, rgb(47 138 87 / 0.16), transparent 62%);
+  }
+  /* cards claros da landing: branco que esquenta para o creme e termina no verde */
+  .art-card {
+    background-color: #fff;
+    background-image: linear-gradient(160deg, #ffffff 0%, #fffaf2 58%, #f3f9f4 100%);
+    border-color: #ecd9bd;
+  }
+  /* painel: a mesma ideia, mais suave (o conteúdo é o protagonista) */
+  .art-panel {
+    background-color: #faf7f2;
+    background-image:
+      radial-gradient(70rem 40rem at 100% 0%, rgb(242 192 120 / 0.16), transparent 62%),
+      radial-gradient(60rem 36rem at 0% 100%, rgb(168 213 181 / 0.16), transparent 62%);
+    background-attachment: fixed;
+  }
+  .art-panel-card {
+    background-image: linear-gradient(170deg, #ffffff 0%, #fffcf7 70%, #f7fbf7 100%);
+  }
+  @media print {
+    .art-bg, .art-bg-alt, .art-panel, .art-card, .art-panel-card { background-image: none; }
+  }
   /* palavra-chave das perguntas grifada em dourado */
   .lp-mark {
     background: linear-gradient(transparent 62%, rgb(242 192 120 / 0.55) 62%);

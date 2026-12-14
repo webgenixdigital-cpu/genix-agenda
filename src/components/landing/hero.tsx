@@ -57,7 +57,7 @@ function HeroNix() {
 export function Hero() {
   const h = LANDING_HERO;
   return (
-    <section className="relative flex items-center overflow-hidden bg-foreground py-16 text-[#f3ece4] md:min-h-[min(92vh,860px)] md:py-24">
+    <section className="relative flex items-center overflow-hidden art-bg-dark py-16 text-[#f3ece4] md:min-h-[min(92vh,860px)] md:py-24">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_75%_35%,#5a3519,#1c1917_70%)]" aria-hidden />
 
       <div className={`${lpWrap} relative grid items-center gap-8 text-center min-[900px]:grid-cols-[1.05fr_0.95fr] min-[900px]:gap-12 min-[900px]:text-left`}>

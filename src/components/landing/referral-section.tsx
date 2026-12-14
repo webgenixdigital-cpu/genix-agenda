@@ -17,7 +17,7 @@ export function ReferralSection() {
     Cadastrou: "bg-secondary text-muted-foreground",
   };
   return (
-    <section id="indique" className={`${lpSection} scroll-mt-[72px]`} data-testid="secao-indique">
+    <section id="indique" className={`${lpSection} scroll-mt-[72px] art-bg-alt`} data-testid="secao-indique">
       <div className={lpWrap}>
         <div className="lp-reveal relative overflow-hidden rounded-[28px] border border-[#D9A05B] bg-[#FFF8EE] p-6 md:p-12">
           {/* brilho decorativo */}

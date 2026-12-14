@@ -18,7 +18,7 @@ export function NixSection() {
   const n = LANDING_NIX;
   const p = NIX_PROMO;
   return (
-    <section id="nix" className={`${lpSection} scroll-mt-[72px] bg-foreground text-background`} data-testid="secao-nix">
+    <section id="nix" className={`${lpSection} scroll-mt-[72px] art-bg-dark text-background`} data-testid="secao-nix">
       <div className={lpWrap}>
         <div className="lp-reveal mx-auto mb-12 max-w-[720px] text-center">
           <span className={cn(lpKicker, "text-[#F2C078]")}>{n.kicker}</span>

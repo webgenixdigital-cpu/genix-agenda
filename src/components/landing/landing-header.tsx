@@ -7,7 +7,7 @@ import { lpBtnOutline, lpBtnSolid, lpWrap } from "./styles";
 /** Barra superior fixa da landing: logo · âncoras (some no celular) · Entrar · Começar grátis */
 export function LandingHeader() {
   return (
-    <header className="sticky top-0 z-40 bg-background/90 backdrop-blur-md">
+    <header className="sticky top-0 z-40 bg-[#fff8ee]/90 backdrop-blur-md">
       <div className={`${lpWrap} flex h-[72px] items-center justify-between gap-2`}>
         <Link href="/" className="flex min-h-11 min-w-11 shrink-0 items-center" data-testid="link-home">
           {/* telas estreitas (< 400 px): só o ícone, para caber ao lado dos botões */}

@@ -11,7 +11,7 @@ export function NicheMarquee() {
     ));
 
   return (
-    <div className="overflow-hidden border-y py-6">
+    <div className="art-bg overflow-hidden border-y py-6">
       <ul className="lp-marquee flex w-max font-heading text-xl text-muted-foreground">
         {row(false)}
         {row(true)}

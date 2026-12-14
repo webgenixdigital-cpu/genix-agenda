@@ -14,7 +14,7 @@ export const lpBtnOutline = `${lpBtn} text-primary shadow-[inset_0_0_0_2px_hsl(v
 export const lpBtnGold = `${lpBtn} bg-[#F2C078] text-foreground hover:bg-[#ebb066]`;
 
 /** card branco alinhado à esquerda */
-export const lpCard = "rounded-[20px] border bg-card p-6 text-left md:p-8";
+export const lpCard = "art-card rounded-[20px] border p-6 text-left md:p-8";
 
 /** selo verde (14/12): perguntas-chave dos recursos, período grátis e indicação */
 export const lpSeloGreen =

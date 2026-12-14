@@ -15,7 +15,7 @@ import { lpCard, lpHeadTitle, lpKicker, lpSection, lpSeloGreen, lpWrap } from ".
 export function ProblemSection() {
   const p = LANDING_PROBLEM;
   return (
-    <section className={lpSection}>
+    <section className={`${lpSection} art-bg`}>
       <div className={lpWrap}>
         <SpinQuestion letter={p.letter} tag={LANDING_SPIN_TAG} title={p.title} text={p.text} />
         <div className="grid gap-6 sm:grid-cols-2">
@@ -35,7 +35,7 @@ export function ProblemSection() {
 export function ImplicationSection() {
   const p = LANDING_IMPLICATION;
   return (
-    <section className={`${lpSection} bg-foreground text-[#f3ece4]`}>
+    <section className={`${lpSection} art-bg-dark text-[#f3ece4]`}>
       <div className={lpWrap}>
         <SpinQuestion letter={p.letter} tag={LANDING_SPIN_TAG} title={p.title} text={p.text} dark />
         <LossCalculator />
@@ -49,11 +49,11 @@ export function NeedSection() {
   const p = LANDING_NEED;
   const col = "p-8 md:p-12";
   return (
-    <section className={lpSection}>
+    <section className={`${lpSection} art-bg`}>
       <div className={lpWrap}>
         <SpinQuestion letter={p.letter} tag={LANDING_SPIN_TAG} title={p.title} />
         <div className="lp-reveal mx-auto grid max-w-[920px] overflow-hidden rounded-[28px] border text-left sm:grid-cols-2">
-          <div className={`${col} bg-secondary`}>
+          <div className={`${col} art-bg-alt`}>
             <h3 className="mb-6 text-2xl font-bold">{p.before.title}</h3>
             <ul className="grid gap-4">
               {p.before.items.map((i) => (
@@ -99,7 +99,7 @@ function KeyQuestion({ q, label, tilt }: { q: string; label: string; tilt: numbe
 export function SolutionSection() {
   const s = LANDING_SOLUTION;
   return (
-    <section id="recursos" className={`${lpSection} scroll-mt-[72px] bg-secondary`}>
+    <section id="recursos" className={`${lpSection} scroll-mt-[72px] art-bg-alt`}>
       <div className={lpWrap}>
         <div className="lp-reveal mx-auto mb-12 max-w-[680px] text-center">
           <span className={lpKicker}>{s.kicker}</span>

@@ -17,7 +17,7 @@ export function LandingFaq({ offer = null }: { offer?: LaunchOffer | null }) {
   const items = [...f.items];
   if (offer) items.splice(f.launchIndex, 0, LANDING_FAQ_LAUNCH(offerEndLabel(offer), offer.duration_months));
   return (
-    <section id="duvidas" className={`${lpSection} scroll-mt-[72px]`}>
+    <section id="duvidas" className={`${lpSection} scroll-mt-[72px] art-bg`}>
       <div className={lpWrap}>
         <div className="lp-reveal mx-auto mb-12 max-w-[680px] text-center">
           <span className={lpKicker}>{f.kicker}</span>
@@ -48,7 +48,7 @@ export function LandingFaq({ offer = null }: { offer?: LaunchOffer | null }) {
 export function ClosingCta() {
   const c = LANDING_CLOSING;
   return (
-    <section className={`${lpSection} bg-foreground text-center text-[#f3ece4]`}>
+    <section className={`${lpSection} art-bg-dark text-center text-[#f3ece4]`}>
       <div className={lpWrap}>
         <SpinQuestion letter={c.letter} tag={c.tag} title={c.title} dark className="mb-8" />
         <Link href={LANDING_NAV.signup.href} className={lpBtnGold} data-testid="btn-final-teste">
@@ -69,7 +69,7 @@ export function LandingFooter() {
   const f = LANDING_FOOTER;
   const link = "inline-flex min-h-11 items-center hover:text-foreground";
   return (
-    <footer className="border-t py-12 text-center">
+    <footer className="art-bg border-t py-12 text-center">
       <div className={`${lpWrap} flex flex-col items-center gap-4`}>
         <BrandLogo className="h-[30px]" />
         <p className="text-sm text-muted-foreground">{f.copyright(new Date().getFullYear())}</p>

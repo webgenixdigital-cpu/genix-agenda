@@ -1,18 +1,25 @@
-// Quem vê a Nix (assistente) e em que modo. Só servidor (lê variáveis de ambiente).
-// A mesma regra está no banco (agent_access, migrations 60 e 82): a rota sempre confere lá
-// pelo nix_usage_check, que também guarda o teto do mês e os usos do dia no teste.
+// Quem vê a Nix e em que nível. Só servidor (lê variáveis de ambiente).
+// A mesma regra está no banco (nix_level + agent_access, migration 95): a rota sempre confere lá
+// pelo nix_usage_check, que também guarda o teto do mês e o limite do dia.
+// Níveis (14/12/2026):
+//   • Consultora: dúvidas + consultas, sem executar nada → plano Profissional;
+//   • Assistente: + ações com confirmação e voz → plano Equipe;
+//   • teste de 15 dias: Assistente nos primeiros NIX_TRIAL_FULL_DAYS dias; depois, Consultora.
 import type { AdminContext } from "@/lib/admin";
+import { NIX_TRIAL_FULL_DAYS } from "@/content/planos";
 import { hasTeamFeatures, type PlanContext } from "@/lib/plan";
+
+export type NixLevel = "consultora" | "assistente";
 
 export type NixAccess =
   /** sem botão: Nix desligada, sem chave, papel sem acesso ou demonstração */
   | { kind: "oculto" }
-  /** botão com cadeado: “A Nix está disponível no plano Equipe” (não chama a API) */
+  /** botão com cadeado: “A Nix está disponível a partir do plano Profissional” (não chama a API) */
   | { kind: "bloqueado" }
-  /** teste de 15 dias do Equipe: liberada o teste todo, com usos por dia (82) */
-  | { kind: "teste"; trialEndsAt: string }
-  /** Equipe pago (assinatura, cortesia ou antigo Completo), com teto de custo mensal */
-  | { kind: "pago" };
+  /** teste de 15 dias: Assistente até assistenteAte; depois Consultora com poucos usos por dia (95) */
+  | { kind: "teste"; level: NixLevel; trialEndsAt: string; assistenteAte: string }
+  /** plano pago ou cortesia: Consultora (Profissional) ou Assistente (Equipe, antigo Completo) */
+  | { kind: "pago"; level: NixLevel };
 
 /**
  * Nix ligada no servidor? NIX_ENABLED=1 (ou o antigo AGENTE_ENABLED=1, durante a transição)
@@ -36,33 +43,49 @@ export function nixAccess(ctx: Pick<AdminContext, "role" | "business">, plan: Pl
   if (ctx.role !== "owner" && ctx.role !== "reception") return { kind: "oculto" };
   if (ctx.business.is_demo) return { kind: "oculto" };
 
-  // Mesma ordem do agent_access (82). NÃO basta plan.kind === "equipe": conta sem assinatura também cai lá.
-  // 1) cortesia: Equipe libera; cortesia de outro plano não
-  if (plan.grant) return plan.grant.kind === "equipe" ? { kind: "pago" } : { kind: "bloqueado" };
-  // 2) conta sem assinatura = bloqueada (a cortesia já saiu acima; contas de teste recebem cortesia Equipe)
+  // Mesma ordem do nix_level (95). NÃO basta plan.kind: conta sem assinatura também cai em “equipe”.
+  // 1) cortesia: Equipe = Assistente; Profissional = Consultora
+  if (plan.grant) return { kind: "pago", level: plan.grant.kind === "equipe" ? "assistente" : "consultora" };
+  // 2) conta sem assinatura = bloqueada (a cortesia já saiu acima; contas de teste recebem cortesia)
   if (plan.internal) return { kind: "bloqueado" };
-  // 3) teste valendo: liberada o teste todo (os usos por dia o banco controla)
+  // 3) teste valendo: Assistente nos primeiros dias, depois Consultora (os usos do dia o banco controla)
   if (plan.status === "trialing" && plan.trialDaysLeft !== null && plan.trialDaysLeft > 0 && plan.trialEndsAt) {
-    return { kind: "teste", trialEndsAt: plan.trialEndsAt };
+    const ends = new Date(plan.trialEndsAt).getTime();
+    // teste antigo sem data de início: 15 dias antes do fim (como no banco)
+    const start = plan.trialStartedAt ? new Date(plan.trialStartedAt).getTime() : ends - 15 * 86_400_000;
+    const full = new Date(start + NIX_TRIAL_FULL_DAYS * 86_400_000);
+    return {
+      kind: "teste",
+      level: Date.now() < full.getTime() ? "assistente" : "consultora",
+      trialEndsAt: plan.trialEndsAt,
+      assistenteAte: full.toISOString(),
+    };
   }
-  // 4) assinatura Equipe (ou antigo Completo) paga ou em atraso, enquanto o sistema ainda trata como Equipe
-  if ((plan.status === "active" || plan.status === "past_due") && hasTeamFeatures(plan)) return { kind: "pago" };
+  // 4) assinatura paga ou em atraso, enquanto o sistema ainda trata o espaço no plano
+  if (plan.status === "active" || plan.status === "past_due") {
+    if (hasTeamFeatures(plan)) return { kind: "pago", level: "assistente" };
+    if (plan.kind === "profissional") return { kind: "pago", level: "consultora" };
+  }
   return { kind: "bloqueado" };
 }
 
+/** Nível em uso (null = sem Nix ou cadeado) */
+export const nixLevelOf = (a: NixAccess): NixLevel | null => (a.kind === "pago" || a.kind === "teste" ? a.level : null);
+
 /**
- * Fase 3 (ações com confirmação) ligada para este espaço? NIX_ACTIONS_ENABLED=1 (chave de volta) e o
- * endereço curto (slug) do espaço na lista NIX_ACTIONS_BUSINESSES (piloto), separada por vírgula.
- * Só a matriz age (a recepção segue só com dúvidas e consultas). Sem consultas (Fase 2), sem ações.
+ * Fase 3 (ações com confirmação) ligada para este espaço? Só no nível Assistente e só a matriz (a recepção
+ * segue com dúvidas e consultas), com as consultas (Fase 2) ligadas e NIX_ACTIONS_ENABLED=1 (chave de volta).
+ * NIX_ACTIONS_BUSINESSES (opcional): lista de endereços curtos (slug) separada por vírgula para restringir a
+ * um piloto; vazia = todos os espaços no nível Assistente.
  */
-export function nixActionsEnabled(business: { slug?: string | null }, role: string) {
-  if (role !== "owner" || !nixToolsEnabled()) return false;
+export function nixActionsEnabled(business: { slug?: string | null }, role: string, access: NixAccess) {
+  if (role !== "owner" || !nixToolsEnabled() || nixLevelOf(access) !== "assistente") return false;
   if (process.env.NIX_ACTIONS_ENABLED?.trim() !== "1") return false;
-  const slug = business.slug?.trim().toLowerCase();
-  if (!slug) return false;
   const list = (process.env.NIX_ACTIONS_BUSINESSES ?? "")
     .split(",")
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
-  return list.includes(slug);
+  if (list.length === 0) return true;
+  const slug = business.slug?.trim().toLowerCase();
+  return !!slug && list.includes(slug);
 }

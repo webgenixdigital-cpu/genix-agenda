@@ -19,7 +19,7 @@ import { NicheFlagsProvider } from "@/components/admin/niche-flags";
 import { PET_NICHE_ID } from "@/lib/pets";
 import { EmailConfirmedToast, EmailVerifyBanner } from "@/components/admin/email-verify-banner";
 import { NixChat } from "@/components/admin/nix/nix-chat";
-import { nixAccess, nixActionsEnabled, nixToolsEnabled } from "@/lib/nix/access";
+import { nixAccess, nixActionsEnabled, nixLevelOf, nixToolsEnabled } from "@/lib/nix/access";
 
 export const dynamic = "force-dynamic";
 
@@ -75,7 +75,8 @@ export default async function PainelLayout({ children }: { children: React.React
     waDisconnected = !!w?.genix_enabled && w.auto_enabled && w.status === "disconnected";
   }
 
-  // Nix (assistente, 60/82): Equipe pago ou teste de 15 dias; cadeado nos outros planos
+  // Nix (60/82/95): Consultora no Profissional, Assistente no Equipe; teste = Assistente nos 3 primeiros
+  // dias e Consultora depois; cadeado no Grátis e no Básico
   const nix = nixAccess(ctx, plan);
 
   const overdueExtra: { invoice_url: string | null } | null =
@@ -163,8 +164,11 @@ export default async function PainelLayout({ children }: { children: React.React
         <NixChat
           mode={nix.kind}
           trialEndsAt={nix.kind === "teste" ? nix.trialEndsAt : null}
+          nivel={nixLevelOf(nix)}
+          assistenteAte={nix.kind === "teste" ? nix.assistenteAte : null}
+          matriz={ctx.role === "owner"}
           consultas={nixToolsEnabled()}
-          acoes={nixActionsEnabled(ctx.business, ctx.role)}
+          acoes={nixActionsEnabled(ctx.business, ctx.role, nix)}
         />
       )}
     </>

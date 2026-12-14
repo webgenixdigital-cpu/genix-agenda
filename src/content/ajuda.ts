@@ -164,13 +164,14 @@ const AJUDA_TEXTOS = {
       "A conversa fica aberta enquanto você está na página; ao recarregar, começa de novo.",
     ],
     atencao: [
-      "Nos espaços com as ações liberadas, a matriz pode pedir para a Nix agendar, remarcar, confirmar, cadastrar um cliente, cancelar, concluir (uma forma de pagamento ou “depois”), registrar um pagamento pendente ou bloquear um período. Ela só prepara: aparece um cartão com o resumo, e nada muda até você tocar no botão do cartão (vale 5 minutos). Cancelar, concluir e pagamento vêm com um cartão de alerta e o botão diz exatamente o que vai acontecer.",
+      "A Nix tem dois níveis. Nix Consultora (plano Profissional): tira dúvidas e consulta, sem alterar nada. Nix Assistente (plano Equipe): também executa as tarefas da agenda.",
+      "Na Nix Assistente, a matriz pode pedir para a Nix agendar, remarcar, confirmar, cadastrar um cliente, cancelar, concluir (uma forma de pagamento ou “depois”), registrar um pagamento pendente ou bloquear um período. Ela só prepara: aparece um cartão com o resumo, e nada muda até você tocar no botão do cartão (vale 5 minutos). Cancelar, concluir e pagamento vêm com um cartão de alerta e o botão diz exatamente o que vai acontecer.",
       "Depois de cancelar pela Nix, o cartão mostra “Avisar pelo WhatsApp” com a mensagem pronta; o envio é seu. Pagamento dividido, desconto, receber vários itens do tutor, séries e bloqueios que se repetem continuam pelas telas.",
       "A recepção consulta agenda, clientes, pendências e metas; o caixa e as ações só a matriz.",
       "A conversa é processada pelo Claude, da Anthropic. Para responder, a Nix envia só o necessário: nome abreviado do cliente, serviço, horário e valor; nunca o telefone completo, observações ou documentos. Não envie senhas nem cartões.",
       "A Nix pode errar. Na dúvida, confira no ponto de Ajuda (?) de cada tela.",
-      "Recurso do plano Equipe (matriz e recepção). No teste de 15 dias, fica liberada o teste todo, com 3 perguntas por dia.",
-      "Cada espaço tem um limite de uso por mês. Se ele acabar, a Nix pausa até o dia 1º; todas as funções continuam nas telas normalmente.",
+      "No teste de 15 dias, a Nix Assistente fica liberada nos 3 primeiros dias. Depois, até o fim do teste, ela segue como Consultora, com 3 perguntas por dia.",
+      "Cada espaço tem um limite de pedidos por dia (Consultora 15, Assistente 40) e um limite de uso por mês. Acabou, a Nix volta no dia seguinte (ou no dia 1º); todas as funções continuam nas telas normalmente.",
     ],
   },
   metas: {

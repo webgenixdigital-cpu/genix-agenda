@@ -68,7 +68,7 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
 | `NIX_MODEL` | só servidor | opcional; padrão `claude-haiku-5-5` (`lib/nix/claude.ts`). Trocar aqui + redeploy; modelo novo precisa de preço em `lib/nix/pricing.ts` |
 | `NIX_USD_BRL` | só servidor | opcional; câmbio para o custo da Nix em R$ (padrão 5,60) |
 | `NIX_TOOLS_ENABLED` | só servidor | `1` liga a Fase 2 da Nix (consultas aos dados do espaço, só leitura); sem ela a Nix só tira dúvidas. É a chave de volta: desligar na Vercel + redeploy |
-| `NIX_ACTIONS_ENABLED` / `NIX_ACTIONS_BUSINESSES` | só servidor | Fase 3 da Nix (ações com confirmação, 94): `1` liga e a lista separada por vírgula diz os **slugs** dos espaços piloto (ex.: `webgenix`). Só a matriz; precisa da `NIX_TOOLS_ENABLED`. Chave de volta: tirar e redeploy |
+| `NIX_ACTIONS_ENABLED` / `NIX_ACTIONS_BUSINESSES` | só servidor | Fase 3 da Nix (ações com confirmação, 94/95): `1` liga para a matriz no nível Assistente (Equipe). A lista (opcional, separada por vírgula) restringe a **slugs** piloto (ex.: `webgenix`); vazia ou ausente = todos os espaços Assistente. Precisa da `NIX_TOOLS_ENABLED`. Chave de volta: tirar e redeploy |
 | `GEMINI_API_KEY` / `GEMINI_MODEL` | **só servidor** | sem uso no chat desde a 82; reservadas para a transcrição de voz (Fase 4) |
 
 - Nunca prefixar segredos com `NEXT_PUBLIC_`. Nunca importar `lib/supabase/admin.ts` em componente `"use client"`.
@@ -451,8 +451,8 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   absoluto: sincronizar, trocar de plano ou adiar não apagam nem duplicam o crédito; nunca abaixo de R$ 5.
 - **Nix, assistente (60; Claude desde a 82):** botão flutuante no painel (`components/admin/nix/nix-chat.tsx`) → `/api/nix`
   (Claude, `@anthropic-ai/sdk` com versão exata; modelo `NIX_MODEL`, padrão Haiku 5.5, effort `low`, streaming NDJSON).
-  Só **matriz e recepção**; **Equipe pago** (assinatura, cortesia Equipe, antigo Completo) e o **teste de 15 dias inteiro**
-  (3 usos/dia, `plans.ai_trial_daily_uses`); Grátis, Básico e Profissional veem o cadeado; staff e demo não veem.
+  Só **matriz e recepção**; desde a 95, **Profissional** (Consultora) e **Equipe** (Assistente), regras nos “Níveis”
+  abaixo; Grátis e Básico veem o cadeado; staff e demo não veem.
   Regra em `nixAccess` (`lib/nix/access.ts`) e no banco (`agent_access`). **Teto de custo real por espaço e mês** (fuso do
   espaço): `plans.ai_monthly_cost_brl` (Equipe R$ 7,50); ao chegar a 100% pausa até o dia 1º; a partir de 80% a matriz vê
   aviso em %/barra (sem R$). Rota **sem service role**: `nix_usage_check` (security definer; papel, plano, 10/min por
@@ -490,6 +490,17 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     marcados continuam → `createBlock`). Risco 3 = cartão de alerta e botão que diz o que faz (`card.botao`). Fora:
     pagamento dividido, desconto, fatura do tutor, série/visita inteira, reabrir, bloqueio recorrente e apagar bloqueio.
     Plano: `plano-nix-fase3b-acoes.md` nos arquivos do projeto.
+  - **Níveis (95, 14/12/2026):** `nix_level(bid)` = regra única: **Consultora** (dúvidas + consultas, nada executa) no
+    **Profissional** (inclusive cortesia Profissional) e **Assistente** (+ ações e, na 4b, voz) no **Equipe**; teste de 15
+    dias = Assistente nos `plans.ai_trial_full_days` (3) primeiros dias (desde `trial_started_at`; teste antigo = fim − 15
+    dias) e Consultora depois, com `ai_trial_daily_uses` (3). Grátis e Básico: cadeado. `agent_access` continua
+    'pago'|'teste'|null a partir do nível. Limite **por dia** em todos os níveis (`plans.ai_daily_uses`: Profissional 15,
+    Equipe 40; `nix_daily_limit`) + teto do mês como rede (`ai_monthly_cost_brl`: 4,00 / 12,00; `nix_monthly_cap` pelo
+    nível). `nix_usage_check` devolve `nivel`; `nix_action_propose/claim` exigem `assistente` (erro `PLANO_EQUIPE`).
+    No código: `nixAccess` devolve `level` (espelho; `NIX_TRIAL_FULL_DAYS` em `planos.ts`), `nixLevelOf`, e
+    `nixActionsEnabled(business, papel, acesso)` = matriz + Assistente + `NIX_ACTIONS_ENABLED=1`
+    (`NIX_ACTIONS_BUSINESSES` vazia = todos; com slugs = piloto). Recursos `nix` (Profissional) e `nixAssistente`
+    (Equipe) em `planos.ts`. Plano: `plano-nix-fase4-niveis-voz.md` nos arquivos do projeto.
   Plano das fases: `docs/agente-genix-plano.md` e o plano da Nix com Claude nos arquivos do projeto. As funções `ai_usage_hit/refund/tokens` (60) ficaram sem uso.
 - **Metas (58, Profissional e Equipe):** `business_goals` (faturamento, atendimentos, ticket médio, clientes novos; período
   até 366 dias; `professional_id` só no Equipe). Tela `/admin/metas` (fora do Financeiro): matriz e recepção criam/editam,

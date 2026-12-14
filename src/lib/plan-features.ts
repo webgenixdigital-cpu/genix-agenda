@@ -176,11 +176,11 @@ export const LOCKED_FEATURES: Record<
   },
   nix: {
     title: "Nix, sua assistente",
-    description: "Tire dúvidas do sistema conversando, a qualquer hora, sem procurar em menus.",
+    description: "Converse com a Nix: ela tira dúvidas, consulta a sua agenda e, no Equipe, executa as tarefas por você.",
     bullets: [
-      "Passo a passo de qualquer tela do Genix Agenda",
-      "Explica planos e recursos do jeito do seu espaço",
-      "Em breve: resumo do dia e ajuda com a agenda e o caixa",
+      "Nix Consultora (Profissional): agenda, horários livres, clientes e pendências numa pergunta",
+      "Nix Assistente (Equipe): agenda, remarca, conclui e bloqueia, sempre com a sua confirmação",
+      "Em breve na Assistente: pedidos por comando de voz",
     ],
     minPlan: minOf("nix"),
   },

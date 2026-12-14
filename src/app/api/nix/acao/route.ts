@@ -29,10 +29,12 @@ const fail = (status: number, error: string) => NextResponse.json({ ok: false, e
 export async function POST(req: Request) {
   if (!nixEnabled()) return fail(503, NIX_ERRORS.desligada);
   const ctx = await getAdminContext();
-  if (ctx.role !== "owner" || !nixActionsEnabled(ctx.business, ctx.role)) return fail(403, CLAIM_ERRORS.SEM_PERMISSAO);
+  if (ctx.role !== "owner") return fail(403, CLAIM_ERRORS.SEM_PERMISSAO);
   const plan = await getPlanContext(ctx.business.id);
   const access = nixAccess(ctx, plan);
   if (access.kind !== "pago" && access.kind !== "teste") return fail(403, NIX_ERRORS.plano);
+  // cancelar um cartão sempre pode; confirmar exige o nível Assistente (o banco confere de novo no claim)
+  const canAct = nixActionsEnabled(ctx.business, ctx.role, access);
 
   type Body = { id?: unknown; nonce?: unknown; decisao?: unknown };
   const body = (await req.json().catch(() => null)) as Body | null;
@@ -51,6 +53,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, status: "recusada" });
   }
 
+  if (!canAct) return fail(403, NIX_ERRORS.acoesSoAssistente);
   if (typeof nonce !== "string" || nonce.length < 16 || nonce.length > 64) return fail(400, CLAIM_ERRORS.CODIGO_INVALIDO);
   const { data: claimed, error: claimError } = await supabase.rpc("nix_action_claim", { p_id: id, p_nonce_hash: hashNonce(nonce) });
   if (claimError) {

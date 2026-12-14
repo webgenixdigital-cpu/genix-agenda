@@ -2,7 +2,9 @@
 
 export const NIX_TEXT = {
   titulo: "Nix",
-  subtitulo: "Sua assistente para tirar dúvidas do Genix Agenda.",
+  subtitulo: "Sua assistente da agenda no Genix Agenda.",
+  // 95: níveis
+  nivelNome: { consultora: "Nix Consultora", assistente: "Nix Assistente" },
   // balão ao lado da personagem (1 vez por dia por navegador)
   balao: "Oi, eu sou a Nix! Sou a assistente da sua agenda. Se tiver alguma dúvida, é só me chamar.",
   boasVindas:
@@ -14,7 +16,7 @@ export const NIX_TEXT = {
   ],
   // Fase 2 (consultas ligadas)
   boasVindasConsultas:
-    "Oi! Eu sou a Nix. Posso consultar a agenda, os horários livres, os clientes, as pendências e as metas, e tirar dúvidas do sistema. Por enquanto eu só consulto: não agendo nem altero nada.",
+    "Oi! Eu sou a Nix. Posso consultar a agenda, os horários livres, os clientes, as pendências e as metas, e tirar dúvidas do sistema. Aqui eu só consulto: não agendo nem altero nada.",
   sugestoesConsultas: [
     "Quem eu atendo hoje?",
     "Tem horário livre amanhã à tarde?",
@@ -66,7 +68,14 @@ export const NIX_TEXT = {
   placeholder: "Escreva sua dúvida…",
   rodape: "A Nix pode errar. Não envie senhas nem dados pessoais de clientes.",
   faixaTeste: (ate: string) => `Nix liberada no teste até ${ate}, com algumas perguntas por dia.`,
-  usosRestantes: (n: number) => (n === 1 ? "Resta 1 pergunta hoje." : `Restam ${n} perguntas hoje.`),
+  // 95: teste = Assistente nos primeiros dias, depois Consultora
+  faixaTesteAssistente: (ate: string) =>
+    `Nix Assistente liberada até ${ate}: ela consulta e prepara as tarefas da agenda para você. Depois, segue como Nix Consultora até o fim do teste.`,
+  faixaTesteConsultora: (ate: string) =>
+    `Até ${ate}, a Nix fica como Consultora, com algumas perguntas por dia. A Nix Assistente, que executa as tarefas, é do plano Equipe.`,
+  faixaConsultora: "Quer que a Nix execute as tarefas da agenda por você? A Nix Assistente vem no plano Equipe.",
+  verPlanos: "Ver planos",
+  usosRestantes: (n: number) => (n === 1 ? "Resta 1 pedido hoje." : `Restam ${n} pedidos hoje.`),
   continuarEquipe: "Continue com o plano Equipe",
   aviso80: (pct: number) =>
     `A Nix já usou ${Math.min(Math.round(pct), 100)}% do limite deste mês. Quando chegar a 100%, ela pausa até o dia 1º.`,
@@ -74,11 +83,14 @@ export const NIX_TEXT = {
 
 export const NIX_ERRORS = {
   desligada: "A Nix está desligada no momento.",
-  plano: "A Nix está disponível no plano Equipe.",
+  plano: "A Nix está disponível a partir do plano Profissional.",
+  acoesSoAssistente: "Executar tarefas pela Nix é da Nix Assistente, no plano Equipe. Faça pela tela.",
   semPermissao: "Seu acesso não inclui a Nix.",
   pergunta: (max: number) => `Escreva uma pergunta de até ${max} caracteres.`,
-  usosHoje: (n: number) =>
-    `Você usou a Nix ${n} ${n === 1 ? "vez" : "vezes"} hoje. No teste, são ${n} por dia; amanhã tem mais. No plano Equipe, o uso é bem maior.`,
+  usosHoje: (n: number, teste = false) =>
+    teste
+      ? `Você usou a Nix ${n} ${n === 1 ? "vez" : "vezes"} hoje. Neste período do teste, são ${n} por dia; amanhã tem mais.`
+      : `O espaço usou os ${n} pedidos de hoje da Nix. Amanhã tem mais; todas as funções continuam nas telas normalmente.`,
   teto:
     "A Nix atingiu o limite de uso deste mês e volta no dia 1º. Enquanto isso, todas as funções continuam nas telas normalmente.",
   muitasPerguntas: "Você mandou muitas perguntas seguidas. Espere 1 minuto e tente de novo.",

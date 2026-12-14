@@ -18,6 +18,8 @@ export type PlanContext = {
   status: "trialing" | "active" | "past_due" | "canceled" | "expired" | null;
   planId: string | null;
   trialEndsAt: string | null;
+  /** quando o teste começou (subscriptions.trial_started_at, 79a); null em testes antigos */
+  trialStartedAt: string | null;
   currentPeriodEnd: string | null;
   /** dias restantes do teste (só enquanto o teste está valendo) */
   trialDaysLeft: number | null;
@@ -61,7 +63,7 @@ export const getPlanContext = cache(async (businessId: string): Promise<PlanCont
     supabase.rpc("plan_kind", { bid: businessId }),
     supabase
       .from("subscriptions")
-      .select("status, plan_id, trial_ends_at, current_period_end, free_ends_at")
+      .select("status, plan_id, trial_ends_at, trial_started_at, current_period_end, free_ends_at")
       .eq("business_id", businessId)
       .maybeSingle(),
     // sem a tabela (migration 38 ainda não aplicada) vem erro → sem cortesia
@@ -77,7 +79,7 @@ export const getPlanContext = cache(async (businessId: string): Promise<PlanCont
   // sem a coluna free_ends_at (migration 52a ainda não aplicada): lê sem ela
   let sub = subRes.data as {
     status: string; plan_id: string | null; trial_ends_at: string | null;
-    current_period_end: string | null; free_ends_at?: string | null;
+    current_period_end: string | null; free_ends_at?: string | null; trial_started_at?: string | null;
   } | null;
   if (subRes.error) {
     const { data } = await supabase
@@ -116,6 +118,7 @@ export const getPlanContext = cache(async (businessId: string): Promise<PlanCont
     status: (sub?.status as PlanContext["status"]) ?? null,
     planId: sub?.plan_id ?? null,
     trialEndsAt: sub?.trial_ends_at ?? null,
+    trialStartedAt: sub?.trial_started_at ?? null,
     currentPeriodEnd: sub?.current_period_end ?? null,
     trialDaysLeft,
     internal: !sub || !!grant,

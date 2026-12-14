@@ -1,10 +1,11 @@
 // Nix (assistente) com Claude. Fase 1: dúvidas de uso. Fase 2 (NIX_TOOLS_ENABLED=1): consultas SÓ DE LEITURA
 // aos dados do espaço (lib/nix/tools.ts + executor.ts), com a sessão de quem pergunta (RLS), nunca service role.
-// Fase 3 (NIX_ACTIONS_ENABLED=1 + espaço em NIX_ACTIONS_BUSINESSES, só a matriz): o modelo PROPÕE ações
+// Fase 3 (NIX_ACTIONS_ENABLED=1, só a matriz, só no nível Assistente): o modelo PROPÕE ações
 // (lib/nix/actions.ts); a rota manda o cartão para a tela e só /api/nix/acao executa, com o toque da pessoa.
-// Acesso: Equipe pago ou teste de 15 dias (lib/nix/access.ts + agent_access no banco, 60/82).
-// Limites no banco (82): nix_usage_check reserva 1 uso ANTES do Claude (papel, plano, 10/min,
-// teto de custo do mês, usos do dia no teste); nix_usage_add grava custo e tokens DEPOIS.
+// Acesso (95): Consultora no Profissional, Assistente no Equipe; teste de 15 dias = Assistente nos 3
+// primeiros dias e Consultora depois (lib/nix/access.ts + nix_level/agent_access no banco).
+// Limites no banco (82/95): nix_usage_check reserva 1 uso ANTES do Claude (papel, plano, 10/min,
+// teto de custo do mês, limite do dia do nível); nix_usage_add grava custo e tokens DEPOIS.
 // Sem service role: as duas funções são security definer e conferem auth.uid().
 // Chave e modelo só no servidor (ANTHROPIC_API_KEY, NIX_MODEL).
 //
@@ -44,6 +45,8 @@ type Check = {
   permitido: boolean;
   motivo: "TETO" | "USOS_HOJE" | null;
   modo: "pago" | "teste";
+  /** 95: nível vindo do banco (fonte da verdade para as ações) */
+  nivel?: "consultora" | "assistente";
   percentual: number | null;
   usos_hoje: number | null;
   limite_usos_hoje: number | null;
@@ -126,7 +129,7 @@ export async function POST(req: Request) {
   if (!check.permitido) {
     const limite = check.limite_usos_hoje ?? 0;
     return check.motivo === "USOS_HOJE"
-      ? fail(429, NIX_ERRORS.usosHoje(limite), { motivo: "USOS_HOJE", restantes: 0 })
+      ? fail(429, NIX_ERRORS.usosHoje(limite, check.modo === "teste"), { motivo: "USOS_HOJE", restantes: 0 })
       : fail(429, NIX_ERRORS.teto, { motivo: "TETO", percentual: check.percentual });
   }
   const restantes =
@@ -139,8 +142,8 @@ export async function POST(req: Request) {
   // Fase 2: consultas ligadas? Ferramentas por papel (a recepção não recebe as de caixa)
   const role = ctx.role as "owner" | "reception";
   const toolsOn = nixToolsEnabled();
-  // Fase 3: propostas de ação só para a matriz dos espaços piloto
-  const actionsOn = toolsOn && nixActionsEnabled(ctx.business, role);
+  // Fase 3: propostas de ação só para a matriz no nível Assistente (o banco confirma o nível)
+  const actionsOn = toolsOn && check.nivel === "assistente" && nixActionsEnabled(ctx.business, role, access);
   const fixed = instrucaoFixa(publicPlans, toolsOn, actionsOn);
   const tools = toolsOn ? [...toolsFor(role), ...actionToolsFor(actionsOn)] : undefined;
   const nixCtx = nixCtxFrom(ctx.business, role, actionsOn);
@@ -152,6 +155,8 @@ export async function POST(req: Request) {
     plan: plan.kind,
     consultas: toolsOn,
     trial: access.kind === "teste",
+    nivel: check.nivel ?? access.level,
+    acoes: actionsOn,
     offer,
   });
 

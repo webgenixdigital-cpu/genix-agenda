@@ -171,6 +171,8 @@ function ActionCardView({
 
 const br = (iso: string) =>
   new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date(iso));
+/** “16/12 às 09:30” */
+const brHora = (iso: string) => `${br(iso)} às ${hora(iso)}`;
 
 /**
  * Texto da Nix: só **negrito** vira <strong>; listas com "* " / "- " viram "• "; "#" de título sai.
@@ -218,11 +220,20 @@ function NixText({ text }: { text: string }) {
 export function NixChat({
   mode,
   trialEndsAt,
+  nivel = null,
+  assistenteAte = null,
+  matriz = false,
   consultas = false,
   acoes = false,
 }: {
   mode: Mode;
   trialEndsAt?: string | null;
+  /** 95: Consultora (Profissional) ou Assistente (Equipe; primeiros dias do teste) */
+  nivel?: "consultora" | "assistente" | null;
+  /** teste: até quando vale a Assistente */
+  assistenteAte?: string | null;
+  /** quem fala é a matriz (o convite para o Equipe só aparece para ela) */
+  matriz?: boolean;
   /** Fase 2: consultas aos dados ligadas (NIX_TOOLS_ENABLED) */
   consultas?: boolean;
   /** Fase 3: ações com confirmação liberadas para este espaço (só a matriz) */
@@ -468,7 +479,7 @@ export function NixChat({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={locked ? "Nix, assistente (plano Equipe)" : "Abrir a Nix, assistente"}
+        aria-label={locked ? "Nix, assistente (a partir do plano Profissional)" : "Abrir a Nix, assistente"}
         className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-40 h-16 w-16 rounded-full border border-primary/25 bg-[radial-gradient(circle_at_50%_35%,#FFF8EE,#F5D9B4)] shadow-lg transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-95 lg:bottom-6 lg:right-6"
         data-testid="btn-nix"
       >
@@ -495,7 +506,14 @@ export function NixChat({
               <Image src="/nix/nix.webp" alt="" width={40} height={40} className="h-10 w-10 object-contain" /> Nix
               <Ajuda id="nix" className="-ml-1" />
             </SheetTitle>
-            <SheetDescription>{NIX_TEXT.subtitulo}</SheetDescription>
+            <SheetDescription>
+              {!locked && nivel ? (
+                <span className="font-medium text-primary" data-testid="nix-nivel">
+                  {NIX_TEXT.nivelNome[nivel]} ·{" "}
+                </span>
+              ) : null}
+              {NIX_TEXT.subtitulo}
+            </SheetDescription>
           </div>
 
           {locked ? (
@@ -506,7 +524,11 @@ export function NixChat({
             <>
               {mode === "teste" && trialEndsAt && (
                 <div className="border-b bg-amber-50 px-4 py-2 text-sm text-amber-900" data-testid="nix-faixa-teste">
-                  {NIX_TEXT.faixaTeste(br(trialEndsAt))}{" "}
+                  {nivel === "assistente" && assistenteAte
+                    ? NIX_TEXT.faixaTesteAssistente(brHora(assistenteAte))
+                    : nivel === "consultora"
+                      ? NIX_TEXT.faixaTesteConsultora(br(trialEndsAt))
+                      : NIX_TEXT.faixaTeste(br(trialEndsAt))}{" "}
                   <Link href="/admin/assinatura" className="inline-flex min-h-11 items-center font-semibold underline" onClick={() => setOpen(false)}>
                     {NIX_TEXT.continuarEquipe}
                   </Link>
@@ -518,6 +540,24 @@ export function NixChat({
                 </div>
               )}
 
+              {mode === "pago" && nivel === "consultora" && matriz && (
+                <div className="border-b bg-secondary/60 px-4 py-2 text-sm" data-testid="nix-faixa-consultora">
+                  {NIX_TEXT.faixaConsultora}{" "}
+                  <Link
+                    href="/admin/assinatura"
+                    className="inline-flex min-h-11 items-center font-semibold text-primary underline"
+                    onClick={() => setOpen(false)}
+                    data-testid="link-nix-ver-planos"
+                  >
+                    {NIX_TEXT.verPlanos}
+                  </Link>
+                </div>
+              )}
+              {mode === "pago" && left !== null && left <= 5 && (
+                <p className="border-b px-4 py-2 text-xs text-muted-foreground" data-testid="nix-usos-restantes-pago">
+                  {NIX_TEXT.usosRestantes(left)}
+                </p>
+              )}
               {pct !== null && pct >= AVISO_PCT && (
                 <div className="border-b bg-secondary/60 px-4 py-2 text-sm" data-testid="nix-aviso-80">
                   <p>{NIX_TEXT.aviso80(pct)}</p>

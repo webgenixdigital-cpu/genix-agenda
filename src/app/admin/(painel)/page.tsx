@@ -27,7 +27,7 @@ import { getPlanOffer } from "@/lib/plans-server";
 import { HomeTile, type HomeTileTone } from "@/components/admin/inicio/home-tile";
 import { ReferralHomeCard } from "@/components/admin/inicio/referral-home-card";
 import { NixHomeCard } from "@/components/admin/inicio/nix-home-card";
-import { nixAccess, nixLevelOf, nixVoiceEnabled } from "@/lib/nix/access";
+import { nixAccess, nixActionsEnabled, nixLevelOf, nixVoiceEnabled } from "@/lib/nix/access";
 import { Button } from "@/components/ui/button";
 import { PanelCard } from "@/components/ui/panel-card";
 import type { BookingStatus } from "@/lib/types";
@@ -268,7 +268,7 @@ export default async function Dashboard({ searchParams }: Props) {
   const showUpgrade = isOwner && !plan.internal && !allows(plan, "profissional");
   const upgradeInc = showUpgrade ? includedFrom(await getPlanOffer(business.id)) : {};
   const greeting = role === "staff" && d.meName ? firstName(d.meName) : business.name;
-  // 4c: card da Nix (matriz e recepção com a Nix liberada; sem acesso, o card de upgrade já mostra a Nix)
+  // 4c: card da Nix (matriz e recepção): Consultora/Assistente com atalhos; Grátis e Básico, descansando
   const nix = nixAccess(ctx, plan);
   const nixLevel = nixLevelOf(nix);
 
@@ -313,7 +313,15 @@ export default async function Dashboard({ searchParams }: Props) {
       )}
 
       {/* 4c: a Nix em destaque, acima dos quadros */}
-      {nixLevel && <NixHomeCard nivel={nixLevel} voz={nixVoiceEnabled(nix)} />}
+      {/* Grátis e Básico: a Nix aparece descansando (ao toque, avisa que precisa mudar de plano) */}
+      {nix.kind !== "oculto" && (
+        <NixHomeCard
+          nivel={nixLevel ?? "descansando"}
+          voz={nixVoiceEnabled(nix)}
+          acoes={nixActionsEnabled(business, role, nix)}
+          matriz={isOwner}
+        />
+      )}
 
       {/* Quadros: no computador (lg+) todos numa linha só, encolhendo para caber */}
       <section aria-label="Resumo" className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-flow-col lg:auto-cols-[minmax(0,1fr)] lg:grid-cols-none lg:gap-2 xl:gap-3" data-testid="quadros-inicio">

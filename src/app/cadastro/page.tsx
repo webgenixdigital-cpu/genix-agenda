@@ -1,4 +1,4 @@
-import { BASIC_DAYS, FREE_DAYS, PLAN_PROMISE, TRIAL_DAYS } from "@/content/planos";
+import { BASIC_DAYS, FREE_DAYS, PLAN_PROMISE, PRO_DAYS, TRIAL_DAYS } from "@/content/planos";
 import { NIX_PROMO } from "@/content/nix";
 import Image from "next/image";
 import Link from "next/link";
@@ -12,11 +12,12 @@ import { getActiveNiches } from "@/lib/niches";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Criar conta grátis | Genix Agenda" };
 
-// 96: 21 dias grátis = 14 dias com as funções do Básico + o teste do Equipe (7 dias, começa sozinho no dia 15)
+// 97: 21 dias grátis = 7 dias com as funções do Básico + 7 no Profissional + 7 no Equipe (cada etapa começa sozinha)
 const PERKS = [
   `${FREE_DAYS} dias grátis, sem cartão de crédito`,
   `${BASIC_DAYS} dias com as funções do Básico: agenda, clientes, lembretes e caixa`,
-  `Mais ${TRIAL_DAYS} dias do plano Equipe com tudo liberado, inclusive a vitrine de agendamento online (começa sozinho)`,
+  `Depois, ${PRO_DAYS} dias do Profissional, com a vitrine de agendamento online (começa sozinho)`,
+  `E mais ${TRIAL_DAYS} dias do Equipe, com tudo liberado, inclusive a Nix Assistente`,
   "Passo a passo guiado para deixar tudo pronto",
   `${PLAN_PROMISE.vitrineFrom}`,
 ];

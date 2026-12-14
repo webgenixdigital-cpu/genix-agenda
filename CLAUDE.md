@@ -79,18 +79,24 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
 
 ## 4. Decisões de produto (respeitar sempre)
 
-- **Freemium — 4 planos** (migrations 28a/28b, 52a/52b, 79, 81 e **96**): toda conta nova tem **21 dias grátis**
-  (divulgação mostra o total): os **14 primeiros no Grátis com as funções do Básico** (`expired`, como na 81) e os
-  **dias 15 a 21 no teste do Equipe, que começa sozinho** (`subscriptions.trial_scheduled_at` = cadastro + 14; o job
-  `teste-equipe-agendado` do pg_cron chama `start_scheduled_trials` a cada 10 min; o teste vai até `free_ends_at` =
-  cadastro + 21). Depois, só consulta. Nos dias 1 a 14 o dono pode **antecipar** o Equipe (“Antecipar o plano Equipe por 7 dias”,
-  `start_trial` com `trial_scheduled_at`: 7 dias do toque e o Grátis termina junto, os dias do Básico que faltavam são
-  perdidos; `TRIAL_CTA.anticipate*`, `scheduledTrial(plan)`);
-  contas anteriores à 96 mantêm as datas (45 dias) e quem não testou ainda tem o botão (`start_trial`, agora 7 dias,
-  `least` com o fim do Grátis; recusado faltando < 3 dias). **Assinou antes do fim:** a 1ª cobrança vence no dia da
-  assinatura e, paga, o webhook chama `end_free_period` (Grátis, teste e teste agendado acabam na hora). A oferta do
-  fim do teste segue a equipe ativa (1 profissional → Profissional; 2+ → Equipe). Nada é apagado.
-  Constantes `BASIC_DAYS` (14), `TRIAL_DAYS` (7), `FREE_DAYS` (21) em `planos.ts`; faixa `TRIAL_CTA.scheduled`.
+- **Freemium — 4 planos** (migrations 28a/28b, 52a/52b, 79, 81, 96 e **97**): toda conta nova tem **21 dias grátis**
+  (divulgação mostra o total) em **3 etapas que começam sozinhas**: dias **1 a 7 no Grátis com as funções do Básico**
+  (`expired`, como na 81), dias **8 a 14 no teste do Profissional** e dias **15 a 21 no teste do Equipe**.
+  `subscriptions.pro_scheduled_at` (cadastro + 7) e `trial_scheduled_at` (cadastro + 14); `trial_plan`
+  (`profissional`|`equipe`, null = Equipe, testes antigos) diz o plano do teste e `plan_kind` devolve ele. O job
+  `teste-equipe-agendado` do pg_cron chama `start_scheduled_trials` a cada 10 min (Básico → Profissional; Profissional →
+  Equipe, recomeçando `trial_started_at`); o teste vai até `free_ends_at` = cadastro + 21. Depois, só consulta.
+  **Antecipar** (`start_trial`, 1 vez por etapa; `nextTrialStage(plan)`, `TRIAL_CTA.anticipate*`): no Básico,
+  “Antecipar o plano Profissional por 7 dias” (7 de Profissional + 7 de Equipe a partir do toque, os dias do Básico que
+  faltavam são perdidos); no Profissional, “Antecipar o plano Equipe por 7 dias” (7 dias do toque, o grátis termina
+  junto). Nix: Consultora no teste do Profissional (usos do teste), Assistente nos 3 primeiros dias do Equipe.
+  Contas da 96 ainda no Básico foram convertidas na 97; contas anteriores à 96 mantêm as datas (45 dias) e quem não
+  testou ainda tem o botão (`start_trial`, 7 dias de Equipe, `least` com o fim do Grátis; recusado faltando < 3 dias).
+  **Assinou antes do fim:** a 1ª cobrança vence no dia da assinatura e, paga, o webhook chama `end_free_period`
+  (Grátis, testes e etapas agendadas acabam na hora). A oferta do fim do teste segue a equipe ativa
+  (1 profissional → Profissional; 2+ → Equipe). Nada é apagado.
+  Constantes `BASIC_DAYS`, `PRO_DAYS`, `TRIAL_DAYS` (7 cada), `FREE_DAYS` (21), `PRO_FROM_DAY`, `TEAM_FROM_DAY` em `planos.ts`;
+  faixas `TRIAL_CTA.scheduledPro` / `scheduledTeam` / `scheduled` (96).
   - **Cobrança × acesso (81):** `billing_tier` = situação de cobrança (corpo antigo do `access_tier`: pago/teste/cortesia
     × grátis); `access_tier` = acesso (Grátis com `free_ends_at > now()` = `completo`). `plan_kind` segue `gratis`
     (selo, nome, teto, Nix) e `plan_allows` trata o Grátis no prazo como Básico (`free_period_active`). Faixas e textos
@@ -502,7 +508,7 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     Plano: `plano-nix-fase3b-acoes.md` nos arquivos do projeto.
   - **Níveis (95, 14/12/2026):** `nix_level(bid)` = regra única: **Consultora** (dúvidas + consultas, nada executa) no
     **Profissional** (inclusive cortesia Profissional) e **Assistente** (+ ações e, na 4b, voz) no **Equipe**; teste do
-    Equipe (7 dias, dias 15 a 21 desde a 96) = Assistente nos `plans.ai_trial_full_days` (3) primeiros dias (desde `trial_started_at`; teste antigo = fim − 15
+    Equipe (7 dias, dias 15 a 21 desde a 96/97; o teste do Profissional da 97 = Consultora) = Assistente nos `plans.ai_trial_full_days` (3) primeiros dias (desde `trial_started_at`; teste antigo = fim − 15
     dias) e Consultora depois, com `ai_trial_daily_uses` (3). Grátis e Básico: cadeado. `agent_access` continua
     'pago'|'teste'|null a partir do nível. Limite **por dia** em todos os níveis (`plans.ai_daily_uses`: Profissional 15,
     Equipe 40; `nix_daily_limit`) + teto do mês como rede (`ai_monthly_cost_brl`: 4,00 / 12,00; `nix_monthly_cap` pelo

@@ -2,7 +2,7 @@ import { Ajuda } from "@/components/ajuda";
 import { Check, Clock, CreditCard, ExternalLink, Sparkles, XCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireRoles } from "@/lib/admin";
-import { allows, getPlanContext, PLAN_NAMES, recommendedKind } from "@/lib/plan";
+import { allows, getPlanContext, nextTrialStage, PLAN_NAMES, recommendedKind } from "@/lib/plan";
 import {
   cycleOfBilling, cycleOfPlanId, isLegacyPlanId, kindOfPlanId, PAID_KINDS, paidRank, type Cycle, type PaidKind,
 } from "@/lib/plan-ids";
@@ -165,6 +165,7 @@ export default async function AssinaturaPage({ searchParams }: { searchParams: {
   const isCanceledWithAccess = plan.status === "canceled" && plan.billing === "completo";
 
   const trialEnd = plan.trialEndsAt && plan.trialDaysLeft !== null ? br(plan.trialEndsAt) : null;
+  const trialStage = nextTrialStage(plan); // 96/97: próxima etapa do período grátis
   // 96: o plano começa na assinatura; pagando a 1ª cobrança, o teste e o Grátis terminam
   const inFreeTime = plan.trialDaysLeft !== null || (plan.billing === "gratis" && !plan.freeOver);
   const firstDueLabel = inFreeTime ? `hoje. ${PLAN_PROMISE.subscribeEnds}` : "hoje";
@@ -206,8 +207,13 @@ export default async function AssinaturaPage({ searchParams }: { searchParams: {
     statusTitle = "Assinatura cancelada";
     statusText = `Você continua no ${PLAN_NAMES[currentKind]} até ${br(plan.currentPeriodEnd!)}. Depois, a conta passa para o plano Grátis.`;
     StatusIcon = XCircle;
+  } else if (plan.trialDaysLeft !== null && trialStage?.from === "profissional") {
+    // 97: etapa do Profissional; o Equipe entra sozinho depois
+    statusTitle = "Teste grátis do plano Profissional";
+    statusText = `${TRIAL_CTA.scheduledTeam(br(trialStage.at))} O período grátis termina em ${trialEnd}; depois, o painel fica só para consulta até você assinar. Nada é apagado.`;
+    StatusIcon = Clock;
   } else if (plan.trialDaysLeft !== null) {
-    statusTitle = "Teste grátis do plano Equipe";
+    statusTitle = `Teste grátis do plano ${PLAN_NAMES[plan.trialPlan]}`;
     statusText = `Termina em ${trialEnd} (${daysLabel(plan.trialDaysLeft)}). Para continuar com tudo, inclusive a vitrine de agendamento online, assine o ${PLAN_NAMES[recommended]}. ${
       freeEnd && plan.freeEndsAt && new Date(plan.freeEndsAt).getTime() > new Date(plan.trialEndsAt ?? 0).getTime()
         ? `Sem assinatura, sua conta volta ao Grátis, com as funções do Básico, sem perder nada, até ${freeEnd}.`
@@ -223,10 +229,15 @@ export default async function AssinaturaPage({ searchParams }: { searchParams: {
     StatusIcon = XCircle;
   } else if (plan.billing === "gratis") {
     statusTitle = "Plano Grátis";
-    // 81/96: Grátis com as funções do Básico (contas novas: dias 1 a 14; antigas: a data gravada)
-    // 96: conta nova com o teste do Equipe agendado (dia 15)
-    const scheduled = plan.trialScheduledAt && new Date(plan.trialScheduledAt).getTime() > Date.now() ? br(plan.trialScheduledAt) : null;
-    statusText = `${scheduled ? TRIAL_CTA.scheduled(scheduled) : PLAN_PROMISE.basicSame}${
+    // 81/96/97: Grátis com as funções do Básico (contas novas: dias 1 a 7; antigas: a data gravada)
+    // 97: conta nova com o Profissional agendado (dia 8); 96: só o Equipe agendado
+    statusText = `${
+      trialStage
+        ? trialStage.next === "profissional"
+          ? TRIAL_CTA.scheduledPro(br(trialStage.at))
+          : TRIAL_CTA.scheduled(br(trialStage.at))
+        : PLAN_PROMISE.basicSame
+    }${
       freeEnd && plan.freeDaysLeft !== null
         ? ` O Grátis vale até ${freeEnd} (${daysLabel(plan.freeDaysLeft)}); depois, o painel fica só para consulta até você assinar.`
         : ""
@@ -239,7 +250,7 @@ export default async function AssinaturaPage({ searchParams }: { searchParams: {
     { label: "Plano atual", value: PLAN_NAMES[plan.kind], testid: "status-plano-atual" },
   ];
   if (plan.trialDaysLeft !== null && trialEnd) {
-    facts.push({ label: "Teste do Equipe", value: `até ${trialEnd} (${daysLabel(plan.trialDaysLeft)})`, testid: "status-dias-teste" });
+    facts.push({ label: `Teste do ${PLAN_NAMES[plan.trialPlan]}`, value: `até ${trialEnd} (${daysLabel(plan.trialDaysLeft)})`, testid: "status-dias-teste" });
   }
   if (plan.billing === "gratis" && freeEnd) {
     facts.push({

@@ -8,7 +8,7 @@
 // Nada de preço fixo no código: tudo vem da tabela plans. Dados de cliente só chegam pelas ferramentas,
 // já minimizados (executor.ts), e são tratados como DADOS, nunca como instruções.
 import { AJUDA } from "@/content/ajuda";
-import { BASIC_DAYS, FREE_DAYS, NIX_TRIAL_FULL_DAYS, TRIAL_DAYS } from "@/content/planos";
+import { BASIC_DAYS, FREE_DAYS, NIX_TRIAL_FULL_DAYS, PRO_DAYS, PRO_FROM_DAY, TEAM_FROM_DAY, TRIAL_DAYS } from "@/content/planos";
 import { brl } from "@/lib/format";
 import { PLAN_NAMES, type PlanKind } from "@/lib/plan-features";
 import type { OfferPlan, Plan } from "@/lib/plans-public";
@@ -38,7 +38,7 @@ function planosTexto(plans: Pick<Plan, "kind" | "billing_cycle" | "base_price" |
     const rows = plans.filter((p) => p.kind === kind);
     if (!rows.length) return null;
     if (kind === "gratis") {
-      return `- ${PLAN_NAMES.gratis}: conta nova tem ${FREE_DAYS} dias grátis do cadastro: os ${BASIC_DAYS} primeiros com as mesmas funções do Básico e os ${TRIAL_DAYS} seguintes no Equipe (teste, começa sozinho no dia ${BASIC_DAYS + 1}); depois, painel só consulta até assinar. Assinando antes, o plano começa na assinatura e o período grátis termina quando a 1ª cobrança é paga. Contas antigas mantêm a data do Grátis delas e podem ter o botão do teste (${TRIAL_DAYS} dias)`;
+      return `- ${PLAN_NAMES.gratis}: conta nova tem ${FREE_DAYS} dias grátis do cadastro: os ${BASIC_DAYS} primeiros com as mesmas funções do Básico, ${PRO_DAYS} no Profissional (teste, começa sozinho no dia ${PRO_FROM_DAY}) e ${TRIAL_DAYS} no Equipe (começa sozinho no dia ${TEAM_FROM_DAY}); o dono pode antecipar a etapa seguinte pela faixa do painel, perdendo os dias que faltavam da atual; depois, painel só consulta até assinar. Assinando antes, o plano começa na assinatura e o período grátis termina quando a 1ª cobrança é paga. Contas antigas mantêm a data do Grátis delas e podem ter o botão do teste (${TRIAL_DAYS} dias)`;
     }
     const prices = rows.map((p) => `${brl(p.base_price)}/${cycle(p.billing_cycle)}`).join(" ou ");
     const extra =
@@ -137,13 +137,13 @@ export function contextoDoMomento(o: {
         : o.role === "reception"
           ? "Nix Assistente do espaço, mas quem fala é a recepção: só dúvidas e consultas; tarefas pela Nix só a matriz pede"
           : "Nix Assistente, com as tarefas desligadas no momento: só dúvidas e consultas"
-      : `Nix Consultora (dúvidas e consultas; executar tarefas e comando de voz são da Nix Assistente, no plano Equipe${o.trial ? `, liberada nos ${NIX_TRIAL_FULL_DAYS} primeiros dias do teste` : ""})`;
+      : `Nix Consultora (dúvidas e consultas; executar tarefas e comando de voz são da Nix Assistente, no plano Equipe${o.trial ? `, liberada nos ${NIX_TRIAL_FULL_DAYS} primeiros dias do teste do Equipe` : ""})`;
   const precos = o.offer.length ? planosTexto(o.offer) : "";
   return `Contexto desta conversa:
 - Espaço: ${o.businessName}
 - Agora: ${o.now} (hoje = ${o.today})
 - Quem está falando: ${ROLE[o.role]}${o.consultas && o.role === "reception" ? " (sem acesso ao caixa)" : ""}
-- Plano do espaço: ${PLAN_NAMES[o.plan]}${o.trial ? ` (teste de ${TRIAL_DAYS} dias)` : ""}${o.nivel ? `\n- Nível da Nix: ${nivel}` : ""}${
+- Plano do espaço: ${PLAN_NAMES[o.plan]}${o.trial ? ` (teste grátis)` : ""}${o.nivel ? `\n- Nível da Nix: ${nivel}` : ""}${
     precos ? `\n\nPreços que este espaço pagaria hoje (use estes quando perguntarem quanto custa):\n${precos}` : ""
   }`;
 }

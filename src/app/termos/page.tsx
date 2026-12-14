@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LegalPage } from "@/components/legal-page";
 import { LEGAL } from "@/lib/legal";
-import { BASIC_DAYS, FREE_DAYS, REFERRAL_TEXT, TRIAL_DAYS } from "@/content/planos";
+import { BASIC_DAYS, FREE_DAYS, PRO_DAYS, REFERRAL_TEXT, TRIAL_DAYS } from "@/content/planos";
 
 export const metadata = { title: "Termos de Uso | Genix Agenda" };
 
@@ -34,7 +34,7 @@ export default function TermosPage() {
       <section>
         <h2>3. Planos, teste grátis e pagamento</h2>
         <ul>
-          <li><strong>Período grátis:</strong> toda conta nova recebe {FREE_DAYS} dias grátis contados do cadastro, sem cadastro de cartão: os {BASIC_DAYS} primeiros no plano Grátis, com as mesmas funções do plano Básico, e os {TRIAL_DAYS} seguintes no plano Equipe, com todos os recursos liberados (inclusive a vitrine com agendamento online). O plano Equipe é liberado automaticamente.</li>
+          <li><strong>Período grátis:</strong> toda conta nova recebe {FREE_DAYS} dias grátis contados do cadastro, sem cadastro de cartão: os {BASIC_DAYS} primeiros no plano Grátis, com as mesmas funções do plano Básico, os {PRO_DAYS} seguintes no plano Profissional (inclusive a vitrine com agendamento online) e os {TRIAL_DAYS} últimos no plano Equipe, com todos os recursos liberados. Cada etapa é liberada automaticamente. O titular pode antecipar a etapa seguinte uma vez por etapa; ao antecipar, os dias que faltavam da etapa atual são perdidos.</li>
           <li><strong>Plano Grátis:</strong> durante os {BASIC_DAYS} primeiros dias, a conta fica no plano Grátis, com recursos e limites informados na página de planos (por exemplo, número de profissionais ativos). Nenhum dado é apagado nas mudanças de plano.</li>
           <li><strong>Assinatura durante o período grátis:</strong> o plano contratado começa na data da assinatura, com a primeira cobrança vencendo nesse dia. Confirmado o pagamento, o período grátis restante é encerrado.</li>
           <li><strong>Vitrine e agendamento online:</strong> a vitrine com agendamento online pelo cliente, a confirmação automática, a presença no diretório de espaços e o pedido de avaliação após o atendimento fazem parte dos planos Profissional e Equipe (e do teste grátis). Nos planos Grátis e Básico, o link do estabelecimento funciona como cartão de visita, com serviços, preços, endereço, horários, avaliações já recebidas e botão para contato pelo WhatsApp, sem agendamento online. Agendamentos online já marcados antes de uma mudança de plano continuam válidos.</li>

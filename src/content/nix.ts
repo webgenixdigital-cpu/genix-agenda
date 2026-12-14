@@ -1,5 +1,5 @@
 // Textos da Nix (assistente): janela, erros e limites. Ajuda da tela: ajuda.ts → "nix".
-import { BASIC_DAYS, FREE_DAYS, NIX_TRIAL_FULL_DAYS, planTag, TRIAL_DAYS } from "@/content/planos";
+import { FREE_DAYS, NIX_TRIAL_FULL_DAYS, planTag, PRO_DAYS, TEAM_FROM_DAY, TRIAL_DAYS } from "@/content/planos";
 
 export const NIX_TEXT = {
   titulo: "Nix",
@@ -162,8 +162,8 @@ export const NIX_PROMO = {
     "Nada muda sem você",
     "Cada tarefa aparece num cartão com o resumo e só acontece com o seu toque em Confirmar. A Nix só vê os dados do seu espaço.",
   ] as const,
-  teste: `Nos ${FREE_DAYS} dias grátis, ${TRIAL_DAYS} são do plano Equipe. Nos ${NIX_TRIAL_FULL_DAYS} primeiros deles, a Nix Assistente trabalha por você.`,
-  cadastro: `Quando o plano Equipe for liberado (no ${BASIC_DAYS + 1}º dia, ou antes, se você antecipar), a Nix Assistente trabalha por você nos ${NIX_TRIAL_FULL_DAYS} primeiros dias: agenda, confirma e organiza, até por voz.`,
+  teste: `Nos ${FREE_DAYS} dias grátis, a Nix Consultora chega com o Profissional (${PRO_DAYS} dias) e a Nix Assistente com o Equipe (${TRIAL_DAYS} dias), trabalhando por você nos ${NIX_TRIAL_FULL_DAYS} primeiros.`,
+  cadastro: `Quando o plano Equipe for liberado (no ${TEAM_FROM_DAY}º dia, ou antes, se você antecipar), a Nix Assistente trabalha por você nos ${NIX_TRIAL_FULL_DAYS} primeiros dias: agenda, confirma e organiza, até por voz. Antes, no Profissional, a Nix Consultora responde sobre a sua agenda.`,
   inicio: {
     titulo: "Nix, sua assistente",
     consultora: "Pergunte quem você atende hoje, os horários livres ou o que está pendente.",

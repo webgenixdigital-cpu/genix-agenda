@@ -133,7 +133,7 @@ export function SignupForm({
       }
     }
 
-    // 2) cria o espaço (96: 14 dias no Grátis-Básico; o teste do Equipe começa sozinho no dia 15)
+    // 2) cria o espaço (97: 7 dias no Grátis-Básico; o Profissional começa sozinho no dia 8 e o Equipe no dia 15)
     const { error: rpcError } = await supabase.rpc("create_business_for_user", {
       p_owner_name: ownerName.trim(),
       p_business_name: businessName.trim(),

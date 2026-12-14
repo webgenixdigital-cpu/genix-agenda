@@ -1,7 +1,7 @@
 "use client";
 
-// Botão do teste do Equipe (79/81/96): "Testar todas as funções por X dias" (contas antigas) ou
-// "Antecipar o plano Equipe por 7 dias" (conta nova com o teste agendado: perde os dias do Básico que faltam).
+// Botão do teste (79/81/96/97): "Testar todas as funções por X dias" (contas antigas) ou "Antecipar o plano
+// Profissional/Equipe por 7 dias" (conta nova: perde os dias da etapa atual que faltam).
 // Aparece só quando o banco diz que o espaço pode começar o teste (trial_available).
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -10,7 +10,8 @@ import { toast } from "sonner";
 import { startTrial } from "@/app/admin/(painel)/assinatura/actions";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/use-confirm";
-import { TRIAL_CTA, TRIAL_DAYS } from "@/content/planos";
+import { PRO_DAYS, TRIAL_CTA, TRIAL_DAYS } from "@/content/planos";
+import type { NextTrialStage } from "@/lib/plan";
 import { cn } from "@/lib/utils";
 
 const endLabel = (iso: string | null | undefined, days: number) =>
@@ -30,8 +31,8 @@ export function StartTrialButton({
   testid?: string;
   /** dias que o teste vai durar (trialDaysFor) */
   days?: number;
-  /** 96: conta nova com o teste agendado; dias do Básico que serão perdidos */
-  anticipate?: { basicLeft: number } | null;
+  /** 96/97: próxima etapa do período grátis (nextTrialStage); left = dias da etapa atual que serão perdidos */
+  anticipate?: NextTrialStage | null;
 }) {
   const [pending, start] = useTransition();
   const [ask, confirmDialog] = useConfirm();
@@ -45,10 +46,10 @@ export function StartTrialButton({
       data-testid={testid}
       onClick={async () => {
         const ok = anticipate
-          ? await ask(TRIAL_CTA.anticipateConfirm(anticipate.basicLeft), {
-              title: TRIAL_CTA.anticipateTitle,
+          ? await ask(TRIAL_CTA.anticipateConfirm(anticipate, anticipate.left), {
+              title: TRIAL_CTA.anticipateTitle(anticipate),
               confirmLabel: TRIAL_CTA.anticipateLabel,
-              testId: "confirmar-antecipar-equipe",
+              testId: `confirmar-antecipar-${anticipate.next}`,
             })
           : await ask(TRIAL_CTA.confirm(days), { title: "Começar o teste", confirmLabel: "Começar agora", testId: "confirmar-comecar-teste" });
         if (!ok) return;
@@ -56,14 +57,18 @@ export function StartTrialButton({
           const r = await startTrial();
           if (!r) return; // demonstração
           if (r.ok) {
-            toast.success(TRIAL_CTA.started(endLabel(r.trialEndsAt, days)));
+            toast.success(
+              r.plan === "profissional"
+                ? TRIAL_CTA.startedPro(endLabel(null, PRO_DAYS), endLabel(r.trialEndsAt, PRO_DAYS + TRIAL_DAYS))
+                : TRIAL_CTA.started(endLabel(r.trialEndsAt, days))
+            );
             router.refresh();
           } else toast.error(r.error);
         });
       }}
     >
       {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Gift className="mr-2 h-4 w-4 shrink-0" />}
-      {anticipate ? TRIAL_CTA.anticipateButton : TRIAL_CTA.button(days)}
+      {anticipate ? TRIAL_CTA.anticipateButton(anticipate) : TRIAL_CTA.button(days)}
     </Button>
     {confirmDialog}
     </>

@@ -6,7 +6,7 @@
 // e o preço de lançamento de launch_offer() (getLaunchOffer, migration 53).
 // =====================================================================
 
-import { FREE_DAYS, NIX_TRIAL_FULL_DAYS, PLAN_PROMISE, REFERRAL_TEXT, TRIAL_DAYS, planTag } from "@/content/planos";
+import { FREE_DAYS, NIX_TRIAL_FULL_DAYS, PLAN_PROMISE, PRO_DAYS, REFERRAL_TEXT, TRIAL_DAYS, planTag } from "@/content/planos";
 
 /** Trecho de título com palavra grifada em dourado: [antes, grifo, depois] */
 export type Marked = readonly [string, string, string];
@@ -30,8 +30,8 @@ export const LANDING_NAV = {
   signup: { href: "/cadastro", label: "Começar grátis" },
 };
 
-/** Microgarantias do hero e do fechamento: o período grátis SOMADO (96, pedido do Leonardo, 14/12) */
-const LANDING_MICRO = ["Sem cartão", `${FREE_DAYS} dias grátis`, `${TRIAL_DAYS} deles com tudo do Equipe`];
+/** Microgarantias do hero e do fechamento: o período grátis SOMADO (96/97, pedido do Leonardo, 14/12) */
+const LANDING_MICRO = ["Sem cartão", `${FREE_DAYS} dias grátis`, "Básico, Profissional e Equipe"];
 
 export const LANDING_HERO = {
   /** selo acima do título: leva à seção da Nix */
@@ -42,7 +42,7 @@ export const LANDING_HERO = {
   cta: "Começar grátis",
   micro: LANDING_MICRO,
   /** linha abaixo das microgarantias */
-  nixTrial: `Nos ${FREE_DAYS} dias grátis, ${TRIAL_DAYS} são do plano Equipe. Nos ${NIX_TRIAL_FULL_DAYS} primeiros deles, a Nix Assistente trabalha por você.`,
+  nixTrial: `Nos ${FREE_DAYS} dias grátis, você passa pelos 3 planos. No Equipe, a Nix Assistente trabalha por você nos ${NIX_TRIAL_FULL_DAYS} primeiros dias.`,
   /** ilustração ao lado do título (nomes fictícios) */
   nix: {
     alt: "Nix, a colaboradora da agenda",
@@ -308,7 +308,7 @@ export const LANDING_FAQ = {
     },
     {
       q: "O cliente consegue agendar sozinho no plano Grátis?",
-      a: `No Grátis e no Básico, seu link é um cartão de visita: o cliente vê serviços, preços e avaliações e chama você pelo botão do WhatsApp. A vitrine com agendamento online 24h vem no Profissional e no Equipe. Nos ${TRIAL_DAYS} dias do plano Equipe incluídos nos ${FREE_DAYS} dias grátis, ela fica liberada.`,
+      a: `No Grátis e no Básico, seu link é um cartão de visita: o cliente vê serviços, preços e avaliações e chama você pelo botão do WhatsApp. A vitrine com agendamento online 24h vem no Profissional e no Equipe. Nos ${FREE_DAYS} dias grátis, ela fica liberada nos ${PRO_DAYS} dias do Profissional e nos ${TRIAL_DAYS} do Equipe.`,
     },
     {
       q: "É difícil começar?",
@@ -328,7 +328,7 @@ export const LANDING_FAQ = {
     },
     {
       q: "A Nix tem custo extra?",
-      a: `Não. A Nix Consultora já vem no Profissional e a Nix Assistente no Equipe, com um limite de uso por dia. Nos ${TRIAL_DAYS} dias do Equipe que vêm nos ${FREE_DAYS} dias grátis, a Assistente fica liberada nos ${NIX_TRIAL_FULL_DAYS} primeiros.`,
+      a: `Não. A Nix Consultora já vem no Profissional e a Nix Assistente no Equipe, com um limite de uso por dia. Nos ${FREE_DAYS} dias grátis, a Consultora aparece nos ${PRO_DAYS} dias do Profissional, e a Assistente nos ${NIX_TRIAL_FULL_DAYS} primeiros dias do Equipe.`,
     },
     { q: "Posso cancelar quando quiser?", a: "Sim, sem multa." },
   ],

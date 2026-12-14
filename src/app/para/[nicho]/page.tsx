@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { brl, duration } from "@/lib/format";
 import { getActiveNiches } from "@/lib/niches";
 import { getLaunchOffer, getPublicPlans } from "@/lib/plans-server";
-import { FREE_DAYS, PLAN_PROMISE, TRIAL_DAYS } from "@/content/planos";
+import { FREE_DAYS, PLAN_PROMISE } from "@/content/planos";
 
 export const revalidate = 3600;
 
@@ -43,7 +43,7 @@ const STEPS = [
 ];
 
 
-const TRUST = [`${FREE_DAYS} dias grátis`, `${TRIAL_DAYS} dias com tudo do Equipe`, "Sem cartão"];
+const TRUST = [`${FREE_DAYS} dias grátis`, "Básico, Profissional e Equipe", "Sem cartão"];
 
 // ---------------------------------------------------------------------
 // PARTE 2 — Página

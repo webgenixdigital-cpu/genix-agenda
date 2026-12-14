@@ -4,7 +4,7 @@
 // Níveis (14/12/2026):
 //   • Consultora: dúvidas + consultas, sem executar nada → plano Profissional;
 //   • Assistente: + ações com confirmação e voz → plano Equipe;
-//   • teste do Equipe (7 dias desde a 96): Assistente nos primeiros NIX_TRIAL_FULL_DAYS dias; depois, Consultora.
+//   • teste do Profissional (97): Consultora; teste do Equipe (7 dias desde a 96): Assistente nos primeiros NIX_TRIAL_FULL_DAYS dias; depois, Consultora.
 import type { AdminContext } from "@/lib/admin";
 import { NIX_TRIAL_FULL_DAYS } from "@/content/planos";
 import { hasTeamFeatures, type PlanContext } from "@/lib/plan";
@@ -16,8 +16,8 @@ export type NixAccess =
   | { kind: "oculto" }
   /** botão com cadeado: “A Nix está disponível a partir do plano Profissional” (não chama a API) */
   | { kind: "bloqueado" }
-  /** teste do Equipe: Assistente até assistenteAte; depois Consultora com poucos usos por dia (95) */
-  | { kind: "teste"; level: NixLevel; trialEndsAt: string; assistenteAte: string }
+  /** teste do Equipe: Assistente até assistenteAte; depois Consultora com poucos usos por dia (95); 97: teste do Profissional = Consultora (assistenteAte null) */
+  | { kind: "teste"; level: NixLevel; trialEndsAt: string; assistenteAte: string | null }
   /** plano pago ou cortesia: Consultora (Profissional) ou Assistente (Equipe, antigo Completo) */
   | { kind: "pago"; level: NixLevel };
 
@@ -50,6 +50,9 @@ export function nixAccess(ctx: Pick<AdminContext, "role" | "business">, plan: Pl
   if (plan.internal) return { kind: "bloqueado" };
   // 3) teste valendo: Assistente nos primeiros dias, depois Consultora (os usos do dia o banco controla)
   if (plan.status === "trialing" && plan.trialDaysLeft !== null && plan.trialDaysLeft > 0 && plan.trialEndsAt) {
+    // 97: teste do Profissional = Consultora até o Equipe entrar (os usos do teste o banco controla)
+    if (plan.trialPlan === "profissional")
+      return { kind: "teste", level: "consultora", trialEndsAt: plan.trialScheduledAt ?? plan.trialEndsAt, assistenteAte: null };
     const ends = new Date(plan.trialEndsAt).getTime();
     // teste antigo sem data de início: 15 dias antes do fim (como no banco)
     const start = plan.trialStartedAt ? new Date(plan.trialStartedAt).getTime() : ends - 15 * 86_400_000;

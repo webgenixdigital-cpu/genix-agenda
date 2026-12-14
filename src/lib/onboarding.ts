@@ -137,7 +137,7 @@ export function buildOnboarding(business: BusinessLike, plan: PlanContext, count
       title: "Escolha seu plano",
       why:
         plan.trialDaysLeft !== null
-          ? `Seu teste do plano Equipe termina em ${plan.trialDaysLeft} ${plan.trialDaysLeft === 1 ? "dia" : "dias"}. Para continuar com tudo, escolha o seu plano.`
+          ? `Seu teste do plano ${plan.trialPlan === "profissional" ? "Profissional" : "Equipe"} termina em ${plan.trialDaysLeft} ${plan.trialDaysLeft === 1 ? "dia" : "dias"}. Para continuar com tudo, escolha o seu plano.`
           : plan.trialAvailable
             ? TRIAL_CTA.note
             : `Básico: agenda sem prazo, link público, fila de véspera e financeiro. ${PLAN_PROMISE.vitrineFrom}.`,

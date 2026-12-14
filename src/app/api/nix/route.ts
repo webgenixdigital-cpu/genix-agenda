@@ -2,7 +2,7 @@
 // aos dados do espaço (lib/nix/tools.ts + executor.ts), com a sessão de quem pergunta (RLS), nunca service role.
 // Fase 3 (NIX_ACTIONS_ENABLED=1, só a matriz, só no nível Assistente): o modelo PROPÕE ações
 // (lib/nix/actions.ts); a rota manda o cartão para a tela e só /api/nix/acao executa, com o toque da pessoa.
-// Acesso (95): Consultora no Profissional, Assistente no Equipe; teste do Equipe (7 dias desde a 96) = Assistente nos 3
+// Acesso (95): Consultora no Profissional, Assistente no Equipe; teste do Profissional (97) = Consultora; teste do Equipe (7 dias desde a 96) = Assistente nos 3
 // primeiros dias e Consultora depois (lib/nix/access.ts + nix_level/agent_access no banco).
 // Limites no banco (82/95): nix_usage_check reserva 1 uso ANTES do Claude (papel, plano, 10/min,
 // teto de custo do mês, limite do dia do nível); nix_usage_add grava custo e tokens DEPOIS.

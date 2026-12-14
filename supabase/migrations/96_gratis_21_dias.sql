@@ -1,17 +1,19 @@
 -- =====================================================================
--- GENIX AGENDA — 96: 21 dias grátis = 7 dias no Equipe + 14 dias no Básico
+-- GENIX AGENDA — 96: 21 dias grátis = 14 dias no Básico + 7 dias no Equipe
 -- Rode o arquivo inteiro no SQL Editor, ANTES do merge. Tudo em begin/commit;
 -- pode rodar de novo sem erro. Não mexe em dados de contas que já existem.
 --
 -- Regra (Leonardo, 14/12/2026):
---   • cadastro novo: o teste do Equipe começa SOZINHO (7 dias, sem botão) e o
---     Grátis vai até o dia 21. Do 8º ao 21º dia, o Grátis com as funções do
---     Básico (o caminho de sempre depois do teste, 81). Depois, só consulta;
---   • a Nix segue a 95: Assistente nos 3 primeiros dias do teste (conta desde
---     trial_started_at, agora gravado no cadastro) e Consultora do 4º ao 7º;
+--   • cadastro novo: 21 dias grátis. Os 14 PRIMEIROS no Grátis com as funções
+--     do Básico (o caminho da 81) e os dias 15 a 21 no teste do Equipe, que
+--     começa SOZINHO (sem botão): subscriptions.trial_scheduled_at = cadastro
+--     + 14 dias; um relógio do pg_cron (a cada 10 min) liga o teste nessa hora,
+--     até o fim do Grátis (dia 21). Depois, só consulta (como hoje);
+--   • a Nix segue a 95: Assistente nos 3 primeiros dias do teste (dias 15 a
+--     17, desde trial_started_at) e Consultora nos dias 18 a 21;
 --   • assinou antes do fim: a 1ª cobrança vence no dia da assinatura (código)
---     e, quando ela é PAGA, o webhook chama end_free_period: o teste e o
---     Grátis acabam na hora (o plano pago vale a partir da assinatura);
+--     e, quando ela é PAGA, o webhook chama end_free_period: o Grátis, o teste
+--     e o teste agendado acabam na hora (o plano pago vale desde a assinatura);
 --   • contas que já existem mantêm as datas delas. Quem ainda não testou (só
 --     contas antigas chegam ao botão) testa o Equipe por 7 dias (antes 15).
 -- Reversão comentada no final.
@@ -21,8 +23,11 @@ begin;
 
 
 -- =====================================================================
--- PARTE 1 — Cadastro: teste de 7 dias já começado + Grátis de 21 dias
+-- PARTE 1 — Cadastro: 14 dias no Básico, depois 7 no Equipe (21 no total)
 -- =====================================================================
+-- quando o teste do Equipe agendado começa (null = sem teste agendado)
+alter table subscriptions add column if not exists trial_scheduled_at timestamptz;
+
 alter table subscriptions alter column free_ends_at set default (now() + interval '21 days');
 
 create or replace function create_business_for_user(
@@ -80,10 +85,10 @@ begin
   update professionals set name = trim(p_owner_name)
    where business_id = v_biz and user_id = v_uid;
 
-  -- 96: nasce no teste do Equipe por 7 dias (começa sozinho, sem botão) e o Grátis
-  -- vai até o dia 21: do 8º ao 21º, as funções do Básico (14 dias de bônus)
-  insert into subscriptions (business_id, status, trial_started_at, trial_ends_at, free_ends_at)
-  values (v_biz, 'trialing', now(), now() + interval '7 days', now() + interval '21 days');
+  -- 96: nasce no Grátis com as funções do Básico (status 'expired', como na 81) e com o teste
+  -- do Equipe agendado para o dia 15 (start_scheduled_trials liga; vai até o dia 21)
+  insert into subscriptions (business_id, status, trial_ends_at, free_ends_at, trial_scheduled_at)
+  values (v_biz, 'expired', now(), now() + interval '21 days', now() + interval '14 days');
 
   return json_build_object('business_id', v_biz, 'slug', v_slug);
 end;
@@ -94,8 +99,27 @@ grant execute on function create_business_for_user(text, text, business_segment,
 
 
 -- =====================================================================
--- PARTE 2 — Botão do teste (só contas antigas): 7 dias
+-- PARTE 2 — Botão do teste: só contas antigas (sem teste agendado), 7 dias
 -- =====================================================================
+create or replace function trial_available(bid uuid)
+returns boolean
+language sql stable security definer set search_path = public
+as $$
+  select active_plan_grant(bid) is null
+     and exists (
+       select 1 from subscriptions s
+        where s.business_id = bid
+          and s.status = 'expired'                            -- conta nova (79b/80)
+          and s.trial_started_at is null
+          and s.asaas_subscription_id is null
+          and s.plan_id is null
+          and s.free_ends_at > now() + interval '3 days'     -- 81: faltando 3 dias ou mais
+          and s.trial_scheduled_at is null                    -- 96: conta nova já tem o teste agendado
+     );
+$$;
+revoke all on function trial_available(uuid) from public, anon;
+grant execute on function trial_available(uuid) to authenticated, service_role;
+
 create or replace function start_trial(p_business uuid)
 returns json
 language plpgsql volatile security definer set search_path = public
@@ -127,10 +151,45 @@ grant execute on function start_trial(uuid) to authenticated;
 
 
 -- =====================================================================
--- PARTE 3 — Assinou antes do fim: a 1ª cobrança paga encerra o grátis
+-- PARTE 3 — Teste agendado: liga o Equipe no dia 15 (relógio do pg_cron)
+-- =====================================================================
+-- Só contas no Grátis (expired), sem teste começado, sem assinatura no Asaas, sem plano e
+-- sem cortesia. O teste vai até o fim do Grátis (dia 21). Devolve quantas contas ligou.
+create or replace function start_scheduled_trials()
+returns int
+language plpgsql volatile security definer set search_path = public
+as $$
+declare
+  v_n int;
+begin
+  update subscriptions s
+     set status             = 'trialing',
+         trial_started_at   = now(),
+         trial_ends_at      = least(now() + interval '7 days', s.free_ends_at),
+         trial_scheduled_at = null
+   where s.trial_scheduled_at <= now()
+     and s.status = 'expired'
+     and s.trial_started_at is null
+     and s.asaas_subscription_id is null
+     and s.plan_id is null
+     and s.free_ends_at > now()
+     and active_plan_grant(s.business_id) is null;
+  get diagnostics v_n = row_count;
+  return v_n;
+end;
+$$;
+revoke all on function start_scheduled_trials() from public, anon, authenticated;
+grant execute on function start_scheduled_trials() to service_role;
+
+-- relógio a cada 10 min (cron.schedule com o mesmo nome atualiza o job)
+select cron.schedule('teste-equipe-agendado', '*/10 * * * *', $cron$ select public.start_scheduled_trials() $cron$);
+
+
+-- =====================================================================
+-- PARTE 4 — Assinou antes do fim: a 1ª cobrança paga encerra o grátis
 -- =====================================================================
 -- Chamada pelo webhook do Asaas (service role) a cada cobrança paga.
--- Só age se ainda houver teste ou Grátis no futuro; depois disso não faz nada.
+-- Só age se ainda houver Grátis, teste ou teste agendado; depois não faz nada.
 -- Devolve true quando encerrou algo.
 create or replace function end_free_period(bid uuid)
 returns boolean
@@ -140,10 +199,11 @@ declare
   v_n int;
 begin
   update subscriptions
-     set trial_ends_at = least(trial_ends_at, now()),
-         free_ends_at  = least(free_ends_at, now())
+     set trial_ends_at      = least(trial_ends_at, now()),
+         free_ends_at       = least(free_ends_at, now()),
+         trial_scheduled_at = null
    where business_id = bid
-     and (trial_ends_at > now() or free_ends_at > now());
+     and (trial_ends_at > now() or free_ends_at > now() or trial_scheduled_at is not null);
   get diagnostics v_n = row_count;
   return v_n > 0;
 end;
@@ -157,36 +217,42 @@ commit;
 -- =====================================================================
 -- CONFERÊNCIA — rode DEPOIS
 -- =====================================================================
--- 1) Padrão do cadastro:
+-- 1) Padrão do cadastro e relógio:
 -- select column_default from information_schema.columns
 --  where table_name = 'subscriptions' and column_name = 'free_ends_at';   -- now() + '21 days'
+-- select jobname, schedule, active from cron.job where jobname = 'teste-equipe-agendado';  -- */10, true
 --
--- 2) Conta nova (crie uma de teste ou confira a próxima que se cadastrar). Esperado:
---    status = trialing, fim_teste = cadastro + 7, fim_gratis = cadastro + 21,
---    cobranca = completo, plano = equipe, profissional = true, pode_testar = false,
---    nivel_nix = assistente (3 primeiros dias), depois consultora.
--- select b.slug, b.created_at::date, s.status, s.trial_started_at, s.trial_ends_at, s.free_ends_at,
---        billing_tier(b.id) as cobranca, access_tier(b.id) as acesso, plan_kind(b.id) as plano,
---        plan_allows(b.id, 'profissional') as profissional, trial_available(b.id) as pode_testar,
---        nix_level(b.id) as nivel_nix
+-- 2) Conta nova (crie uma de teste com um e-mail seu). Esperado nos dias 1 a 14:
+--    status = expired, fim_gratis = cadastro + 21, teste_agendado = cadastro + 14,
+--    cobranca = gratis, acesso = completo, basico = true, profissional = false, pode_testar = false.
+--    A partir do dia 15 (até 10 min depois): status = trialing, fim_teste = cadastro + 21,
+--    profissional = true, nivel_nix = assistente (3 dias), depois consultora.
+-- select b.slug, b.created_at::date, s.status, s.trial_scheduled_at, s.trial_started_at, s.trial_ends_at,
+--        s.free_ends_at, billing_tier(b.id) as cobranca, access_tier(b.id) as acesso,
+--        plan_allows(b.id, 'basico') as basico, plan_allows(b.id, 'profissional') as profissional,
+--        trial_available(b.id) as pode_testar, nix_level(b.id) as nivel_nix
 --   from businesses b join subscriptions s on s.business_id = b.id
 --  order by b.created_at desc limit 5;
 --
 -- 3) Contas que já existem: nenhuma data muda (compare com o resultado de antes).
--- select b.slug, s.status, s.trial_ends_at::date, s.free_ends_at::date
+-- select b.slug, s.status, s.trial_ends_at::date, s.free_ends_at::date, s.trial_scheduled_at
 --   from businesses b join subscriptions s on s.business_id = b.id
 --  where not coalesce(b.is_demo, false) order by b.slug;
 --
--- 4) A nova função existe só para o servidor:
--- select has_function_privilege('authenticated', 'end_free_period(uuid)', 'execute');   -- false
+-- 4) As funções novas só para o servidor (as duas = false):
+-- select has_function_privilege('authenticated', 'end_free_period(uuid)', 'execute'),
+--        has_function_privilege('authenticated', 'start_scheduled_trials()', 'execute');
 
 
 -- =====================================================================
 -- REVERSÃO (rodar inteira; antes, volte o código se for o caso)
--- Contas criadas com a 96 mantêm as datas delas.
+-- Contas criadas com a 96 mantêm as datas delas (o teste agendado não liga mais).
 -- =====================================================================
 -- begin;
+-- select cron.unschedule('teste-equipe-agendado');
 -- alter table subscriptions alter column free_ends_at set default (now() + interval '45 days');
--- -- create_business_for_user e start_trial: rodar de novo as PARTES 4 e 5 da 81
+-- -- create_business_for_user, trial_available e start_trial: rodar de novo as PARTES 4 e 5 da 81
 -- drop function if exists end_free_period(uuid);
+-- drop function if exists start_scheduled_trials();
+-- -- a coluna trial_scheduled_at pode ficar (sem uso)
 -- commit;

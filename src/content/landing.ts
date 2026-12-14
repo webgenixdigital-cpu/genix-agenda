@@ -267,7 +267,7 @@ export const LANDING_FAQ = {
     },
     {
       q: "O cliente consegue agendar sozinho no plano Grátis?",
-      a: `No Grátis e no Básico, seu link é um cartão de visita: o cliente vê serviços, preços e avaliações e chama você pelo botão do WhatsApp. A vitrine com agendamento online 24h vem no Profissional e no Equipe. Nos ${TRIAL_DAYS} primeiros dias grátis, com o plano Equipe liberado, ela já funciona.`,
+      a: `No Grátis e no Básico, seu link é um cartão de visita: o cliente vê serviços, preços e avaliações e chama você pelo botão do WhatsApp. A vitrine com agendamento online 24h vem no Profissional e no Equipe. Nos ${TRIAL_DAYS} dias do plano Equipe incluídos nos ${FREE_DAYS} dias grátis, ela fica liberada.`,
     },
     {
       q: "É difícil começar?",

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AlertTriangle, Gift, Sparkles } from "lucide-react";
 import { PLAN_NAMES, recommendedKind, type PlanContext } from "@/lib/plan";
-import { FREE_WARN_DAYS, PLAN_PROMISE, trialDaysFor } from "@/content/planos";
+import { FREE_WARN_DAYS, PLAN_PROMISE, TRIAL_CTA, trialDaysFor } from "@/content/planos";
 import { StartTrialButton } from "@/components/admin/assinatura/start-trial-button";
 import { cn } from "@/lib/utils";
 
@@ -36,8 +36,8 @@ export function PlanBanner({
     const urgent = plan.trialDaysLeft <= 3;
     const days = plan.trialDaysLeft === 1 ? "falta 1 dia" : `faltam ${plan.trialDaysLeft} dias`;
     const offer = recommendedKind(activePros);
-    // 96: bônus do Grátis (funções do Básico) depois do teste
-    const bonusUntil =
+    // Grátis (funções do Básico) que sobra depois do teste: contas antigas; nas novas (96) o teste vai até o fim
+    const freeAfter =
       plan.freeEndsAt && new Date(plan.freeEndsAt).getTime() > new Date(plan.trialEndsAt ?? 0).getTime() ? dm(plan.freeEndsAt) : null;
     return (
       <div
@@ -51,13 +51,12 @@ export function PlanBanner({
           <Gift className="h-4 w-4 shrink-0 text-primary" />
           <span>
             <strong>Teste grátis do plano Equipe:</strong> {days}.
-            {urgent
-              ? ` Para continuar com tudo, inclusive a vitrine de agendamento online, assine o ${PLAN_NAMES[offer]}; senão, sua conta segue no Grátis, com as funções do Básico${
-                  bonusUntil ? ` até ${bonusUntil}` : ""
-                }.`
-              : bonusUntil
-                ? ` Depois, você segue no Grátis, com as funções do Básico, até ${bonusUntil}.`
-                : ""}
+            {urgent &&
+              ` Para continuar com tudo, inclusive a vitrine de agendamento online, assine o ${PLAN_NAMES[offer]}; ${
+                freeAfter
+                  ? `senão, sua conta volta ao Grátis, com as funções do Básico, até ${freeAfter}.`
+                  : "senão, o painel fica só para consulta até você assinar. Nada é apagado."
+              }`}
           </span>
         </p>
         <Link href="/admin/assinatura" className="font-semibold text-primary underline" data-testid="link-faixa-planos">
@@ -87,9 +86,11 @@ export function PlanBanner({
     );
   }
 
-  // Plano Grátis (81/96: funções do Básico; conta nova: dias 8 a 21)
+  // Plano Grátis (81/96: funções do Básico; conta nova: dias 1 a 14, depois o teste do Equipe)
   if (plan.billing === "gratis") {
-    const soon = plan.freeDaysLeft !== null && plan.freeDaysLeft <= FREE_WARN_DAYS;
+    // 96: com o teste do Equipe agendado, o aviso do fim fica para a faixa do teste
+    const pending = !!plan.trialScheduledAt && new Date(plan.trialScheduledAt).getTime() > Date.now();
+    const soon = !pending && plan.freeDaysLeft !== null && plan.freeDaysLeft <= FREE_WARN_DAYS;
     return (
       <div
         className={cn(
@@ -106,7 +107,9 @@ export function PlanBanner({
                 ? `Seu Grátis termina em ${plan.freeDaysLeft === 1 ? "1 dia" : `${plan.freeDaysLeft} dias`}${plan.freeEndsAt ? ` (${dm(plan.freeEndsAt)})` : ""}.`
                 : `Plano Grátis${plan.freeDaysLeft !== null ? ` · ${plan.freeDaysLeft === 1 ? "falta 1 dia" : `faltam ${plan.freeDaysLeft} dias`}` : ""}.`}
             </strong>{" "}
-            {PLAN_PROMISE.basicSame}
+            {plan.trialScheduledAt && new Date(plan.trialScheduledAt).getTime() > Date.now()
+              ? TRIAL_CTA.scheduled(dm(plan.trialScheduledAt))
+              : PLAN_PROMISE.basicSame}
           </span>
         </p>
         <ActivateBasic testid="link-faixa-ativar-basico" />

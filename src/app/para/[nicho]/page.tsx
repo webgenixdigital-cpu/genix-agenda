@@ -43,7 +43,7 @@ const STEPS = [
 ];
 
 
-const TRUST = [`${FREE_DAYS} dias grátis`, `Os ${TRIAL_DAYS} primeiros com tudo liberado`, "Sem cartão"];
+const TRUST = [`${FREE_DAYS} dias grátis`, `${TRIAL_DAYS} dias com tudo do Equipe`, "Sem cartão"];
 
 // ---------------------------------------------------------------------
 // PARTE 2 — Página

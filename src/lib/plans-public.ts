@@ -1,7 +1,7 @@
 // Planos para as páginas públicas ("/" e /para/[nicho]): leitura, tipos e FAQ.
 // Valores sempre da tabela plans (migrations 28a/28b/52); nada de preço fixo no código.
 import { brl } from "@/lib/format";
-import { BONUS_DAYS, FREE_DAYS, PLAN_PROMISE, TRIAL_DAYS, yearlyBonus } from "@/content/planos";
+import { BASIC_DAYS, FREE_DAYS, PLAN_PROMISE, TRIAL_DAYS, yearlyBonus } from "@/content/planos";
 
 export type Plan = {
   id: string;
@@ -160,7 +160,7 @@ export function planFaq(plans: Plan[]) {
   return [
     {
       q: "Quanto tempo dura o plano Grátis?",
-      a: `${FREE_DAYS} dias a partir do cadastro: os ${TRIAL_DAYS} primeiros com o plano Equipe e tudo liberado, e mais ${BONUS_DAYS} com as mesmas funções do Básico: agenda, clientes e ficha, lembretes da véspera, caixa e custo dos serviços, 1 profissional e o cartão de visita. ${PLAN_PROMISE.freeOver} O Básico custa${basicM ? ` ${brl(basicM.base_price)}/mês` : " pouco"}. Sem cartão.`,
+      a: `${FREE_DAYS} dias a partir do cadastro: os ${BASIC_DAYS} primeiros com as mesmas funções do Básico (agenda, clientes e ficha, lembretes da véspera, caixa e custo dos serviços, 1 profissional e o cartão de visita) e os ${TRIAL_DAYS} seguintes com o plano Equipe e tudo liberado. ${PLAN_PROMISE.freeOver} O Básico custa${basicM ? ` ${brl(basicM.base_price)}/mês` : " pouco"}. Sem cartão.`,
     },
     {
       q: "Qual a diferença entre Básico, Profissional e Equipe?",
@@ -173,8 +173,8 @@ export function planFaq(plans: Plan[]) {
         : `O Equipe já inclui ${included} profissionais; a partir daí, cada pessoa ativa tem um valor adicional.`,
     },
     {
-      q: `O que acontece depois dos ${TRIAL_DAYS} primeiros dias?`,
-      a: `A conta começa no plano Equipe com tudo liberado, inclusive a vitrine de agendamento online, sem cartão. Depois de ${TRIAL_DAYS} dias, escolha o Básico, o Profissional ou o Equipe. Se não assinar, a conta segue mais ${BONUS_DAYS} dias no Grátis, com as funções do Básico, e nada é apagado. ${PLAN_PROMISE.subscribeEnds}`,
+      q: `Como funcionam os ${TRIAL_DAYS} dias do plano Equipe?`,
+      a: `No ${BASIC_DAYS + 1}º dia depois do cadastro, o plano Equipe é liberado sozinho por ${TRIAL_DAYS} dias, com tudo, inclusive a vitrine de agendamento online, sem cartão. No fim, escolha o Básico, o Profissional ou o Equipe. ${PLAN_PROMISE.freeOver} ${PLAN_PROMISE.subscribeEnds}`,
     },
     {
       q: "Quais formas de pagamento são aceitas?",

@@ -1,4 +1,4 @@
-import { BONUS_DAYS, FREE_DAYS, PLAN_PROMISE, TRIAL_DAYS } from "@/content/planos";
+import { BASIC_DAYS, FREE_DAYS, PLAN_PROMISE, TRIAL_DAYS } from "@/content/planos";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
 import { redirect } from "next/navigation";
@@ -10,11 +10,11 @@ import { getActiveNiches } from "@/lib/niches";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Criar conta grátis | Genix Agenda" };
 
-// 96: 21 dias grátis = o teste do Equipe começa sozinho (7 dias) + 14 dias com as funções do Básico
+// 96: 21 dias grátis = 14 dias com as funções do Básico + o teste do Equipe (7 dias, começa sozinho no dia 15)
 const PERKS = [
   `${FREE_DAYS} dias grátis, sem cartão de crédito`,
-  `Os ${TRIAL_DAYS} primeiros com o plano Equipe e tudo liberado, inclusive a vitrine de agendamento online`,
-  `Mais ${BONUS_DAYS} dias com as funções do Básico: agenda, clientes, lembretes e caixa`,
+  `${BASIC_DAYS} dias com as funções do Básico: agenda, clientes, lembretes e caixa`,
+  `Mais ${TRIAL_DAYS} dias do plano Equipe com tudo liberado, inclusive a vitrine de agendamento online (começa sozinho)`,
   "Passo a passo guiado para deixar tudo pronto",
   `${PLAN_PROMISE.vitrineFrom}`,
 ];

@@ -80,13 +80,15 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
 ## 4. Decisões de produto (respeitar sempre)
 
 - **Freemium — 4 planos** (migrations 28a/28b, 52a/52b, 79, 81 e **96**): toda conta nova tem **21 dias grátis**
-  (divulgação mostra o total): nasce no **teste de 7 dias do Equipe, já começado** (`trialing`, `trial_started_at` no
-  cadastro) e depois segue **14 dias no Grátis com as funções do Básico** (`free_ends_at` = cadastro + 21). Sem botão
-  para contas novas; contas anteriores à 96 mantêm as datas (45 dias) e quem não testou ainda tem o botão
-  (`start_trial`, agora 7 dias, `least` com o fim do Grátis; recusado faltando < 3 dias). **Assinou antes do fim:** a 1ª
-  cobrança vence no dia da assinatura e, paga, o webhook chama `end_free_period` (teste e Grátis acabam na hora).
-  A oferta do fim do teste segue a equipe ativa (1 profissional → Profissional; 2+ → Equipe). Nada é apagado.
-  Constantes `TRIAL_DAYS` (7), `BONUS_DAYS` (14), `FREE_DAYS` (21) em `planos.ts`.
+  (divulgação mostra o total): os **14 primeiros no Grátis com as funções do Básico** (`expired`, como na 81) e os
+  **dias 15 a 21 no teste do Equipe, que começa sozinho** (`subscriptions.trial_scheduled_at` = cadastro + 14; o job
+  `teste-equipe-agendado` do pg_cron chama `start_scheduled_trials` a cada 10 min; o teste vai até `free_ends_at` =
+  cadastro + 21). Depois, só consulta. Sem botão para contas novas (`trial_available` exige `trial_scheduled_at` null);
+  contas anteriores à 96 mantêm as datas (45 dias) e quem não testou ainda tem o botão (`start_trial`, agora 7 dias,
+  `least` com o fim do Grátis; recusado faltando < 3 dias). **Assinou antes do fim:** a 1ª cobrança vence no dia da
+  assinatura e, paga, o webhook chama `end_free_period` (Grátis, teste e teste agendado acabam na hora). A oferta do
+  fim do teste segue a equipe ativa (1 profissional → Profissional; 2+ → Equipe). Nada é apagado.
+  Constantes `BASIC_DAYS` (14), `TRIAL_DAYS` (7), `FREE_DAYS` (21) em `planos.ts`; faixa `TRIAL_CTA.scheduled`.
   - **Cobrança × acesso (81):** `billing_tier` = situação de cobrança (corpo antigo do `access_tier`: pago/teste/cortesia
     × grátis); `access_tier` = acesso (Grátis com `free_ends_at > now()` = `completo`). `plan_kind` segue `gratis`
     (selo, nome, teto, Nix) e `plan_allows` trata o Grátis no prazo como Básico (`free_period_active`). Faixas e textos
@@ -99,7 +101,7 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     endereço, horários, avaliações já recebidas, botão “Agendar pelo WhatsApp”; `public_plan_info.card_only`), fora do
     diretório (`/espacos`, `/explorar`) e dentro do sitemap. Regra única no banco: `vitrine_online_allowed(bid)`
     (= `plan_allows(bid, 'profissional')`; cortesia e teste liberam). O limite de 6/dia do Grátis deixou de existir.
-  - **Grátis** (`subscriptions.free_ends_at`, 81/96): contas novas = cadastro + 21 dias (os 7 do teste ficam dentro);
+  - **Grátis** (`subscriptions.free_ends_at`, 81/96): contas novas = cadastro + 21 dias (os dias 15 a 21 são o teste do Equipe);
     contas anteriores mantêm a data gravada. **Mesmas funções do Básico** (caixa, fila de véspera, custo/margem, link em
     cartão de visita), **1 profissional**, com o selo "Feito com Genix Agenda". Painel: mensagem fixa “O plano Básico mantém
     exatamente as mesmas funções…” + “Ativar o Básico” (`/admin/assinatura?plano=basico`) e card de upgrade
@@ -498,7 +500,7 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     Plano: `plano-nix-fase3b-acoes.md` nos arquivos do projeto.
   - **Níveis (95, 14/12/2026):** `nix_level(bid)` = regra única: **Consultora** (dúvidas + consultas, nada executa) no
     **Profissional** (inclusive cortesia Profissional) e **Assistente** (+ ações e, na 4b, voz) no **Equipe**; teste do
-    Equipe (7 dias desde a 96) = Assistente nos `plans.ai_trial_full_days` (3) primeiros dias (desde `trial_started_at`; teste antigo = fim − 15
+    Equipe (7 dias, dias 15 a 21 desde a 96) = Assistente nos `plans.ai_trial_full_days` (3) primeiros dias (desde `trial_started_at`; teste antigo = fim − 15
     dias) e Consultora depois, com `ai_trial_daily_uses` (3). Grátis e Básico: cadeado. `agent_access` continua
     'pago'|'teste'|null a partir do nível. Limite **por dia** em todos os níveis (`plans.ai_daily_uses`: Profissional 15,
     Equipe 40; `nix_daily_limit`) + teto do mês como rede (`ai_monthly_cost_brl`: 4,00 / 12,00; `nix_monthly_cap` pelo

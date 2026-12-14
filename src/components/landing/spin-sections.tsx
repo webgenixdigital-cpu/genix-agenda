@@ -75,12 +75,6 @@ export function NeedSection() {
             </ul>
           </div>
         </div>
-        <p className="lp-reveal mt-10 text-center text-lg">
-          {p.bridge[0]}{" "}
-          <a href="#nix-em-acao" className="inline-flex min-h-11 items-center font-bold text-primary underline-offset-4 hover:underline" data-testid="link-necessidade-nix">
-            {p.bridge[1]} →
-          </a>
-        </p>
       </div>
     </section>
   );
@@ -97,27 +91,18 @@ export function SolutionSection() {
           <h2 className={lpHeadTitle}>{s.title}</h2>
         </div>
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {/* Nix em destaque: 2 colunas, fundo escuro, com a personagem */}
-          <div
-            className="lp-reveal relative flex flex-col items-start overflow-hidden rounded-[20px] bg-foreground p-6 pr-32 text-left text-background sm:col-span-2 md:p-8 md:pr-48"
-            data-testid="recurso-nix"
-          >
-            <p className="mb-2 text-[13px] font-bold text-[#F2C078]">{s.nix.from}</p>
-            <h3 className="mb-2 text-[24px] font-bold text-[#FAF7F2]">{s.nix.title}</h3>
-            <p className="mb-4 text-stone-300">{s.nix.text}</p>
-            <div className="mt-auto flex flex-wrap items-center gap-3">
-              <span className="inline-block rounded-full bg-stone-800 px-2.5 py-1 text-xs font-bold text-[#F2C078]">{s.nix.plan}</span>
-              <a href="#nix" className="inline-flex min-h-11 items-center text-sm font-bold text-[#F2C078] underline-offset-4 hover:underline" data-testid="link-recurso-nix">
+          {/* Nix: um card como os outros, com a personagem */}
+          <div className={`lp-reveal ${lpCard} relative flex flex-col items-start overflow-hidden pr-24 md:pr-28`} data-testid="recurso-nix">
+            <p className="mb-2 text-[13px] font-bold text-primary">{s.nix.from}</p>
+            <h3 className="mb-2 text-[21px] font-bold">{s.nix.title}</h3>
+            <p className="mb-4 text-muted-foreground">{s.nix.text}</p>
+            <div className="mt-auto flex flex-wrap items-center gap-x-3">
+              <span className="inline-block rounded-full bg-secondary px-2.5 py-1 text-xs font-bold text-primary">{s.nix.plan}</span>
+              <a href="#nix" className="inline-flex min-h-11 items-center text-sm font-bold text-primary underline-offset-4 hover:underline" data-testid="link-recurso-nix">
                 {s.nix.link} →
               </a>
             </div>
-            <Image
-              src="/nix/poses/agenda.webp"
-              alt=""
-              width={360}
-              height={401}
-              className="absolute -right-2 bottom-2 h-36 w-auto drop-shadow-[0_8px_16px_rgba(0,0,0,0.5)] md:right-2 md:h-48"
-            />
+            <Image src="/nix/poses/agenda.webp" alt="" width={360} height={403} className="absolute right-2 top-4 h-24 w-auto md:h-28" />
           </div>
           {s.items.map((f) => (
             <div key={f.title} className={`lp-reveal ${lpCard} flex flex-col items-start`}>

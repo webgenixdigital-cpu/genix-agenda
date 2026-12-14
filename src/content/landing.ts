@@ -20,8 +20,8 @@ export const LANDING_SEO = {
 export const LANDING_NAV = {
   ariaLabel: "Principal",
   links: [
-    { href: "#nix-em-acao", label: "Nix", testid: "link-nav-nix", novo: true },
     { href: "#recursos", label: "Recursos", testid: "link-nav-recursos" },
+    { href: "#nix", label: "Nix", testid: "link-nav-nix", novo: true },
     { href: "#planos", label: "Planos", testid: "link-nav-planos" },
     { href: "#duvidas", label: "Dúvidas", testid: "link-nav-duvidas" },
   ],
@@ -34,35 +34,22 @@ export const LANDING_NAV = {
 const LANDING_MICRO = PLAN_MICRO;
 
 export const LANDING_HERO = {
-  /** selo acima do título (destaque da Nix) */
-  kicker: "Novo: Nix, a assistente que entende sua voz",
-  title: ["Você atende. A ", "Nix", " cuida da agenda."] as const,
-  lead: "Agenda online, lembretes no WhatsApp e caixa organizado, com uma assistente que agenda, remarca e confirma quando você pede. Escrevendo ou falando.",
+  /** selo acima do título: leva à seção da Nix */
+  kicker: "Conheça a Nix, sua colaboradora na agenda",
+  title: ["Sua agenda cheia, ", "sem viver no WhatsApp", "."] as const,
+  lead: "Um sistema completo, simples e moderno para agenda, clientes e caixa. E a Nix, sua colaboradora, que consulta as informações e faz as tarefas quando você pede.",
   inputPlaceholder: "Seu e-mail ou WhatsApp",
   cta: "Começar grátis",
   micro: LANDING_MICRO,
   /** linha abaixo das microgarantias */
   nixTrial: `Teste o Equipe por ${TRIAL_DAYS} dias. Nos ${NIX_TRIAL_FULL_DAYS} primeiros, a Nix Assistente trabalha por você.`,
-};
-
-/** Mock do celular (ilustração; nomes fictícios) */
-export const LANDING_PHONE = {
-  day: "Hoje · quinta",
-  count: "3 atendimentos",
-  slots: [
-    { time: "09:00", service: "Corte + escova", customer: "Ana Souza" },
-    { time: "10:30", service: "Manicure", customer: "Júlia Lima" },
-    { time: "14:00", service: "Coloração", customer: "Bia Rocha" },
-  ],
-  confirmed: "Confirmado",
-  reminderLabel: "Lembrete automático · 12:30",
-  reminderText: "Oi, Bia! Passando para lembrar do seu horário hoje às 14h, com a Carla. Até já! 💛",
-  /** balão da Nix ao lado do celular */
-  nixBubble: "Prontinho: Ana, amanhã às 10h, escova. É só confirmar.",
-  floats: [
-    { value: "+12", label: "agendamentos online esta semana" },
-    { value: "4 tipos", label: "de mensagem automática" },
-  ],
+  /** ilustração ao lado do título (nomes fictícios) */
+  nix: {
+    alt: "Nix, a colaboradora da agenda",
+    pergunta: "Quem eu atendo amanhã?",
+    resposta: "5 atendimentos, o primeiro às 9h.",
+    card: { linha: "Ana · amanhã, 10h · Escova", botao: "Confirmar" },
+  },
 };
 
 export const LANDING_NICHES = ["Salões", "Barbearias", "Manicures", "Estética", "Sobrancelha e cílios", "Massoterapia", "Tatuagem", "Personal trainer"];
@@ -112,16 +99,14 @@ export const LANDING_NEED = {
       "Faturamento e relatório para o contador",
     ],
   },
-  /** ponte para a Nix: [texto, link] */
-  bridge: ["E se alguém cuidasse disso enquanto você atende?", "Conheça a Nix"] as const,
 };
 
-/** Nix em ação (logo depois do hero): conversa em 4 passos, uma pose da personagem em cada.
- *  Ilustração com nomes fictícios. */
-export const LANDING_NIX_ACTION = {
-  kicker: "Nix em ação",
-  title: "Fale com a Nix como você fala com a sua recepcionista",
-  lead: "Você pede do seu jeito, escrevendo ou falando. A Nix consulta a agenda, prepara tudo e só faz depois do seu toque.",
+/** Conheça a Nix: como ela trabalha (4 passos) e a Nix de cada plano. Ilustração com nomes fictícios. */
+export const LANDING_NIX = {
+  kicker: "Conheça a Nix",
+  title: "A Nix trabalha com você, do jeito do seu plano",
+  lead: "Ela é a colaboradora interna do sistema: consulta as informações quando você pergunta e, no Equipe, faz as tarefas da agenda. Escrevendo ou falando.",
+  stepsTitle: "Como ela trabalha",
   steps: [
     { id: "ouvindo", pose: "ouvindo", label: "Ouvindo", text: "“Nix, encaixa a Júlia sexta às 15h para manicure.”", you: true },
     { id: "pensando", pose: "pensando", label: "Pensando", text: "Consultando a agenda… Sexta às 15h está livre com a Carla." },
@@ -129,7 +114,33 @@ export const LANDING_NIX_ACTION = {
     { id: "concluida", pose: "concluido", label: "Concluída", text: "Pronto! Júlia agendada para sexta às 15h." },
   ],
   card: { title: "Novo agendamento", lines: ["Júlia · Manicure", "Sexta, 15:00 · Carla"], button: "Confirmar" },
-  more: "Ver o que a Nix faz em cada plano",
+  plansTitle: "A Nix de cada plano",
+  plans: [
+    {
+      id: "basico",
+      pose: "pausada",
+      plano: "Grátis e Básico",
+      nome: "Nix descansando",
+      texto: "Ela fica descansando e acorda quando você passa para o Profissional ou o Equipe.",
+      itens: [] as string[],
+    },
+    {
+      id: "consultora",
+      pose: "ajuda",
+      plano: planTag("nix"),
+      nome: "Nix Consultora",
+      texto: "Tira dúvidas de uso e consulta as informações do seu espaço, sem mudar nada.",
+      itens: ["“Quem eu atendo amanhã?”", "“Quais horários tenho livres na sexta?”", "“Quem está com pagamento pendente?”"],
+    },
+    {
+      id: "assistente",
+      pose: "agenda",
+      plano: planTag("nixAssistente"),
+      nome: "Nix Assistente executiva",
+      texto: "Tudo da Consultora e, além disso, faz as tarefas da agenda na plataforma, também por comando de voz.",
+      itens: ["Agenda, remarca, confirma e cancela", "Conclui atendimentos e registra pagamentos", "Cadastra clientes e bloqueia horários", "Pedidos por voz e resposta falada"],
+    },
+  ],
 };
 
 /** Etiquetas de plano dos cards: vêm do catálogo (src/content/planos.ts, FEATURES) */
@@ -137,11 +148,11 @@ export const LANDING_NIX_ACTION = {
 export const LANDING_SOLUTION = {
   kicker: "Como resolve",
   title: "Cada recurso existe para acabar com uma dor",
-  /** card em destaque, antes dos demais */
+  /** card da Nix (mesmo tamanho dos outros, primeiro da lista) */
   nix: {
-    from: "Acaba com a agenda na sua cabeça",
-    title: "Nix, sua assistente",
-    text: "Sua assistente dentro da agenda. Tira dúvidas, consulta horários e faz as tarefas quando você pede, até por voz.",
+    from: "Acaba com a informação perdida",
+    title: "Nix, sua colaboradora",
+    text: "Colaboradora interna: consulta as informações do sistema e, no Equipe, faz as ações por você.",
     plan: planTag("nix"),
     link: "Conhecer a Nix",
   },
@@ -331,7 +342,7 @@ export const LANDING_CLOSING = {
   title: ["Quanto tempo você quer ", "continuar perdendo", " com faltas e mensagens?"] as Marked,
   cta: "Começar grátis",
   micro: LANDING_MICRO,
-  nix: "Sua agenda cheia, sem viver no WhatsApp. E agora com a Nix do seu lado.",
+  nix: "Sua agenda organizada. E a Nix do seu lado quando você precisar.",
 };
 
 export const LANDING_FOOTER = {

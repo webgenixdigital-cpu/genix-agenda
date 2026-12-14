@@ -516,7 +516,7 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     (só com a Nix liberada) abre a conversa pelo evento `NIX_OPEN_EVENT`. Personagem flutuante maior (72 px).
     **Landing com a Nix (14/12, 2ª versão):** a página vende o sistema completo e a Nix é a colaboradora interna.
     Hero: “Sua agenda cheia, sem viver no WhatsApp.”, sem foto (a `LANDING_HERO_IMAGE` ficou sem uso), com a Nix grande
-    flutuando + consulta e cartão de ação (`HeroNix` em `hero.tsx`). Recursos: card da Nix do mesmo tamanho dos outros.
+    flutuando + cartão de ação, sem balões na frente do rosto (`HeroNix` em `hero.tsx`). Recursos: card da Nix do mesmo tamanho dos outros.
     “Conheça a Nix” (`#nix`, `nix-section.tsx`): 4 passos (ouvindo → pensando → confirmando → concluída), a Nix de cada
     plano (descansando no Grátis/Básico, Consultora no Profissional, Assistente executiva no Equipe), “Nada muda sem
     você” e o teste. 4 perguntas no FAQ e a Nix no fechamento. Textos em `content/landing.ts` (`LANDING_HERO.nix`,

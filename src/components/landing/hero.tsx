@@ -17,10 +17,6 @@ export function MicroList({ items, className = "", checkClassName = "text-primar
   );
 }
 
-/** Balão de fala da Nix: o mesmo do app (fundo escuro, texto bege em itálico) */
-const nixBubble =
-  "rounded-[16px_16px_16px_4px] border border-[#C47B47]/40 bg-[#1C1917] px-3.5 py-2.5 text-left text-[13px] italic leading-snug text-[#F5D9B4] shadow-lg";
-
 /**
  * Ilustração do hero: a Nix grande, flutuando, com uma consulta (Consultora) e um cartão de ação (Assistente).
  * No celular ela fica menor, acima do título, com um balão só.
@@ -39,19 +35,6 @@ function HeroNix() {
         priority
         className="nix-float relative h-48 w-auto drop-shadow-[0_14px_28px_rgba(0,0,0,0.55)] min-[900px]:h-[400px] xl:h-[440px]"
       />
-
-      {/* consulta: pergunta + resposta (no celular, só a resposta) */}
-      <div className="absolute -left-[14%] top-[10%] hidden flex-col items-start gap-2 min-[900px]:flex xl:-left-[16%]">
-        <p className="lp-rise max-w-[170px] rounded-[16px_16px_4px_16px] bg-primary px-3.5 py-2.5 text-[13px] text-primary-foreground shadow-lg" style={{ animationDelay: "0.6s" }}>
-          {n.pergunta}
-        </p>
-        <p className={`lp-rise max-w-[170px] ${nixBubble}`} style={{ animationDelay: "1.2s" }}>
-          {n.resposta}
-        </p>
-      </div>
-      <p className={`lp-rise absolute -right-1 top-2 max-w-[150px] min-[900px]:hidden ${nixBubble}`} style={{ animationDelay: "0.8s" }}>
-        {n.resposta}
-      </p>
 
       {/* ação: cartão para confirmar */}
       <div

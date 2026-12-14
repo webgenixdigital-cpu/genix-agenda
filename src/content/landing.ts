@@ -6,7 +6,7 @@
 // e o preço de lançamento de launch_offer() (getLaunchOffer, migration 53).
 // =====================================================================
 
-import { FREE_DAYS, NIX_TRIAL_FULL_DAYS, PLAN_MICRO, PLAN_PROMISE, REFERRAL_TEXT, TRIAL_DAYS, planTag } from "@/content/planos";
+import { FREE_DAYS, NIX_TRIAL_FULL_DAYS, PLAN_PROMISE, REFERRAL_TEXT, TRIAL_DAYS, planTag } from "@/content/planos";
 
 /** Trecho de título com palavra grifada em dourado: [antes, grifo, depois] */
 export type Marked = readonly [string, string, string];
@@ -30,8 +30,8 @@ export const LANDING_NAV = {
   signup: { href: "/cadastro", label: "Começar grátis" },
 };
 
-/** Microgarantias do hero e do fechamento */
-const LANDING_MICRO = PLAN_MICRO;
+/** Microgarantias do hero e do fechamento: só o teste de 15 dias (pedido do Leonardo, 14/12) */
+const LANDING_MICRO = ["Sem cartão", `${TRIAL_DAYS} dias grátis com tudo liberado`];
 
 export const LANDING_HERO = {
   /** selo acima do título: leva à seção da Nix */
@@ -46,8 +46,6 @@ export const LANDING_HERO = {
   /** ilustração ao lado do título (nomes fictícios) */
   nix: {
     alt: "Nix, a colaboradora da agenda",
-    pergunta: "Quem eu atendo amanhã?",
-    resposta: "5 atendimentos, o primeiro às 9h.",
     card: { linha: "Ana · amanhã, 10h · Escova", botao: "Confirmar" },
   },
 };

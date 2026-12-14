@@ -81,13 +81,32 @@ export function plainForSpeech(text: string) {
     .trim();
 }
 
+/**
+ * Melhor voz em português do Brasil do aparelho, para um tom acolhedor e profissional: vozes “naturais”/neurais
+ * primeiro (Edge, Chrome, iPhone), depois as femininas conhecidas, depois qualquer pt-BR. A voz é do aparelho:
+ * muda de um celular/computador para outro.
+ */
+const PREFERIDAS = [/natural|neural|online/i, /francisca|thalita|luciana|maria|vitoria|vitória|google português do brasil/i];
+function bestVoice(voices: SpeechSynthesisVoice[]) {
+  const br = voices.filter((v) => v.lang?.toLowerCase().replace("_", "-").startsWith("pt-br"));
+  const pool = br.length ? br : voices.filter((v) => v.lang?.toLowerCase().startsWith("pt"));
+  for (const re of PREFERIDAS) {
+    const v = pool.find((x) => re.test(x.name));
+    if (v) return v;
+  }
+  return pool.find((v) => !v.localService) ?? pool[0];
+}
+
 export function speak(text: string, onEnd: () => void) {
   const synth = window.speechSynthesis;
   synth.cancel();
   const u = new SpeechSynthesisUtterance(plainForSpeech(text));
   u.lang = "pt-BR";
-  const voice = synth.getVoices().find((v) => v.lang?.toLowerCase().startsWith("pt-br"));
+  const voice = bestVoice(synth.getVoices());
   if (voice) u.voice = voice;
+  // um pouco mais calma que o padrão, sem ficar arrastada
+  u.rate = 0.95;
+  u.pitch = 1;
   u.onend = onEnd;
   u.onerror = onEnd;
   synth.speak(u);

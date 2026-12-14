@@ -532,7 +532,7 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     Hero: “Sua agenda cheia, sem viver no WhatsApp.”, sem foto (a `LANDING_HERO_IMAGE` ficou sem uso), com a Nix grande
     flutuando + cartão de ação, sem balões na frente do rosto (`HeroNix` em `hero.tsx`). Recursos: card da Nix do mesmo tamanho dos outros.
     “Conheça a Nix” (`#nix`, `nix-section.tsx`): 4 passos (ouvindo → pensando → confirmando → concluída), a Nix de cada
-    plano (descansando no Grátis/Básico, Consultora no Profissional, Assistente executiva no Equipe), “Nada muda sem
+    plano (descansando no Grátis/Básico, Consultora no Profissional, Assistente no Equipe), “Nada muda sem
     você” e o teste. 4 perguntas no FAQ e a Nix no fechamento. Textos em `content/landing.ts` (`LANDING_HERO.nix`,
     `LANDING_NIX`). Poses em `public/nix/poses/*.webp` (originais nos arquivos do projeto). Sem comparação com
     concorrentes nem “única no mercado” (decisão do Leonardo).

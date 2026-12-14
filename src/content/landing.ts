@@ -135,7 +135,7 @@ export const LANDING_NIX = {
       id: "assistente",
       pose: "agenda",
       plano: planTag("nixAssistente"),
-      nome: "Nix Assistente executiva",
+      nome: "Nix Assistente",
       texto: "Tudo da Consultora e, além disso, faz as tarefas da agenda na plataforma, também por comando de voz.",
       itens: ["Agenda, remarca, confirma e cancela", "Conclui atendimentos e registra pagamentos", "Cadastra clientes e bloqueia horários", "Pedidos por voz e resposta falada"],
     },

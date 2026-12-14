@@ -395,7 +395,7 @@ export const PLAN_CARDS: Record<PlanKind, { tagline: string; items: (inc: Includ
     tagline: "Vitrine completa: o cliente agenda sozinho, 24h.",
     items: (inc) => [
       "Tudo do Básico",
-      `${inc.profissional} profissionais incluídos + acesso de recepção`,
+      `${inc.profissional} ${inc.profissional === 1 ? "profissional incluído" : "profissionais incluídos"} + acesso de recepção`,
       "Vitrine com agendamento online 24h",
       "Encaixe, bloqueios e recorrência",
       "Confirmação automática e diretório",
@@ -412,7 +412,7 @@ export const PLAN_CARDS: Record<PlanKind, { tagline: string; items: (inc: Includ
       `Até ${inc.equipe} profissionais incluídos`,
       "Acessos para profissionais e “Meus ganhos”",
       "Comissões, “Meus ganhos” e salão-parceiro",
-      "Nix Assistente executiva: faz as tarefas da agenda, até por voz",
+      "Nix Assistente: faz as tarefas da agenda, até por voz",
     ],
   },
 };

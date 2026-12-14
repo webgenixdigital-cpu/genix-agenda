@@ -30,6 +30,8 @@ import { FREE_WARN_DAYS, includedFrom } from "@/content/planos";
 import { getPlanOffer } from "@/lib/plans-server";
 import { HomeTile, type HomeTileTone } from "@/components/admin/inicio/home-tile";
 import { ReferralHomeCard } from "@/components/admin/inicio/referral-home-card";
+import { NixHomeCard } from "@/components/admin/inicio/nix-home-card";
+import { nixAccess, nixLevelOf, nixVoiceEnabled } from "@/lib/nix/access";
 import { Button } from "@/components/ui/button";
 import { PanelCard } from "@/components/ui/panel-card";
 import type { AdminContext } from "@/lib/admin";
@@ -327,7 +329,8 @@ function buildTiles(role: AdminContext["role"], plan: PlanContext, d: HomeData):
 type Props = { searchParams: { "bem-vindo"?: string } };
 
 export default async function Dashboard({ searchParams }: Props) {
-  const { business, role, professionalId } = await getAdminContext();
+  const ctx = await getAdminContext();
+  const { business, role, professionalId } = ctx;
   const isOwner = role === "owner";
   // plano (cache do layout) e consultas do Início na mesma rodada
   const d = await loadHome({ role, professionalId }, business as never, getPlanContext(business.id));
@@ -353,6 +356,9 @@ export default async function Dashboard({ searchParams }: Props) {
   const showUpgrade = isOwner && !plan.internal && !allows(plan, "profissional");
   const upgradeInc = showUpgrade ? includedFrom(await getPlanOffer(business.id)) : {};
   const greeting = role === "staff" && d.meName ? firstName(d.meName) : business.name;
+  // 4c: card da Nix (matriz e recepção com a Nix liberada; sem acesso, o card de upgrade já mostra a Nix)
+  const nix = nixAccess(ctx, plan);
+  const nixLevel = nixLevelOf(nix);
 
   return (
     <main className="mx-auto max-w-6xl space-y-8 p-4 md:space-y-10 md:p-8">
@@ -402,6 +408,8 @@ export default async function Dashboard({ searchParams }: Props) {
           <HomeTile key={t.id} {...t} />
         ))}
       </section>
+
+      {nixLevel && <NixHomeCard nivel={nixLevel} voz={nixVoiceEnabled(nix)} />}
 
       {/* grid-cols-1 = minmax(0, 1fr): no celular a coluna não cresce com nome/serviço comprido (rolagem lateral) */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_300px]">

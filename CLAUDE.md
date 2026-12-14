@@ -510,6 +510,10 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     `nivel = 'assistente'` no banco, transcreve com o Gemini (`lib/nix/voice.ts`, até 2,2 MB, áudio só em memória e
     descartado; falhou = devolve o uso) e segue como pergunta escrita; 1º evento `{t:"voz",texto}`. Custo da transcrição
     entra no teto do mês. “Ouvir resposta” = `speechSynthesis` do aparelho (sem custo, nada sai). Privacidade e Ajuda citam o Gemini.
+  - **Destaque (4c, sem migration):** textos em `NIX_PROMO` (`content/nix.ts`, planos por `planTag`). Landing: seção
+    `#nix` (`components/landing/nix-section.tsx`, fundo escuro, Consultora × Assistente, exemplo de voz) + link no menu;
+    cartões de preço citam a Nix (`PLAN_CARDS`). Cadastro: bloco da Nix no teste (lateral e celular). Início: `NixHomeCard`
+    (só com a Nix liberada) abre a conversa pelo evento `NIX_OPEN_EVENT`. Personagem flutuante maior (72 px).
   Plano das fases: `docs/agente-genix-plano.md` e o plano da Nix com Claude nos arquivos do projeto. As funções `ai_usage_hit/refund/tokens` (60) ficaram sem uso.
 - **Metas (58, Profissional e Equipe):** `business_goals` (faturamento, atendimentos, ticket médio, clientes novos; período
   até 366 dias; `professional_id` só no Equipe). Tela `/admin/metas` (fora do Financeiro): matriz e recepção criam/editam,

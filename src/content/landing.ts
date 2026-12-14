@@ -21,6 +21,7 @@ export const LANDING_NAV = {
   ariaLabel: "Principal",
   links: [
     { href: "#recursos", label: "Recursos", testid: "link-nav-recursos" },
+    { href: "#nix", label: "Nix", testid: "link-nav-nix" },
     { href: "#planos", label: "Planos", testid: "link-nav-planos" },
     { href: "#duvidas", label: "Dúvidas", testid: "link-nav-duvidas" },
   ],

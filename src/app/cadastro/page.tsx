@@ -1,4 +1,6 @@
 import { FREE_DAYS, PLAN_PROMISE, TRIAL_DAYS } from "@/content/planos";
+import { NIX_PROMO } from "@/content/nix";
+import Image from "next/image";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
 import { redirect } from "next/navigation";
@@ -52,6 +54,11 @@ export default async function CadastroPage({ searchParams }: { searchParams: { n
               </li>
             ))}
           </ul>
+          {/* 4c: a Nix no teste do Equipe */}
+          <div className="mx-auto mt-10 flex max-w-md items-center gap-4 rounded-2xl border border-[#C47B47]/40 bg-stone-900/70 p-4 text-left" data-testid="cadastro-nix">
+            <Image src="/nix/nix.webp" alt="Nix, a assistente" width={128} height={128} className="nix-float h-16 w-16 shrink-0 object-contain" />
+            <p className="italic text-[#F5D9B4]">{NIX_PROMO.cadastro}</p>
+          </div>
         </div>
 
         <p className="text-sm text-stone-500">Genix Sistemas Integrativos</p>
@@ -85,6 +92,13 @@ export default async function CadastroPage({ searchParams }: { searchParams: { n
                 Entrar
               </Link>
             </p>
+          )}
+
+          {mode === "full" && (
+            <div className="mt-8 flex items-center gap-3 rounded-2xl bg-foreground p-4 lg:hidden" data-testid="cadastro-nix-celular">
+              <Image src="/nix/nix.webp" alt="Nix, a assistente" width={128} height={128} className="h-14 w-14 shrink-0 object-contain" />
+              <p className="text-sm italic text-[#F5D9B4]">{NIX_PROMO.cadastro}</p>
+            </div>
           )}
         </div>
       </main>

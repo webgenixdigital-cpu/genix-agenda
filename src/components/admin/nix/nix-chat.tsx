@@ -10,7 +10,7 @@ import { Ajuda } from "@/components/ajuda";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
-import { NIX_ERRORS, NIX_TEXT } from "@/content/nix";
+import { NIX_ERRORS, NIX_OPEN_EVENT, NIX_TEXT } from "@/content/nix";
 import { cn } from "@/lib/utils";
 import { canRecord, canSpeak, MAX_SECONDS, recorderMime, speak, stopSpeaking, toWav } from "./nix-voice";
 
@@ -551,13 +551,19 @@ export function NixChat({
   useEffect(() => {
     if (open) setBubble(false);
   }, [open]);
+  // 4c: o card do Início abre a Nix
+  useEffect(() => {
+    const abrir = () => setOpen(true);
+    window.addEventListener(NIX_OPEN_EVENT, abrir);
+    return () => window.removeEventListener(NIX_OPEN_EVENT, abrir);
+  }, []);
 
   return (
     <>
       {bubble && (
         <div
           role="status"
-          className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-[92px] z-40 flex max-w-[min(12rem,calc(100vw-7rem))] items-start gap-0.5 rounded-xl border border-[#C47B47]/40 bg-[#1C1917] py-1.5 pl-2.5 pr-0.5 text-xs italic text-[#F5D9B4] shadow-lg animate-in fade-in slide-in-from-right-2 lg:bottom-8 lg:right-[100px]"
+          className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-[100px] z-40 flex max-w-[min(12rem,calc(100vw-7rem))] items-start gap-0.5 rounded-xl border border-[#C47B47]/40 bg-[#1C1917] py-1.5 pl-2.5 pr-0.5 text-xs italic text-[#F5D9B4] shadow-lg animate-in fade-in slide-in-from-right-2 lg:bottom-8 lg:right-[108px]"
           data-testid="nix-balao"
         >
           <button
@@ -588,10 +594,10 @@ export function NixChat({
         type="button"
         onClick={() => setOpen(true)}
         aria-label={locked ? "Nix, assistente (a partir do plano Profissional)" : "Abrir a Nix, assistente"}
-        className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-40 h-16 w-16 rounded-full border border-primary/25 bg-[radial-gradient(circle_at_50%_35%,#FFF8EE,#F5D9B4)] shadow-lg transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-95 lg:bottom-6 lg:right-6"
+        className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-40 h-[72px] w-[72px] rounded-full border border-primary/25 bg-[radial-gradient(circle_at_50%_35%,#FFF8EE,#F5D9B4)] shadow-lg transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-95 lg:bottom-6 lg:right-6"
         data-testid="btn-nix"
       >
-        <span className="nix-float pointer-events-none absolute -left-1.5 -top-2.5 block h-[76px] w-[76px]">
+        <span className="nix-float pointer-events-none absolute -left-2 -top-3 block h-[88px] w-[88px]">
           <Image
             src="/nix/nix.webp"
             alt=""

@@ -1,4 +1,5 @@
 // Textos da Nix (assistente): janela, erros e limites. Ajuda da tela: ajuda.ts → "nix".
+import { NIX_TRIAL_FULL_DAYS, planTag, TRIAL_DAYS } from "@/content/planos";
 
 export const NIX_TEXT = {
   titulo: "Nix",
@@ -120,3 +121,51 @@ export const NIX_ERRORS = {
   microfone: "Sem acesso ao microfone. Libere o microfone para este site nas permissões do navegador.",
   semMicrofone: "Este navegador não grava áudio. Escreva a sua pergunta.",
 } as const;
+
+/**
+ * 4c: destaque da Nix (landing, cadastro, Início). Planos vêm de planos.ts (planTag), nunca fixos aqui.
+ */
+export const NIX_PROMO = {
+  kicker: "Conheça a Nix",
+  title: "A assistente que cuida da agenda com você",
+  lead: "A Nix conhece o seu espaço: tira dúvidas, consulta a agenda e, no plano Equipe, faz as tarefas por você. É só escrever ou falar.",
+  exemplo: {
+    pedido: "Nix, agenda a Ana amanhã às 10h para escova.",
+    resposta: "Prontinho para conferir: Ana, amanhã às 10h, escova. Toque em Confirmar e eu agendo.",
+  },
+  niveis: [
+    {
+      id: "consultora",
+      nome: "Nix Consultora",
+      plano: planTag("nix"),
+      texto: "Responde dúvidas de uso e consulta os dados do seu espaço, sem mudar nada.",
+      itens: ["“Quem eu atendo amanhã?”", "“Quais horários tenho livres na sexta?”", "“Quem está com pagamento pendente?”"],
+    },
+    {
+      id: "assistente",
+      nome: "Nix Assistente",
+      plano: planTag("nixAssistente"),
+      texto: "Tudo da Consultora e, além disso, executa as tarefas da agenda, também por comando de voz.",
+      itens: [
+        "Agenda, remarca, confirma e cancela",
+        "Conclui atendimentos e registra pagamentos",
+        "Cadastra clientes e bloqueia horários",
+        "Pedidos por voz e resposta falada",
+      ],
+    },
+  ],
+  seguranca: "Nada muda sem você: cada tarefa aparece num cartão e só acontece com o seu toque em Confirmar.",
+  teste: `Nos ${NIX_TRIAL_FULL_DAYS} primeiros dias do teste de ${TRIAL_DAYS} dias do Equipe, a Nix Assistente trabalha por você.`,
+  cadastro: `Nos ${NIX_TRIAL_FULL_DAYS} primeiros dias do teste do Equipe, a Nix Assistente trabalha por você: agenda, confirma e organiza, até por voz.`,
+  inicio: {
+    titulo: "Nix, sua assistente",
+    consultora: "Pergunte quem você atende hoje, os horários livres ou o que está pendente.",
+    assistente: "Peça para agendar, remarcar, confirmar ou concluir. Escrevendo ou falando.",
+    bloqueado: "A Nix tira dúvidas e consulta a agenda no Profissional e faz as tarefas por você no Equipe.",
+    falar: "Falar com a Nix",
+    conhecer: "Conhecer os planos",
+  },
+} as const;
+
+/** 4c: evento para abrir a Nix de outro lugar da tela (card do Início) */
+export const NIX_OPEN_EVENT = "genix:nix-abrir";

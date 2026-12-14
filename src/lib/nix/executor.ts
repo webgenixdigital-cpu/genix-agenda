@@ -352,13 +352,15 @@ async function pagamentosPendentes(ctx: NixCtx): Promise<ToolOutcome> {
   const db = createClient();
   const { data, error } = await db.rpc("pending_payments", { p_business: ctx.businessId });
   if (error) return err("Não foi possível ler os pagamentos pendentes agora.");
-  type Row = { kind: string; customer_name: string; ref_date: string; description: string; professional_name: string | null; amount: number; total: number; paid: number };
+  type Row = { kind: string; id: string; customer_name: string; ref_date: string; description: string; professional_name: string | null; amount: number; total: number; paid: number };
   const rows = (data ?? []) as Row[];
   const { items, mais } = capList(rows, MAX_ITEMS);
   return ok({
     quantidade: rows.length,
     valor_total_pendente: money(rows.reduce((s, r) => s + Number(r.amount ?? 0), 0)),
     pendentes: items.map((r) => ({
+      // id para a propor_pagamento (Fase 3b)
+      id: r.id,
       tipo: r.kind === "package" ? "pacote" : "atendimento",
       cliente: shortName(r.customer_name),
       data: r.ref_date,

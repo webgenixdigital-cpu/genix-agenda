@@ -67,7 +67,7 @@ export async function POST(req: Request) {
 
   let result: Awaited<ReturnType<typeof executeAction>>;
   try {
-    result = await executeAction(ctx.business.id, c.tool, c.payload);
+    result = await executeAction({ id: ctx.business.id, name: ctx.business.name }, c.tool, c.payload);
   } catch (e) {
     console.error("[nix] acao executar", c.tool, e instanceof Error ? e.message : e);
     result = { ok: false, error: "Não foi possível concluir a ação." };
@@ -82,6 +82,12 @@ export async function POST(req: Request) {
   console.info("[nix] acao", JSON.stringify({ tool: c.tool, ok: result.ok }));
 
   return result.ok
-    ? NextResponse.json({ ok: true, status: "executada", message: result.message, link: result.link ?? null })
+    ? NextResponse.json({
+        ok: true,
+        status: "executada",
+        message: result.message,
+        link: result.link ?? null,
+        whatsapp: result.whatsapp ?? null,
+      })
     : NextResponse.json({ ok: false, status: "erro", error: result.error }, { status: 422 });
 }

@@ -30,13 +30,6 @@ export function LandingHeader() {
             </a>
           ))}
           <Link
-            href={LANDING_NAV.findSpace.href}
-            className="mr-2 hidden min-h-11 items-center px-2 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline md:inline-flex"
-            data-testid="link-encontrar-espaco"
-          >
-            {LANDING_NAV.findSpace.label}
-          </Link>
-          <Link
             href={LANDING_NAV.login.href}
             className={cn(lpBtnOutline, "h-11 px-3.5 text-sm sm:px-5 sm:text-[15px]")}
             data-testid="btn-nav-entrar"

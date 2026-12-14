@@ -64,7 +64,7 @@ export function ClosingCta() {
   );
 }
 
-/** Rodapé: logo + © + links discretos (Termos, Privacidade, Encontrar um espaço, Contato) */
+/** Rodapé: logo + © + links discretos (Termos, Privacidade, Contato) */
 export function LandingFooter() {
   const f = LANDING_FOOTER;
   const link = "inline-flex min-h-11 items-center hover:text-foreground";
@@ -74,9 +74,6 @@ export function LandingFooter() {
         <BrandLogo className="h-[30px]" />
         <p className="text-sm text-muted-foreground">{f.copyright(new Date().getFullYear())}</p>
         <nav className="flex flex-wrap justify-center gap-x-5 text-xs text-muted-foreground" aria-label={f.ariaLabel}>
-          <Link href={LANDING_NAV.findSpace.href} className={link} data-testid="link-rodape-espacos">
-            {LANDING_NAV.findSpace.label}
-          </Link>
           {f.links.map((l) => (
             <Link key={l.href} href={l.href} className={link} data-testid={l.testid}>
               {l.label}

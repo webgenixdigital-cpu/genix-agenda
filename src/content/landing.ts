@@ -25,7 +25,7 @@ export const LANDING_NAV = {
     { href: "#planos", label: "Planos", testid: "link-nav-planos" },
     { href: "#duvidas", label: "Dúvidas", testid: "link-nav-duvidas" },
   ],
-  findSpace: { href: "/espacos", label: "Encontrar um espaço", short: "Espaços" },
+  // “Encontrar um espaço” saiu da landing (14/12): volta quando houver base maior de clientes pelo país
   login: { href: "/admin/login", label: "Entrar" },
   signup: { href: "/cadastro", label: "Começar grátis" },
 };

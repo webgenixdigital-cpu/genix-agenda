@@ -69,7 +69,7 @@ export function NixSection() {
           {n.plans.map((l) => {
             const destaque = l.id === "assistente";
             const dormindo = l.id === "basico";
-            // 3 fundos distintos: escuro (descansando), marrom claro (Consultora), creme (Assistente)
+            // 3 fundos distintos: escuro (descansando), marrom terracota (Consultora), creme (Assistente)
             const claro = l.id === "consultora";
             return (
               <div
@@ -79,7 +79,7 @@ export function NixSection() {
                   destaque
                     ? "border-[#F2C078]/60 bg-[#FAF7F2] text-foreground"
                     : claro
-                      ? "border-[#E0BE98] bg-[#CFA47B] text-foreground"
+                      ? "border-[#C47B47]/60 bg-[linear-gradient(160deg,#6b3f1f,#4a2a14)] text-white"
                       : "border-stone-700 bg-stone-900/60",
                   dormindo && "opacity-90"
                 )}
@@ -95,18 +95,18 @@ export function NixSection() {
                 <span
                   className={cn(
                     "mb-3 w-fit rounded-full px-2.5 py-1 text-xs font-bold",
-                    destaque ? "bg-primary text-primary-foreground" : claro ? "bg-foreground text-[#F2C078]" : "bg-stone-800 text-[#F2C078]"
+                    destaque ? "bg-primary text-primary-foreground" : claro ? "bg-[#F2C078] text-foreground" : "bg-stone-800 text-[#F2C078]"
                   )}
                 >
                   {l.plano}
                 </span>
                 <h4 className="mb-2 font-heading text-[22px] font-bold">{l.nome}</h4>
-                <p className={cn(destaque ? "text-muted-foreground" : claro ? "text-stone-800" : "text-stone-300", l.itens.length > 0 && "mb-4")}>{l.texto}</p>
+                <p className={cn(destaque ? "text-muted-foreground" : claro ? "text-[#f3e3d0]" : "text-stone-300", l.itens.length > 0 && "mb-4")}>{l.texto}</p>
                 {l.itens.length > 0 && (
                   <ul className="space-y-2 text-sm">
                     {l.itens.map((i) => (
                       <li key={i} className="flex gap-2">
-                        <Check className={cn("mt-0.5 h-4 w-4 shrink-0", destaque ? "text-primary" : claro ? "text-[#5a3519]" : "text-[#F2C078]")} aria-hidden />
+                        <Check className={cn("mt-0.5 h-4 w-4 shrink-0", destaque ? "text-primary" : claro ? "text-[#F2C078]" : "text-[#F2C078]")} aria-hidden />
                         {i}
                       </li>
                     ))}

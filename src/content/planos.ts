@@ -34,8 +34,10 @@ export const TRIAL_DAYS = 7;
 export const BASIC_DAYS = 7;
 /** Teste do Profissional (97): dias 8 a 14 do cadastro, começa sozinho; depois, o teste do Equipe */
 export const PRO_DAYS = 7;
-/** Nix Assistente completa nos primeiros dias do teste do Equipe (plans.ai_trial_full_days, 95); depois, Consultora */
-export const NIX_TRIAL_FULL_DAYS = 3;
+/** Nix Assistente nos dias do teste do Equipe (plans.ai_trial_full_days; 98: o teste inteiro, 7 dias) */
+export const NIX_TRIAL_FULL_DAYS = 7;
+/** Pedidos por dia da Nix Assistente no teste do Equipe (plans.ai_trial_full_daily_uses, 98) */
+export const NIX_TRIAL_DAILY_USES = 10;
 /** Período grátis somado (97): 7 dias no Básico + 7 no Profissional + 7 no Equipe = 21 dias do cadastro.
  * A divulgação mostra o total ("21 dias grátis"); contas antigas mantêm a data delas (45 dias, 81) */
 export const FREE_DAYS = BASIC_DAYS + PRO_DAYS + TRIAL_DAYS;

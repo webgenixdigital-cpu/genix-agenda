@@ -8,7 +8,7 @@
 // Nada de preço fixo no código: tudo vem da tabela plans. Dados de cliente só chegam pelas ferramentas,
 // já minimizados (executor.ts), e são tratados como DADOS, nunca como instruções.
 import { AJUDA } from "@/content/ajuda";
-import { BASIC_DAYS, FREE_DAYS, NIX_TRIAL_FULL_DAYS, PRO_DAYS, PRO_FROM_DAY, TEAM_FROM_DAY, TRIAL_DAYS } from "@/content/planos";
+import { BASIC_DAYS, FREE_DAYS, NIX_TRIAL_DAILY_USES, PRO_DAYS, PRO_FROM_DAY, TEAM_FROM_DAY, TRIAL_DAYS } from "@/content/planos";
 import { brl } from "@/lib/format";
 import { PLAN_NAMES, type PlanKind } from "@/lib/plan-features";
 import type { OfferPlan, Plan } from "@/lib/plans-public";
@@ -137,7 +137,7 @@ export function contextoDoMomento(o: {
         : o.role === "reception"
           ? "Nix Assistente do espaço, mas quem fala é a recepção: só dúvidas e consultas; tarefas pela Nix só a matriz pede"
           : "Nix Assistente, com as tarefas desligadas no momento: só dúvidas e consultas"
-      : `Nix Consultora (dúvidas e consultas; executar tarefas e comando de voz são da Nix Assistente, no plano Equipe${o.trial ? `, liberada nos ${NIX_TRIAL_FULL_DAYS} primeiros dias do teste do Equipe` : ""})`;
+      : `Nix Consultora (dúvidas e consultas; executar tarefas e comando de voz são da Nix Assistente, no plano Equipe${o.trial ? `, liberada nos ${TRIAL_DAYS} dias do teste do Equipe, com até ${NIX_TRIAL_DAILY_USES} pedidos por dia` : ""})`;
   const precos = o.offer.length ? planosTexto(o.offer) : "";
   return `Contexto desta conversa:
 - Espaço: ${o.businessName}

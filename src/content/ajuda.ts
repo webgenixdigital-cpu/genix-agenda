@@ -3,7 +3,7 @@
 // Cada item: título, "Para que serve" (1–2 frases), "Como fazer" (passos curtos) e,
 // quando fizer sentido, "Atenção" (uma ou mais linhas).
 
-import { BASIC_DAYS, FREE_DAYS, NIX_TRIAL_FULL_DAYS, PLAN_PROMISE, PRO_DAYS, REFERRAL_TEXT, TEAM_FROM_DAY, TRIAL_DAYS, planNote } from "@/content/planos";
+import { BASIC_DAYS, FREE_DAYS, NIX_TRIAL_DAILY_USES, PLAN_PROMISE, PRO_DAYS, REFERRAL_TEXT, TEAM_FROM_DAY, TRIAL_DAYS, planNote } from "@/content/planos";
 
 export type AjudaItem = {
   titulo: string;
@@ -172,7 +172,7 @@ const AJUDA_TEXTOS = {
       "A conversa é processada pelo Claude, da Anthropic. Para responder, a Nix envia só o necessário: nome abreviado do cliente, serviço, horário e valor; nunca o telefone completo, observações ou documentos. Não envie senhas nem cartões.",
       "Comando de voz: o áudio é transcrito (Google Gemini) e descartado na hora, sem ficar guardado. O texto entendido aparece na conversa antes da resposta; confira o cartão antes de confirmar. Cada comando de voz conta 1 pedido. A resposta falada usa a voz do seu próprio celular ou computador.",
       "A Nix pode errar. Na dúvida, confira no ponto de Ajuda (?) de cada tela.",
-      `No período grátis de conta nova, a Nix Consultora chega com o plano Profissional (${PRO_DAYS} dias), com 3 perguntas por dia. Nos ${TRIAL_DAYS} dias do plano Equipe (do ${TEAM_FROM_DAY}º ao ${FREE_DAYS}º dia), a Nix Assistente fica liberada nos ${NIX_TRIAL_FULL_DAYS} primeiros; depois, até o fim, ela segue como Consultora, com 3 perguntas por dia.`,
+      `No período grátis de conta nova, a Nix Consultora chega com o plano Profissional (${PRO_DAYS} dias), com 3 perguntas por dia. Nos ${TRIAL_DAYS} dias do plano Equipe (do ${TEAM_FROM_DAY}º ao ${FREE_DAYS}º dia), a Nix Assistente fica liberada o tempo todo, com até ${NIX_TRIAL_DAILY_USES} pedidos por dia.`,
       "Cada espaço tem um limite de pedidos por dia (Consultora 15, Assistente 40) e um limite de uso por mês. Acabou, a Nix volta no dia seguinte (ou no dia 1º); todas as funções continuam nas telas normalmente.",
     ],
   },

@@ -27,7 +27,7 @@ export type PlanContext = {
   internal: boolean;
   /** cortesia concedida pela Genix (plan_grants, migration 38); expiresAt null = vitalícia */
   grant: { kind: "profissional" | "equipe"; expiresAt: string | null } | null;
-  /** fim do Grátis (subscriptions.free_ends_at; 45 dias desde a 81); null = sem data */
+  /** fim do Grátis (subscriptions.free_ends_at; 21 dias desde a 96, 45 na 81); null = sem data */
   freeEndsAt: string | null;
   /** dias restantes do Grátis (só no Grátis, enquanto vale) */
   freeDaysLeft: number | null;

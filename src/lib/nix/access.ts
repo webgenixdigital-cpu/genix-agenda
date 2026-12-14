@@ -4,7 +4,7 @@
 // Níveis (14/12/2026):
 //   • Consultora: dúvidas + consultas, sem executar nada → plano Profissional;
 //   • Assistente: + ações com confirmação e voz → plano Equipe;
-//   • teste de 15 dias: Assistente nos primeiros NIX_TRIAL_FULL_DAYS dias; depois, Consultora.
+//   • teste do Equipe (7 dias desde a 96): Assistente nos primeiros NIX_TRIAL_FULL_DAYS dias; depois, Consultora.
 import type { AdminContext } from "@/lib/admin";
 import { NIX_TRIAL_FULL_DAYS } from "@/content/planos";
 import { hasTeamFeatures, type PlanContext } from "@/lib/plan";
@@ -16,7 +16,7 @@ export type NixAccess =
   | { kind: "oculto" }
   /** botão com cadeado: “A Nix está disponível a partir do plano Profissional” (não chama a API) */
   | { kind: "bloqueado" }
-  /** teste de 15 dias: Assistente até assistenteAte; depois Consultora com poucos usos por dia (95) */
+  /** teste do Equipe: Assistente até assistenteAte; depois Consultora com poucos usos por dia (95) */
   | { kind: "teste"; level: NixLevel; trialEndsAt: string; assistenteAte: string }
   /** plano pago ou cortesia: Consultora (Profissional) ou Assistente (Equipe, antigo Completo) */
   | { kind: "pago"; level: NixLevel };

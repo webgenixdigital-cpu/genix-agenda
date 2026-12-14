@@ -28,25 +28,28 @@ export const PLAN_NAMES: Record<PlanKind, string> = {
 /** Mesma ordem de plan_rank no banco (migration 52) */
 export const PLAN_RANK: Record<PlanKind, number> = { gratis: 0, basico: 1, profissional: 2, equipe: 3 };
 
-/** Teste do Equipe (79: começa pelo botão, 1 vez por espaço; 81: termina no máximo no fim do Grátis) */
-export const TRIAL_DAYS = 15;
+/** Teste do Equipe (96: começa sozinho no cadastro, 7 dias; contas antigas: pelo botão, termina no máximo no fim do Grátis) */
+export const TRIAL_DAYS = 7;
+/** Bônus depois do teste (96): Grátis com as funções do Básico */
+export const BONUS_DAYS = 14;
 /** Nix Assistente completa nos primeiros dias do teste (plans.ai_trial_full_days, 95); depois, Consultora */
 export const NIX_TRIAL_FULL_DAYS = 3;
-/** Grátis (81): 45 dias do cadastro com as funções do Básico (contas antigas mantêm a data delas) */
-export const FREE_DAYS = 45;
+/** Período grátis somado (96): 7 dias no Equipe + 14 no Grátis com as funções do Básico = 21 dias do cadastro.
+ * A divulgação mostra o total ("21 dias grátis"); contas antigas mantêm a data delas (45 dias, 81) */
+export const FREE_DAYS = TRIAL_DAYS + BONUS_DAYS;
 /** Fim do Grátis (81): o link fica no ar em modo consulta por mais estes dias */
 export const FREE_LINK_GRACE_DAYS = 7;
 /** Aviso do fim do Grátis no painel a partir de X dias antes */
 export const FREE_WARN_DAYS = 7;
 
-/** Dias do teste que o botão oferece: 15 ou o que falta do Grátis, o que for menor (start_trial, 81) */
+/** Dias do teste que o botão oferece (só contas antigas): 7 ou o que falta do Grátis, o que for menor (start_trial, 96) */
 export const trialDaysFor = (freeDaysLeft: number | null) =>
   freeDaysLeft == null ? TRIAL_DAYS : Math.max(Math.min(TRIAL_DAYS, freeDaysLeft), 0);
 
 /** Botão do teste do Equipe (79/81): faixa do painel, Início e Assinatura */
 export const TRIAL_CTA = {
   button: (days: number) => `Testar todas as funções por ${days} ${days === 1 ? "dia" : "dias"}`,
-  note: `Plano Equipe completo: vitrine com agendamento online, encaixe, bloqueios, pacotes, metas, equipe e mais. Sem cartão, 1 vez por espaço, dentro dos seus ${FREE_DAYS} dias grátis.`,
+  note: `Plano Equipe completo: vitrine com agendamento online, encaixe, bloqueios, pacotes, metas, equipe e mais. Sem cartão, 1 vez por espaço, dentro do seu prazo do Grátis.`,
   confirm: (days: number) =>
     `Começar agora o teste de ${days} ${days === 1 ? "dia" : "dias"} do plano Equipe? Ele conta a partir de hoje e só pode ser usado 1 vez. No fim, você volta ao Grátis com as funções do Básico.`,
   started: (end: string) => `Pronto! Todas as funções liberadas até ${end}.`,
@@ -142,7 +145,7 @@ export const featureIn = (key: FeatureKey, kind: PlanKind) => PLAN_RANK[kind] >=
 
 /** "a partir do Básico" / "planos Profissional e Equipe" / "plano Equipe" (cadeados e ajuda) */
 export const scopeLabel = (min: MinPlan) =>
-  min === "equipe" ? "plano Equipe" : min === "profissional" ? "planos Profissional e Equipe" : `planos a partir do Básico (e do Grátis, nos ${FREE_DAYS} dias)`;
+  min === "equipe" ? "plano Equipe" : min === "profissional" ? "planos Profissional e Equipe" : `planos a partir do Básico (e do Grátis, no prazo)`;
 
 /** Etiqueta curta da landing: "Todos os planos" / "A partir do Básico" / "Profissional e Equipe" / "Equipe" */
 export const planTag = (key: FeatureKey) => {
@@ -160,17 +163,21 @@ export const planNote = (key: FeatureKey) => {
 // Promessa e prazos (landing, /para, cadastro, Termos, Assinatura, banners)
 // ---------------------------------------------------------------------
 export const PLAN_PROMISE = {
-  /** "15 dias com tudo liberado, inclusive a vitrine de agendamento online" */
-  trial: `${TRIAL_DAYS} dias com tudo liberado, inclusive a vitrine de agendamento online`,
+  /** "os 7 primeiros com tudo liberado, inclusive a vitrine de agendamento online" */
+  trial: `os ${TRIAL_DAYS} primeiros com tudo liberado, inclusive a vitrine de agendamento online`,
   trialShort: `${TRIAL_DAYS} dias com tudo liberado`,
-  /** "Grátis por 45 dias com as funções do Básico" */
-  free: `Grátis por ${FREE_DAYS} dias com as funções do Básico`,
+  /** "mais 14 com as funções do Básico" */
+  bonus: `mais ${BONUS_DAYS} com as funções do Básico`,
+  /** "21 dias grátis: os 7 primeiros com tudo liberado e mais 14 com as funções do Básico" (divulgação: total somado) */
+  free: `${FREE_DAYS} dias grátis: os ${TRIAL_DAYS} primeiros com tudo liberado e mais ${BONUS_DAYS} com as funções do Básico`,
   freeShort: `${FREE_DAYS} dias grátis`,
+  /** assinou durante o período grátis (96): o plano começa na assinatura */
+  subscribeEnds: "Ao pagar, o plano começa na hora e o período grátis termina.",
   /** mensagem fixa do painel no Grátis (Briefing 04/12, seção 0) */
   basicSame:
     "O plano Básico mantém exatamente as mesmas funções que você usa agora. Se elas bastam para o seu espaço, é só ativar o Básico e tudo continua igual — sem perder nada.",
   /** o Grátis tem o acesso do Básico; o resto, só no teste */
-  freeIsBasic: `O Grátis tem as mesmas funções do Básico. Para usar as funções do Profissional e do Equipe, comece o teste grátis de ${TRIAL_DAYS} dias pelo botão.`,
+  freeIsBasic: "O Grátis tem as mesmas funções do Básico. Para usar as funções do Profissional e do Equipe, assine um desses planos.",
   /** Pix libera na hora (boleto desligado) */
   pixHint: "Pagando com Pix, a liberação é na hora.",
   /** vitrine com agendamento online: só a partir do Profissional */
@@ -189,11 +196,11 @@ export const PLAN_PROMISE = {
   /** link no ar em modo consulta depois do fim do Grátis (81) */
   linkGrace: (until: string) => `Seu link fica no ar em modo consulta até ${until}. Depois, quem abrir verá só uma página neutra até você assinar.`,
   /** frase do fim do teste */
-  afterTrial: `O teste conta dentro dos ${FREE_DAYS} dias grátis. No fim dele, escolha o seu plano ou siga no Grátis, com as funções do Básico, até completar os ${FREE_DAYS} dias.`,
+  afterTrial: `O plano Equipe começa liberado no cadastro, sem cartão. Depois de ${TRIAL_DAYS} dias, escolha o seu plano ou siga mais ${BONUS_DAYS} dias no Grátis, com as funções do Básico.`,
 } as const;
 
 /** Microgarantias do hero e do fechamento da landing */
-export const PLAN_MICRO: string[] = ["Sem cartão", PLAN_PROMISE.trialShort, PLAN_PROMISE.freeShort];
+export const PLAN_MICRO: string[] = ["Sem cartão", PLAN_PROMISE.freeShort, `Os ${TRIAL_DAYS} primeiros com tudo liberado`];
 
 /** Cupom de lançamento (migration 53): textos. Preços, prazo e duração vêm do banco (launch_offer/billing_quote). */
 export const LAUNCH_TEXT = {
@@ -321,13 +328,13 @@ export function planFeatureRows(inc: Included): PlanFeatureRow[] {
 // ---------------------------------------------------------------------
 export const PLAN_CARDS: Record<PlanKind, { tagline: string; items: (inc: Included) => string[] }> = {
   gratis: {
-    tagline: `As funções do Básico por ${FREE_DAYS} dias, sem pagar nada.`,
+    tagline: `${FREE_DAYS} dias grátis para conhecer tudo, sem pagar nada.`,
     items: () => [
-      `Tudo do Básico por ${FREE_DAYS} dias`,
+      `Os ${TRIAL_DAYS} primeiros com tudo do Equipe liberado`,
+      `Mais ${BONUS_DAYS} dias com tudo do Básico`,
       "Agenda, clientes, ficha e histórico",
       "Lembretes da véspera, caixa e custo dos serviços",
       "Cartão de visita com botão do WhatsApp",
-      `Teste do Equipe por ${TRIAL_DAYS} dias, quando quiser`,
     ],
   },
   basico: {

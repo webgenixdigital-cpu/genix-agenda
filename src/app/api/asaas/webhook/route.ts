@@ -253,6 +253,10 @@ export async function POST(request: NextRequest) {
         })
         .eq("business_id", sub.business_id);
 
+      // 96: assinou antes do fim do período grátis → o plano pago vale desde já: encerra o teste e o
+      // Grátis (só age se ainda houver prazo no futuro). Sem a função (96 não rodada): segue sem ela.
+      await admin.rpc("end_free_period", { bid: sub.business_id });
+
       // anual: a fatura paga cobre os extras do novo período (zera a conta das avulsas);
       // o preço base é o do vencimento desta fatura (com o cupom, se houver)
       const q = await billingQuote(sub.business_id, { ref: body.payment?.dueDate ?? null });

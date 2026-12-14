@@ -14,7 +14,7 @@ export type Marked = readonly [string, string, string];
 export const LANDING_SEO = {
   title: "Genix Agenda | Agenda online e WhatsApp automático para quem atende com hora marcada",
   description:
-    `Vitrine digital, agenda online e WhatsApp automático para salões, barbearias, estética e outros profissionais. Comece grátis: ${PLAN_PROMISE.free}, sem cartão, e teste ${PLAN_PROMISE.trial}.`,
+    `Vitrine digital, agenda online e WhatsApp automático para salões, barbearias, estética e outros profissionais. Comece grátis: ${PLAN_PROMISE.free}, sem cartão.`,
 };
 
 export const LANDING_NAV = {
@@ -236,7 +236,7 @@ export const LANDING_PLANS = {
     extra: (price: string, per: string) => `+ ${price}${per} por profissional extra`,
   },
   /** linha abaixo dos cartões */
-  trialNote: `${PLAN_PROMISE.free}, sem cartão. Quando quiser, teste o plano Equipe: ${PLAN_PROMISE.trial}. ${PLAN_PROMISE.afterTrial}`,
+  trialNote: `${PLAN_PROMISE.free}, sem cartão. ${PLAN_PROMISE.afterTrial}`,
   /** [negrito, resto] */
   referral: ["Indique e ganhe:", REFERRAL_TEXT.landing] as const,
   roi: ["Uma única falta evitada por mês ", "já paga o plano Básico", "."] as Marked,
@@ -267,7 +267,7 @@ export const LANDING_FAQ = {
     },
     {
       q: "O cliente consegue agendar sozinho no plano Grátis?",
-      a: `No Grátis e no Básico, seu link é um cartão de visita: o cliente vê serviços, preços e avaliações e chama você pelo botão do WhatsApp. A vitrine com agendamento online 24h vem no Profissional e no Equipe. No teste de ${TRIAL_DAYS} dias do Equipe (pelo botão no painel) ela fica liberada.`,
+      a: `No Grátis e no Básico, seu link é um cartão de visita: o cliente vê serviços, preços e avaliações e chama você pelo botão do WhatsApp. A vitrine com agendamento online 24h vem no Profissional e no Equipe. Nos ${TRIAL_DAYS} primeiros dias grátis, com o plano Equipe liberado, ela já funciona.`,
     },
     {
       q: "É difícil começar?",

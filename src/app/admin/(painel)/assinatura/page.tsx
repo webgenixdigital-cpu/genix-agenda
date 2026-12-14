@@ -165,7 +165,9 @@ export default async function AssinaturaPage({ searchParams }: { searchParams: {
   const isCanceledWithAccess = plan.status === "canceled" && plan.billing === "completo";
 
   const trialEnd = plan.trialEndsAt && plan.trialDaysLeft !== null ? br(plan.trialEndsAt) : null;
-  const firstDueLabel = trialEnd ? `em ${trialEnd} (fim do teste)` : "hoje";
+  // 96: o plano começa na assinatura; pagando a 1ª cobrança, o teste e o Grátis terminam
+  const inFreeTime = plan.trialDaysLeft !== null || (plan.billing === "gratis" && !plan.freeOver);
+  const firstDueLabel = inFreeTime ? `hoje. ${PLAN_PROMISE.subscribeEnds}` : "hoje";
 
   const currentKind = kindOfPlanId(sub?.plan_id);
   const currentCycle = cycleOfPlanId(sub?.plan_id);
@@ -206,7 +208,7 @@ export default async function AssinaturaPage({ searchParams }: { searchParams: {
     StatusIcon = XCircle;
   } else if (plan.trialDaysLeft !== null) {
     statusTitle = "Teste grátis do plano Equipe";
-    statusText = `Termina em ${trialEnd} (${daysLabel(plan.trialDaysLeft)}). Para continuar com tudo, inclusive a vitrine de agendamento online, assine o ${PLAN_NAMES[recommended]}. Sem assinatura, sua conta volta ao Grátis, com as funções do Básico, sem perder nada${freeEnd ? `; o Grátis vale até ${freeEnd}` : ""}.`;
+    statusText = `Termina em ${trialEnd} (${daysLabel(plan.trialDaysLeft)}). Para continuar com tudo, inclusive a vitrine de agendamento online, assine o ${PLAN_NAMES[recommended]}. Sem assinatura, sua conta segue no Grátis, com as funções do Básico, sem perder nada${freeEnd ? `, até ${freeEnd}` : ""}.`;
     StatusIcon = Clock;
   } else if (plan.billing === "gratis" && plan.freeOver) {
     statusTitle = "Painel só para consulta";
@@ -217,7 +219,7 @@ export default async function AssinaturaPage({ searchParams }: { searchParams: {
     StatusIcon = XCircle;
   } else if (plan.billing === "gratis") {
     statusTitle = "Plano Grátis";
-    // 81: 45 dias com as funções do Básico (contas antigas: a data gravada)
+    // 81/96: Grátis com as funções do Básico (contas novas: dias 8 a 21; antigas: a data gravada)
     statusText = `${PLAN_PROMISE.basicSame}${
       freeEnd && plan.freeDaysLeft !== null
         ? ` O Grátis vale até ${freeEnd} (${daysLabel(plan.freeDaysLeft)}); depois, o painel fica só para consulta até você assinar.`
@@ -232,6 +234,10 @@ export default async function AssinaturaPage({ searchParams }: { searchParams: {
   ];
   if (plan.trialDaysLeft !== null && trialEnd) {
     facts.push({ label: "Teste do Equipe", value: `até ${trialEnd} (${daysLabel(plan.trialDaysLeft)})`, testid: "status-dias-teste" });
+    // 96: depois do teste, o bônus do Grátis com as funções do Básico
+    if (freeEnd && plan.freeEndsAt && new Date(plan.freeEndsAt).getTime() > new Date(plan.trialEndsAt ?? 0).getTime()) {
+      facts.push({ label: "Depois, Grátis (Básico)", value: `até ${freeEnd}`, testid: "status-dias-bonus" });
+    }
   }
   if (plan.billing === "gratis" && freeEnd) {
     facts.push({

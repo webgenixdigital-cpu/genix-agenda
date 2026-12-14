@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!n) return { title: "Página não encontrada" };
   return {
     title: `Agenda online para ${n.name} | Genix Agenda`,
-    description: `Vitrine digital e agenda online para ${n.name.toLowerCase()}. ${PLAN_PROMISE.free}, sem cartão. Teste ${PLAN_PROMISE.trial}.`,
+    description: `Vitrine digital e agenda online para ${n.name.toLowerCase()}. ${PLAN_PROMISE.free}, sem cartão.`,
   };
 }
 
@@ -43,7 +43,7 @@ const STEPS = [
 ];
 
 
-const TRUST = [`${FREE_DAYS} dias grátis com as funções do Básico`, `Teste de ${TRIAL_DAYS} dias com tudo liberado`, "Sem cartão"];
+const TRUST = [`${FREE_DAYS} dias grátis`, `Os ${TRIAL_DAYS} primeiros com tudo liberado`, "Sem cartão"];
 
 // ---------------------------------------------------------------------
 // PARTE 2 — Página
@@ -199,7 +199,7 @@ export default async function NichoPage({ params }: Props) {
             <div className="text-center">
               <h2 className="text-3xl md:text-[42px]">Comece grátis. Cresça no seu ritmo.</h2>
               <p className="copy mt-4 text-muted-foreground">
-                {PLAN_PROMISE.free}. Teste o plano Equipe quando quiser: {PLAN_PROMISE.trial}. {PLAN_PROMISE.afterTrial} {PLAN_PROMISE.vitrineFrom}.
+                {PLAN_PROMISE.free}, sem cartão. {PLAN_PROMISE.afterTrial} {PLAN_PROMISE.vitrineFrom}.
               </p>
             </div>
             <div className="mt-12">

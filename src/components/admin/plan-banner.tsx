@@ -36,6 +36,9 @@ export function PlanBanner({
     const urgent = plan.trialDaysLeft <= 3;
     const days = plan.trialDaysLeft === 1 ? "falta 1 dia" : `faltam ${plan.trialDaysLeft} dias`;
     const offer = recommendedKind(activePros);
+    // 96: bônus do Grátis (funções do Básico) depois do teste
+    const bonusUntil =
+      plan.freeEndsAt && new Date(plan.freeEndsAt).getTime() > new Date(plan.trialEndsAt ?? 0).getTime() ? dm(plan.freeEndsAt) : null;
     return (
       <div
         className={cn(
@@ -48,10 +51,13 @@ export function PlanBanner({
           <Gift className="h-4 w-4 shrink-0 text-primary" />
           <span>
             <strong>Teste grátis do plano Equipe:</strong> {days}.
-            {urgent &&
-              ` Para continuar com tudo, inclusive a vitrine de agendamento online, assine o ${PLAN_NAMES[offer]}; senão, sua conta volta ao Grátis, com as funções do Básico${
-                plan.freeEndsAt && new Date(plan.freeEndsAt).getTime() > Date.now() ? ` até ${dm(plan.freeEndsAt)}` : ""
-              }.`}
+            {urgent
+              ? ` Para continuar com tudo, inclusive a vitrine de agendamento online, assine o ${PLAN_NAMES[offer]}; senão, sua conta segue no Grátis, com as funções do Básico${
+                  bonusUntil ? ` até ${bonusUntil}` : ""
+                }.`
+              : bonusUntil
+                ? ` Depois, você segue no Grátis, com as funções do Básico, até ${bonusUntil}.`
+                : ""}
           </span>
         </p>
         <Link href="/admin/assinatura" className="font-semibold text-primary underline" data-testid="link-faixa-planos">
@@ -81,7 +87,7 @@ export function PlanBanner({
     );
   }
 
-  // Plano Grátis (81: 45 dias com as funções do Básico)
+  // Plano Grátis (81/96: funções do Básico; conta nova: dias 8 a 21)
   if (plan.billing === "gratis") {
     const soon = plan.freeDaysLeft !== null && plan.freeDaysLeft <= FREE_WARN_DAYS;
     return (

@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Check, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FREE_DAYS, LAUNCH_TEXT, PLAN_CARDS, PLAN_PROMISE, TRIAL_DAYS, yearlyBonus } from "@/content/planos";
+import { FREE_DAYS, LAUNCH_TEXT, PLAN_CARDS, PLAN_PROMISE, yearlyBonus } from "@/content/planos";
 import { useOfferOpen } from "@/components/use-offer-open";
 import { brl } from "@/lib/format";
 import { offerEndLabel, offerPrice, type LaunchOffer, type Plan } from "@/lib/plans-public";
@@ -145,7 +145,7 @@ export function Pricing({ plans, offer: serverOffer = null }: { plans: Plan[]; o
             </ul>
             <p className="mt-6 text-sm text-muted-foreground">{PLAN_CARDS.basico.tagline}</p>
             <Button asChild variant="outline" className="mt-8 h-12 w-full text-base" data-testid="btn-plano-basico">
-              <Link href="/cadastro">Testar {TRIAL_DAYS} dias grátis</Link>
+              <Link href="/cadastro">Testar {FREE_DAYS} dias grátis</Link>
             </Button>
           </div>
         )}
@@ -174,7 +174,7 @@ export function Pricing({ plans, offer: serverOffer = null }: { plans: Plan[]; o
           </ul>
           <p className="mt-6 text-sm text-muted-foreground">Para 1 profissional. Se a equipe crescer, é só mudar para o Equipe.</p>
           <Button asChild className="mt-8 h-12 w-full text-base active:scale-95" data-testid="btn-plano-profissional">
-            <Link href="/cadastro">Testar {TRIAL_DAYS} dias grátis</Link>
+            <Link href="/cadastro">Testar {FREE_DAYS} dias grátis</Link>
           </Button>
         </div>
 
@@ -242,13 +242,13 @@ export function Pricing({ plans, offer: serverOffer = null }: { plans: Plan[]; o
           </div>
 
           <Button asChild className="mt-8 h-12 w-full text-base active:scale-95" data-testid="btn-plano-teste">
-            <Link href="/cadastro">Testar {TRIAL_DAYS} dias grátis</Link>
+            <Link href="/cadastro">Testar {FREE_DAYS} dias grátis</Link>
           </Button>
         </div>
       </div>
 
       <p className="copy mt-8 text-sm text-muted-foreground">
-        {PLAN_PROMISE.free}, sem cartão. Teste o plano Equipe por {TRIAL_DAYS} dias quando quiser: {PLAN_PROMISE.afterTrial}
+        {PLAN_PROMISE.free}, sem cartão. {PLAN_PROMISE.afterTrial}
       </p>
     </div>
   );

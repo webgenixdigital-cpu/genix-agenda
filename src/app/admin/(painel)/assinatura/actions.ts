@@ -95,9 +95,9 @@ export async function startSubscription(input: {
     return { ok: false, error: "Já existe um pagamento pendente. Abra a fatura ou cancele para trocar de plano." };
   }
 
-  // 1ª cobrança vence no fim do teste (ou hoje, se já acabou); o preço depende desse vencimento (cupom)
-  const trialEnd = sub.trial_ends_at ? dateSP(sub.trial_ends_at) : todayISO();
-  const nextDueDate = trialEnd > todayISO() ? trialEnd : todayISO();
+  // 96: o plano começa na assinatura: a 1ª cobrança vence hoje, mesmo no teste ou no Grátis
+  // (quando ela é paga, o webhook encerra o teste e o Grátis). O preço depende desse vencimento (cupom)
+  const nextDueDate = todayISO();
 
   const q = await quoteFor(biz.id, input.planId, nextDueDate);
   if (!q) return { ok: false, error: "Não foi possível calcular o valor do plano." };

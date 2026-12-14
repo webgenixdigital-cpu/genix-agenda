@@ -3,30 +3,26 @@ import { Ajuda } from "@/components/ajuda";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import {
-  BadgeCheck,
   Cake,
   CalendarCheck,
   CalendarDays,
-  CalendarOff,
   HandCoins,
-  ListChecks,
   MessageCircle,
   RotateCcw,
   TrendingUp,
   Wallet,
 } from "lucide-react";
 import { getAdminContext } from "@/lib/admin";
-import { allows, getPlanContext, PLAN_NAMES, type PlanContext } from "@/lib/plan";
+import { allows, getPlanContext } from "@/lib/plan";
 import { loadHome, type HomeData } from "@/lib/dashboard-data";
 import { OnboardingCard } from "@/components/admin/onboarding-card";
 import { ONBOARDING_COOKIE, readOnboardingPref } from "@/lib/ui-prefs";
-import { addDaysISO } from "@/lib/dates";
 import { brl, longDate } from "@/lib/format";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { VitrineLinkCard } from "@/components/admin/vitrine-link-card";
 import { ConfirmIntroCard } from "@/components/admin/confirm-intro-card";
 import { UpgradeCard } from "@/components/admin/assinatura/upgrade-card";
-import { FREE_WARN_DAYS, includedFrom } from "@/content/planos";
+import { includedFrom } from "@/content/planos";
 import { getPlanOffer } from "@/lib/plans-server";
 import { HomeTile, type HomeTileTone } from "@/components/admin/inicio/home-tile";
 import { ReferralHomeCard } from "@/components/admin/inicio/referral-home-card";
@@ -34,7 +30,6 @@ import { NixHomeCard } from "@/components/admin/inicio/nix-home-card";
 import { nixAccess, nixLevelOf, nixVoiceEnabled } from "@/lib/nix/access";
 import { Button } from "@/components/ui/button";
 import { PanelCard } from "@/components/ui/panel-card";
-import type { AdminContext } from "@/lib/admin";
 import type { BookingStatus } from "@/lib/types";
 import type { LucideIcon } from "lucide-react";
 
@@ -54,23 +49,16 @@ type Tile = {
   textValue?: boolean;
 };
 
-/** "sex., 20/11" */
-const dayLabel = (iso: string) =>
-  new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC", weekday: "short", day: "2-digit", month: "2-digit" }).format(
-    new Date(`${iso}T12:00:00Z`)
-  );
-const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
-const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** "Ana, Bia e +2" */
 const shortList = (names: string[], max = 2) =>
   names.length <= max
     ? names.join(names.length === 2 ? " e " : "")
     : `${names.slice(0, max).join(", ")} e +${names.length - max}`;
 
-function buildTiles(role: AdminContext["role"], plan: PlanContext, d: HomeData): Tile[] {
-  const ownerLike = role === "owner" || role === "viewer";
+// 4c (14/12): sem os quadros Plano, Próximo bloqueio/feriado e Falta configurar (pedido do Leonardo)
+function buildTiles(d: HomeData): Tile[] {
   const tiles: Tile[] = [];
 
   // Hoje
@@ -244,82 +232,6 @@ function buildTiles(role: AdminContext["role"], plan: PlanContext, d: HomeData):
     );
   }
 
-  // Próximo bloqueio ou feriado (o que vier antes)
-  const blockDay = d.block ? (d.block.date_start > d.today ? d.block.date_start : d.today) : null;
-  const useBlock = !!d.block && (!d.holiday || (blockDay as string) <= d.holiday.date);
-  const soon = addDaysISO(d.today, 7);
-  if (useBlock && d.block && blockDay) {
-    const ongoing = d.block.date_start <= d.today;
-    tiles.push({
-      id: "bloqueio",
-      href: "/admin/bloqueios",
-      icon: CalendarOff,
-      title: "Próximo bloqueio",
-      value: ongoing ? (d.block.date_end > d.today ? `Até ${ddmm(d.block.date_end)}` : "Hoje") : dayLabel(blockDay),
-      hint: d.block.reason?.trim() || (d.block.time_start ? `a partir das ${d.block.time_start.slice(0, 5)}` : "agenda fechada"),
-      tone: blockDay <= soon ? "normal" : "calmo",
-      textValue: true,
-    });
-  } else if (d.holiday) {
-    tiles.push({
-      id: "bloqueio",
-      href: "/admin/bloqueios",
-      icon: CalendarOff,
-      title: "Próximo feriado",
-      value: d.holiday.date === d.today ? "Hoje" : dayLabel(d.holiday.date),
-      hint: `${d.holiday.name}${d.holiday.optional ? " · ponto facultativo" : ""}`,
-      tone: d.holiday.date <= soon ? "normal" : "calmo",
-      textValue: true,
-    });
-  }
-
-  // Plano (dono)
-  if (ownerLike) {
-    const name = PLAN_NAMES[plan.kind];
-    const tile = (value: string, hint: string, tone: HomeTileTone = "normal"): Tile => ({
-      id: "plano",
-      href: "/admin/assinatura",
-      icon: BadgeCheck,
-      title: "Plano",
-      value,
-      hint,
-      tone,
-      textValue: true,
-    });
-    if (plan.grant) {
-      tiles.push(tile(PLAN_NAMES[plan.grant.kind], plan.grant.expiresAt ? `cortesia até ${ddmm(plan.grant.expiresAt.slice(0, 10))}` : "cortesia", "calmo"));
-    } else if (plan.trialDaysLeft !== null) {
-      tiles.push(tile(plural(plan.trialDaysLeft, "dia", "dias"), "de teste do plano Equipe", plan.trialDaysLeft <= 3 ? "alerta" : "normal"));
-    } else if (plan.status === "past_due") {
-      tiles.push(tile(name, "pagamento da assinatura em atraso", "alerta"));
-    } else if (plan.billing === "gratis" && plan.freeOver) {
-      tiles.push(tile("Só consulta", "Grátis encerrado · ative o Básico para agendar", "alerta"));
-    } else if (plan.billing === "gratis") {
-      tiles.push(
-        plan.freeDaysLeft !== null
-          ? tile(plural(plan.freeDaysLeft, "dia", "dias"), "restantes do Grátis · funções do Básico", plan.freeDaysLeft <= FREE_WARN_DAYS ? "alerta" : "normal")
-          : tile("Grátis", "conheça os planos pagos")
-      );
-    } else if (plan.status === "active") {
-      tiles.push(tile(name, plan.currentPeriodEnd ? `próxima cobrança ${ddmm(plan.currentPeriodEnd.slice(0, 10))}` : "assinatura em dia", "calmo"));
-    } else {
-      tiles.push(tile(name, "sem cobrança", "calmo"));
-    }
-  }
-
-  // Falta configurar (dono): some quando está tudo preenchido
-  if (d.gaps && d.gaps.length > 0) {
-    tiles.push({
-      id: "falta-configurar",
-      href: d.gaps[0].href,
-      icon: ListChecks,
-      title: "Falta configurar",
-      value: String(d.gaps.length),
-      hint: capitalize(shortList(d.gaps.map((g) => g.label))),
-      tone: "alerta",
-    });
-  }
-
   return tiles;
 }
 
@@ -350,7 +262,7 @@ export default async function Dashboard({ searchParams }: Props) {
   // Sem código (não deveria existir: coluna not null) o card não aparece; nada é gerado aqui.
   const referralCode = isOwner ? (business as unknown as { referral_code?: string | null }).referral_code : null;
 
-  const tiles = buildTiles(role, plan, d);
+  const tiles = buildTiles(d);
 
   // 81: card de upgrade no Grátis e no Básico (o que o Profissional e o Equipe acrescentam)
   const showUpgrade = isOwner && !plan.internal && !allows(plan, "profissional");
@@ -400,7 +312,8 @@ export default async function Dashboard({ searchParams }: Props) {
         </Link>
       )}
 
-      {referralCode && <ReferralHomeCard code={referralCode} />}
+      {/* 4c: a Nix em destaque, acima dos quadros */}
+      {nixLevel && <NixHomeCard nivel={nixLevel} voz={nixVoiceEnabled(nix)} />}
 
       {/* Quadros */}
       <section aria-label="Resumo" className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4" data-testid="quadros-inicio">
@@ -409,7 +322,7 @@ export default async function Dashboard({ searchParams }: Props) {
         ))}
       </section>
 
-      {nixLevel && <NixHomeCard nivel={nixLevel} voz={nixVoiceEnabled(nix)} />}
+      {referralCode && <ReferralHomeCard code={referralCode} />}
 
       {/* grid-cols-1 = minmax(0, 1fr): no celular a coluna não cresce com nome/serviço comprido (rolagem lateral) */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_300px]">

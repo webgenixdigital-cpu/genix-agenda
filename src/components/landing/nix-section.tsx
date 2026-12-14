@@ -69,12 +69,18 @@ export function NixSection() {
           {n.plans.map((l) => {
             const destaque = l.id === "assistente";
             const dormindo = l.id === "basico";
+            // 3 fundos distintos: escuro (descansando), marrom claro (Consultora), creme (Assistente)
+            const claro = l.id === "consultora";
             return (
               <div
                 key={l.id}
                 className={cn(
                   "lp-reveal flex flex-col rounded-[20px] border p-6 md:p-8",
-                  destaque ? "border-[#F2C078]/60 bg-[#FAF7F2] text-foreground" : "border-stone-700 bg-stone-900/60",
+                  destaque
+                    ? "border-[#F2C078]/60 bg-[#FAF7F2] text-foreground"
+                    : claro
+                      ? "border-[#E0BE98] bg-[#CFA47B] text-foreground"
+                      : "border-stone-700 bg-stone-900/60",
                   dormindo && "opacity-90"
                 )}
                 data-testid={`nix-nivel-${l.id}`}
@@ -89,18 +95,18 @@ export function NixSection() {
                 <span
                   className={cn(
                     "mb-3 w-fit rounded-full px-2.5 py-1 text-xs font-bold",
-                    destaque ? "bg-primary text-primary-foreground" : "bg-stone-800 text-[#F2C078]"
+                    destaque ? "bg-primary text-primary-foreground" : claro ? "bg-foreground text-[#F2C078]" : "bg-stone-800 text-[#F2C078]"
                   )}
                 >
                   {l.plano}
                 </span>
                 <h4 className="mb-2 font-heading text-[22px] font-bold">{l.nome}</h4>
-                <p className={cn(destaque ? "text-muted-foreground" : "text-stone-300", l.itens.length > 0 && "mb-4")}>{l.texto}</p>
+                <p className={cn(destaque ? "text-muted-foreground" : claro ? "text-stone-800" : "text-stone-300", l.itens.length > 0 && "mb-4")}>{l.texto}</p>
                 {l.itens.length > 0 && (
                   <ul className="space-y-2 text-sm">
                     {l.itens.map((i) => (
                       <li key={i} className="flex gap-2">
-                        <Check className={cn("mt-0.5 h-4 w-4 shrink-0", destaque ? "text-primary" : "text-[#F2C078]")} aria-hidden />
+                        <Check className={cn("mt-0.5 h-4 w-4 shrink-0", destaque ? "text-primary" : claro ? "text-[#5a3519]" : "text-[#F2C078]")} aria-hidden />
                         {i}
                       </li>
                     ))}

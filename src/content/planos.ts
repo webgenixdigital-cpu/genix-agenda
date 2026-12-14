@@ -132,7 +132,7 @@ export const FEATURES: Record<FeatureKey, Feature> = {
   parceiro: { label: "Salão-parceiro no faturamento", min: "equipe" },
   // 95 (14/12/2026): dois níveis
   nix: { label: "Nix Consultora: tira dúvidas e consulta agenda, clientes e pendências", min: "profissional" },
-  nixAssistente: { label: "Nix Assistente: executa as tarefas da agenda (comando de voz em breve)", min: "equipe" },
+  nixAssistente: { label: "Nix Assistente: executa as tarefas da agenda, também por comando de voz", min: "equipe" },
   // em breve: só registrado aqui, sem aparecer em lista nenhuma
   catalogo: { label: "Catálogo digital personalizado (em breve)", min: "profissional", hidden: true },
 };

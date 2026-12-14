@@ -89,3 +89,15 @@ export function nixActionsEnabled(business: { slug?: string | null }, role: stri
   const slug = business.slug?.trim().toLowerCase();
   return !!slug && list.includes(slug);
 }
+
+/**
+ * 4b: comando de voz ligado para este espaço? Só no nível Assistente (matriz e recepção: a voz é só um jeito
+ * de perguntar; ações continuam só da matriz), com NIX_VOICE_ENABLED=1 (chave de volta) e a GEMINI_API_KEY
+ * (transcrição) no servidor.
+ */
+export const nixVoiceConfigured = () =>
+  process.env.NIX_VOICE_ENABLED?.trim() === "1" && !!process.env.GEMINI_API_KEY?.trim();
+
+export function nixVoiceEnabled(access: NixAccess) {
+  return nixVoiceConfigured() && nixLevelOf(access) === "assistente";
+}

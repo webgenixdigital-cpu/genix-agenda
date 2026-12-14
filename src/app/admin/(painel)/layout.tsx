@@ -19,7 +19,7 @@ import { NicheFlagsProvider } from "@/components/admin/niche-flags";
 import { PET_NICHE_ID } from "@/lib/pets";
 import { EmailConfirmedToast, EmailVerifyBanner } from "@/components/admin/email-verify-banner";
 import { NixChat } from "@/components/admin/nix/nix-chat";
-import { nixAccess, nixActionsEnabled, nixLevelOf, nixToolsEnabled } from "@/lib/nix/access";
+import { nixAccess, nixActionsEnabled, nixLevelOf, nixToolsEnabled, nixVoiceEnabled } from "@/lib/nix/access";
 
 export const dynamic = "force-dynamic";
 
@@ -169,6 +169,7 @@ export default async function PainelLayout({ children }: { children: React.React
           matriz={ctx.role === "owner"}
           consultas={nixToolsEnabled()}
           acoes={nixActionsEnabled(ctx.business, ctx.role, nix)}
+          voz={nixVoiceEnabled(nix)}
         />
       )}
     </>

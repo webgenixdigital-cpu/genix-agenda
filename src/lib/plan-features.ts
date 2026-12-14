@@ -180,7 +180,7 @@ export const LOCKED_FEATURES: Record<
     bullets: [
       "Nix Consultora (Profissional): agenda, horários livres, clientes e pendências numa pergunta",
       "Nix Assistente (Equipe): agenda, remarca, conclui e bloqueia, sempre com a sua confirmação",
-      "Em breve na Assistente: pedidos por comando de voz",
+      "Na Assistente: pedidos por comando de voz",
     ],
     minPlan: minOf("nix"),
   },

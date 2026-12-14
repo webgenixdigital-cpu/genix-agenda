@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { AlertTriangle, Check, Loader2, Lock, MessageCircle, SendHorizontal, X } from "lucide-react";
+import { AlertTriangle, Check, Loader2, Lock, MessageCircle, Mic, SendHorizontal, Square, Volume2, X } from "lucide-react";
 import { LockedFeatureCard } from "@/components/admin/locked-feature";
 import { Ajuda } from "@/components/ajuda";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { Textarea } from "@/components/ui/textarea";
 import { NIX_ERRORS, NIX_TEXT } from "@/content/nix";
 import { cn } from "@/lib/utils";
+import { canRecord, canSpeak, MAX_SECONDS, recorderMime, speak, stopSpeaking, toWav } from "./nix-voice";
 
 type Mode = "bloqueado" | "teste" | "pago";
 /** Fase 3: cartão de ação (o código secreto só existe aqui e na confirmação) */
@@ -34,6 +35,8 @@ type Evento =
   | { t: "d"; x: string }
   | { t: "tool"; label: string }
   | { t: "acao"; card: Omit<Card, "status"> }
+  /** 4b: o que a Nix entendeu do áudio (vira a pergunta da pessoa) */
+  | { t: "voz"; texto: string }
   | { t: "fim"; restantes: number | null; percentual: number | null }
   | { t: "erro"; error: string };
 
@@ -225,6 +228,7 @@ export function NixChat({
   matriz = false,
   consultas = false,
   acoes = false,
+  voz = false,
 }: {
   mode: Mode;
   trialEndsAt?: string | null;
@@ -238,6 +242,8 @@ export function NixChat({
   consultas?: boolean;
   /** Fase 3: ações com confirmação liberadas para este espaço (só a matriz) */
   acoes?: boolean;
+  /** 4b: comando de voz e “Ouvir resposta” (nível Assistente, NIX_VOICE_ENABLED) */
+  voz?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -256,35 +262,58 @@ export function NixChat({
   /** aviso de limite (teto ou usos do dia), com convite para o Equipe no teste */
   const [limit, setLimit] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  /** 4b: gravação do comando de voz */
+  const [rec, setRec] = useState<"parado" | "gravando" | "ouvindo">("parado");
+  const [recSecs, setRecSecs] = useState(0);
+  const recRef = useRef<{ mr: MediaRecorder; stream: MediaStream; timer: ReturnType<typeof setInterval>; chunks: Blob[] } | null>(null);
+  /** mensagem sendo lida em voz alta (índice) */
+  const [speaking, setSpeaking] = useState<number | null>(null);
+  const [speakOk, setSpeakOk] = useState(false);
+  useEffect(() => setSpeakOk(voz && canSpeak()), [voz]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
   }, [msgs, sending]);
 
-  async function send(question: string) {
-    const q = question.trim().slice(0, MAX);
-    if (!q || sending || paused) return;
+  /** pergunta escrita (texto) ou comando de voz (áudio, 4b) */
+  async function send(question: string | Blob) {
+    const audio = typeof question === "string" ? null : question;
+    const q = typeof question === "string" ? question.trim().slice(0, MAX) : "";
+    if ((!q && !audio) || sending || paused) return;
     setError(null);
     setLimit(null);
-    setText("");
+    stopSpeaking();
+    setSpeaking(null);
+    if (!audio) setText("");
     // últimas 10 trocas (pergunta + resposta); a lista sempre alterna, então começa por uma pergunta
     const history = msgs.slice(-MAX_HISTORY_MSGS).map((m) => ({ role: m.role, text: historyText(m) }));
-    setMsgs((m) => [...m, { role: "user", text: q }]);
+    // no áudio, a pergunta aparece quando chega a transcrição ({t:"voz"})
+    let asked = !audio;
+    if (!audio) setMsgs((m) => [...m, { role: "user", text: q }]);
     setSending(true);
     let got = "";
     let gotCard = false;
     const devolver = (msg: string) => {
       setError(msg);
       // a pergunta volta para o campo, para tentar de novo
-      setMsgs((m) => (got || gotCard ? m : m.slice(0, -1)));
-      if (!got && !gotCard) setText(q);
+      setMsgs((m) => (got || gotCard || !asked ? m : m.slice(0, -1)));
+      if (!got && !gotCard && !audio) setText(q);
     };
     try {
-      const res = await fetch("/api/nix", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: q, history }),
-      });
+      let init: RequestInit;
+      if (audio) {
+        const form = new FormData();
+        form.append("audio", audio, audio.type === "audio/wav" ? "pedido.wav" : "pedido");
+        form.append("history", JSON.stringify(history));
+        init = { method: "POST", body: form };
+      } else {
+        init = {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: q, history }),
+        };
+      }
+      const res = await fetch("/api/nix", init);
       if (!res.ok || !res.body) {
         const data = (await res.json().catch(() => null)) as
           | { error?: string; motivo?: "TETO" | "USOS_HOJE"; percentual?: number | null }
@@ -296,7 +325,7 @@ export function NixChat({
         if (data?.motivo === "USOS_HOJE") setLeft(0);
         if (data?.motivo) {
           setLimit(data.error ?? NIX_ERRORS.indisponivel);
-          setMsgs((m) => m.slice(0, -1));
+          if (asked) setMsgs((m) => m.slice(0, -1));
           return;
         }
         devolver(data?.error ?? NIX_ERRORS.indisponivel);
@@ -314,6 +343,14 @@ export function NixChat({
           return;
         }
         if (ev.t !== "d") setToolLabel(null);
+        if (ev.t === "voz") {
+          if (!asked && ev.texto) {
+            asked = true;
+            setRec("parado");
+            setMsgs((m) => [...m, { role: "user", text: ev.texto }]);
+          }
+          return;
+        }
         if (ev.t === "acao") {
           gotCard = true;
           const card: Card = { ...ev.card, status: "pendente" };
@@ -364,8 +401,79 @@ export function NixChat({
     } finally {
       setSending(false);
       setToolLabel(null);
+      if (audio) setRec("parado");
     }
   }
+
+  /** 4b: microfone — 1º toque grava, 2º toque (ou 60 s) envia */
+  async function toggleRecording() {
+    if (rec === "gravando") {
+      recRef.current?.mr.stop();
+      return;
+    }
+    if (rec !== "parado" || sending || paused) return;
+    setError(null);
+    setLimit(null);
+    if (!canRecord()) {
+      setError(NIX_ERRORS.semMicrofone);
+      return;
+    }
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      setError(NIX_ERRORS.microfone);
+      return;
+    }
+    stopSpeaking();
+    setSpeaking(null);
+    const mime = recorderMime();
+    const mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+    const chunks: Blob[] = [];
+    const started = Date.now();
+    const timer = setInterval(() => {
+      const secs = Math.floor((Date.now() - started) / 1000);
+      setRecSecs(secs);
+      if (secs >= MAX_SECONDS && mr.state === "recording") mr.stop();
+    }, 250);
+    recRef.current = { mr, stream, timer, chunks };
+    mr.ondataavailable = (e) => {
+      if (e.data.size) chunks.push(e.data);
+    };
+    mr.onstop = async () => {
+      clearInterval(timer);
+      stream.getTracks().forEach((t) => t.stop());
+      recRef.current = null;
+      const raw = new Blob(chunks, { type: mr.mimeType || mime || "audio/webm" });
+      // menos de 1 s: toque sem querer
+      if (!raw.size || Date.now() - started < 800) {
+        setRec("parado");
+        return;
+      }
+      setRec("ouvindo");
+      await send(await toWav(raw));
+    };
+    setRecSecs(0);
+    setRec("gravando");
+    mr.start();
+  }
+
+  // fechou a Nix ou saiu da tela: para o microfone e a leitura
+  useEffect(() => {
+    if (open) return;
+    const r = recRef.current;
+    if (r) {
+      r.mr.onstop = null;
+      clearInterval(r.timer);
+      if (r.mr.state !== "inactive") r.mr.stop();
+      r.stream.getTracks().forEach((t) => t.stop());
+      recRef.current = null;
+      setRec("parado");
+    }
+    stopSpeaking();
+    setSpeaking(null);
+  }, [open]);
+  useEffect(() => () => stopSpeaking(), []);
 
   /** Fase 3: confirmar/cancelar um cartão (não chama o Claude, não gasta uso) */
   function patchCard(id: string, patch: Partial<Card>) {
@@ -612,6 +720,25 @@ export function NixChat({
                     )}
                   >
                     {m.role === "assistant" ? <NixText text={m.text} /> : m.text}
+                    {m.role === "assistant" && speakOk && m.text.trim() && !(sending && i === msgs.length - 1) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (speaking === i) {
+                            stopSpeaking();
+                            setSpeaking(null);
+                          } else {
+                            setSpeaking(i);
+                            speak(m.text, () => setSpeaking((cur) => (cur === i ? null : cur)));
+                          }
+                        }}
+                        className="mt-1 flex min-h-11 items-center gap-1 text-xs font-medium text-primary"
+                        data-testid={`btn-nix-ouvir-${i}`}
+                      >
+                        {speaking === i ? <Square className="h-3.5 w-3.5" /> : <Volume2 className="h-4 w-4" />}
+                        {speaking === i ? NIX_TEXT.voz.pararOuvir : NIX_TEXT.voz.ouvir}
+                      </button>
+                    )}
                     {m.cards?.map((c) => (
                       <ActionCardView key={c.id} card={c} onDecide={(d) => decide(c, d)} onNavigate={() => setOpen(false)} />
                     ))}
@@ -619,7 +746,8 @@ export function NixChat({
                 ))}
                 {sending && (toolLabel || msgs[msgs.length - 1]?.role !== "assistant") && (
                   <div className="flex items-center gap-2 text-sm text-muted-foreground" data-testid="nix-pensando">
-                    <Loader2 className="h-4 w-4 animate-spin" /> {toolLabel ?? NIX_TEXT.pensando}
+                    <Loader2 className="h-4 w-4 animate-spin" />{" "}
+                    {toolLabel ?? (rec === "ouvindo" ? NIX_TEXT.voz.transcrevendo : NIX_TEXT.pensando)}
                   </div>
                 )}
                 <div ref={endRef} />
@@ -648,6 +776,12 @@ export function NixChat({
                   </div>
                 )}
                 {error && <p className="rounded-lg bg-red-50 p-2 text-sm text-destructive" data-testid="nix-erro">{error}</p>}
+                {voz && rec === "gravando" && (
+                  <p className="flex items-center gap-2 rounded-lg bg-red-50 p-2 text-sm text-red-800" role="status" data-testid="nix-gravando">
+                    <span className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-red-600" />
+                    {NIX_TEXT.voz.gravando(recSecs)}
+                  </p>
+                )}
                 <div className="flex items-end gap-2">
                   <Textarea
                     value={text}
@@ -660,11 +794,26 @@ export function NixChat({
                     }}
                     rows={2}
                     placeholder={NIX_TEXT.placeholder}
-                    disabled={paused}
+                    disabled={paused || rec !== "parado"}
                     aria-label="Pergunta para a Nix"
                     className="min-h-11 flex-1 resize-none"
                     data-testid="input-nix"
                   />
+                  {voz && (
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant={rec === "gravando" ? "destructive" : "outline"}
+                      className="h-11 w-11 shrink-0"
+                      disabled={paused || (sending && rec !== "gravando") || rec === "ouvindo"}
+                      onClick={toggleRecording}
+                      aria-label={rec === "gravando" ? NIX_TEXT.voz.parar : NIX_TEXT.voz.gravar}
+                      aria-pressed={rec === "gravando"}
+                      data-testid="btn-nix-microfone"
+                    >
+                      {rec === "gravando" ? <Square className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+                    </Button>
+                  )}
                   <Button
                     type="submit"
                     size="icon"
@@ -677,6 +826,7 @@ export function NixChat({
                   </Button>
                 </div>
                 <p className="text-[11px] text-muted-foreground">
+                  {voz ? `${NIX_TEXT.voz.dica} ` : ""}
                   {NIX_TEXT.rodape}
                 </p>
               </form>

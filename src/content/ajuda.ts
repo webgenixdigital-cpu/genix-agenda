@@ -161,6 +161,7 @@ const AJUDA_TEXTOS = {
     passos: [
       "Toque na Nix no canto de baixo da tela. Ao abrir, ela mostra o resumo do dia.",
       "Escreva a pergunta (ex.: “quem eu atendo amanhã?”) ou toque numa sugestão e envie.",
+      "Na Nix Assistente, você também pode falar: toque no microfone, diga o pedido e toque de novo para enviar (até 60 segundos). Para ouvir uma resposta, toque em “Ouvir resposta”.",
       "A conversa fica aberta enquanto você está na página; ao recarregar, começa de novo.",
     ],
     atencao: [
@@ -169,6 +170,7 @@ const AJUDA_TEXTOS = {
       "Depois de cancelar pela Nix, o cartão mostra “Avisar pelo WhatsApp” com a mensagem pronta; o envio é seu. Pagamento dividido, desconto, receber vários itens do tutor, séries e bloqueios que se repetem continuam pelas telas.",
       "A recepção consulta agenda, clientes, pendências e metas; o caixa e as ações só a matriz.",
       "A conversa é processada pelo Claude, da Anthropic. Para responder, a Nix envia só o necessário: nome abreviado do cliente, serviço, horário e valor; nunca o telefone completo, observações ou documentos. Não envie senhas nem cartões.",
+      "Comando de voz: o áudio é transcrito (Google Gemini) e descartado na hora, sem ficar guardado. O texto entendido aparece na conversa antes da resposta; confira o cartão antes de confirmar. Cada comando de voz conta 1 pedido. A resposta falada usa a voz do seu próprio celular ou computador.",
       "A Nix pode errar. Na dúvida, confira no ponto de Ajuda (?) de cada tela.",
       "No teste de 15 dias, a Nix Assistente fica liberada nos 3 primeiros dias. Depois, até o fim do teste, ela segue como Consultora, com 3 perguntas por dia.",
       "Cada espaço tem um limite de pedidos por dia (Consultora 15, Assistente 40) e um limite de uso por mês. Acabou, a Nix volta no dia seguinte (ou no dia 1º); todas as funções continuam nas telas normalmente.",

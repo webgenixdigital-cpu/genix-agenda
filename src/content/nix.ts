@@ -1,5 +1,5 @@
 // Textos da Nix (assistente): janela, erros e limites. Ajuda da tela: ajuda.ts → "nix".
-import { FREE_DAYS, NIX_TRIAL_FULL_DAYS, planTag, PRO_DAYS, TEAM_FROM_DAY, TRIAL_DAYS } from "@/content/planos";
+import { FREE_DAYS, NIX_TRIAL_DAILY_USES, planTag, PRO_DAYS, TEAM_FROM_DAY, TRIAL_DAYS } from "@/content/planos";
 
 export const NIX_TEXT = {
   titulo: "Nix",
@@ -71,7 +71,7 @@ export const NIX_TEXT = {
   faixaTeste: (ate: string) => `Nix liberada no teste até ${ate}, com algumas perguntas por dia.`,
   // 95: teste = Assistente nos primeiros dias, depois Consultora
   faixaTesteAssistente: (ate: string) =>
-    `Nix Assistente liberada até ${ate}: ela consulta e prepara as tarefas da agenda para você. Depois, segue como Nix Consultora até o fim do teste.`,
+    `Nix Assistente liberada no teste até ${ate}, com até ${NIX_TRIAL_DAILY_USES} pedidos por dia: ela consulta e prepara as tarefas da agenda para você.`,
   faixaTesteConsultora: (ate: string) =>
     `Até ${ate}, a Nix fica como Consultora, com algumas perguntas por dia. A Nix Assistente, que executa as tarefas, é do plano Equipe.`,
   faixaConsultora: "Quer que a Nix execute as tarefas da agenda por você? A Nix Assistente vem no plano Equipe.",
@@ -162,8 +162,8 @@ export const NIX_PROMO = {
     "Nada muda sem você",
     "Cada tarefa aparece num cartão com o resumo e só acontece com o seu toque em Confirmar. A Nix só vê os dados do seu espaço.",
   ] as const,
-  teste: `Nos ${FREE_DAYS} dias grátis, a Nix Consultora chega com o Profissional (${PRO_DAYS} dias) e a Nix Assistente com o Equipe (${TRIAL_DAYS} dias), trabalhando por você nos ${NIX_TRIAL_FULL_DAYS} primeiros.`,
-  cadastro: `Quando o plano Equipe for liberado (no ${TEAM_FROM_DAY}º dia, ou antes, se você antecipar), a Nix Assistente trabalha por você nos ${NIX_TRIAL_FULL_DAYS} primeiros dias: agenda, confirma e organiza, até por voz. Antes, no Profissional, a Nix Consultora responde sobre a sua agenda.`,
+  teste: `Nos ${FREE_DAYS} dias grátis, a Nix Consultora chega com o Profissional (${PRO_DAYS} dias) e a Nix Assistente com o Equipe (${TRIAL_DAYS} dias), trabalhando por você com até ${NIX_TRIAL_DAILY_USES} pedidos por dia.`,
+  cadastro: `Quando o plano Equipe for liberado (no ${TEAM_FROM_DAY}º dia, ou antes, se você antecipar), a Nix Assistente trabalha por você nos ${TRIAL_DAYS} dias, com até ${NIX_TRIAL_DAILY_USES} pedidos por dia: agenda, confirma e organiza, até por voz. Antes, no Profissional, a Nix Consultora responde sobre a sua agenda.`,
   inicio: {
     titulo: "Nix, sua assistente",
     consultora: "Pergunte quem você atende hoje, os horários livres ou o que está pendente.",

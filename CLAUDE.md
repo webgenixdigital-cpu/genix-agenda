@@ -89,7 +89,7 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   **Antecipar** (`start_trial`, 1 vez por etapa; `nextTrialStage(plan)`, `TRIAL_CTA.anticipate*`): no Básico,
   “Antecipar o plano Profissional por 7 dias” (7 de Profissional + 7 de Equipe a partir do toque, os dias do Básico que
   faltavam são perdidos); no Profissional, “Antecipar o plano Equipe por 7 dias” (7 dias do toque, o grátis termina
-  junto). Nix: Consultora no teste do Profissional (usos do teste), Assistente nos 3 primeiros dias do Equipe.
+  junto). Nix: Consultora no teste do Profissional (usos do teste), Assistente nos 7 dias do teste do Equipe, 10 pedidos/dia (98: `plans.ai_trial_full_days` = 7, `ai_trial_full_daily_uses` = 10).
   Contas da 96 ainda no Básico foram convertidas na 97; contas anteriores à 96 mantêm as datas (45 dias) e quem não
   testou ainda tem o botão (`start_trial`, 7 dias de Equipe, `least` com o fim do Grátis; recusado faltando < 3 dias).
   **Assinou antes do fim:** a 1ª cobrança vence no dia da assinatura e, paga, o webhook chama `end_free_period`
@@ -514,7 +514,7 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     Plano: `plano-nix-fase3b-acoes.md` nos arquivos do projeto.
   - **Níveis (95, 14/12/2026):** `nix_level(bid)` = regra única: **Consultora** (dúvidas + consultas, nada executa) no
     **Profissional** (inclusive cortesia Profissional) e **Assistente** (+ ações e, na 4b, voz) no **Equipe**; teste do
-    Equipe (7 dias, dias 15 a 21 desde a 96/97; o teste do Profissional da 97 = Consultora) = Assistente nos `plans.ai_trial_full_days` (3) primeiros dias (desde `trial_started_at`; teste antigo = fim − 15
+    Equipe (7 dias, dias 15 a 21 desde a 96/97; o teste do Profissional da 97 = Consultora) = Assistente nos `plans.ai_trial_full_days` (7 desde a 98 = o teste inteiro, com `ai_trial_full_daily_uses` = 10/dia) primeiros dias (desde `trial_started_at`; teste antigo = fim − 15
     dias) e Consultora depois, com `ai_trial_daily_uses` (3). Grátis e Básico: cadeado. `agent_access` continua
     'pago'|'teste'|null a partir do nível. Limite **por dia** em todos os níveis (`plans.ai_daily_uses`: Profissional 15,
     Equipe 40; `nix_daily_limit`) + teto do mês como rede (`ai_monthly_cost_brl`: 4,00 / 12,00; `nix_monthly_cap` pelo

@@ -75,7 +75,7 @@ export default async function PainelLayout({ children }: { children: React.React
     waDisconnected = !!w?.genix_enabled && w.auto_enabled && w.status === "disconnected";
   }
 
-  // Nix (60/82/95): Consultora no Profissional, Assistente no Equipe; teste = Assistente nos 3 primeiros
+  // Nix (60/82/95): Consultora no Profissional, Assistente no Equipe; teste do Equipe = Assistente nos 7 dias (98)
   // dias e Consultora depois; cadeado no Grátis e no Básico
   const nix = nixAccess(ctx, plan);
 

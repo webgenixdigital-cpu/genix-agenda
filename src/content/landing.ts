@@ -6,7 +6,7 @@
 // e o preço de lançamento de launch_offer() (getLaunchOffer, migration 53).
 // =====================================================================
 
-import { FREE_DAYS, NIX_TRIAL_FULL_DAYS, PLAN_PROMISE, PRO_DAYS, REFERRAL_TEXT, TRIAL_DAYS, planTag } from "@/content/planos";
+import { FREE_DAYS, NIX_TRIAL_DAILY_USES, PLAN_PROMISE, PRO_DAYS, REFERRAL_TEXT, TRIAL_DAYS, planTag } from "@/content/planos";
 
 /** Trecho de título com palavra grifada em dourado: [antes, grifo, depois] */
 export type Marked = readonly [string, string, string];
@@ -43,7 +43,7 @@ export const LANDING_HERO = {
   cta: "Começar grátis",
   micro: LANDING_MICRO,
   /** linha abaixo das microgarantias */
-  nixTrial: `Nos ${FREE_DAYS} dias grátis, você passa pelos 3 planos. No Equipe, a Nix Assistente trabalha por você nos ${NIX_TRIAL_FULL_DAYS} primeiros dias.`,
+  nixTrial: `Nos ${FREE_DAYS} dias grátis, você passa pelos 3 planos. No Equipe, a Nix Assistente trabalha por você nos ${TRIAL_DAYS} dias, com até ${NIX_TRIAL_DAILY_USES} pedidos por dia.`,
   /** ilustração ao lado do título (nomes fictícios) */
   nix: {
     alt: "Nix, a colaboradora da agenda",
@@ -361,7 +361,7 @@ export const LANDING_FAQ = {
     },
     {
       q: "A Nix tem custo extra?",
-      a: `Não. A Nix Consultora já vem no Profissional e a Nix Assistente no Equipe, com um limite de uso por dia. Nos ${FREE_DAYS} dias grátis, a Consultora aparece nos ${PRO_DAYS} dias do Profissional, e a Assistente nos ${NIX_TRIAL_FULL_DAYS} primeiros dias do Equipe.`,
+      a: `Não. A Nix Consultora já vem no Profissional e a Nix Assistente no Equipe, com um limite de uso por dia. Nos ${FREE_DAYS} dias grátis, a Consultora aparece nos ${PRO_DAYS} dias do Profissional, e a Assistente nos ${TRIAL_DAYS} dias do Equipe, com até ${NIX_TRIAL_DAILY_USES} pedidos por dia.`,
     },
     { q: "Posso cancelar quando quiser?", a: "Sim, sem multa." },
   ],

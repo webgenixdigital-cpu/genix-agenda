@@ -98,7 +98,7 @@ export function NixUsageManager({
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground" data-testid="nix-uso-total">
         Mês atual: {brl(total)} em {perguntas} {perguntas === 1 ? "pergunta" : "perguntas"}
-        {perguntas ? ` (média ${brl(total / perguntas)})` : ""}. Teto por espaço no plano Equipe; ao chegar a 100%, a Nix
+        {perguntas ? ` (média ${brl(total / perguntas)})` : ""}. Teto por espaço conforme o nível (Consultora no Profissional, Assistente no Equipe); ao chegar a 100%, a Nix
         pausa até o dia 1º. Chegar a 100% antes do dia 10 aparece como possível uso anormal.
       </p>
       {bloco("Atingiram o teto", <PauseCircle className="h-5 w-5 text-red-700" />, cheio, "nix-uso-teto", "Nenhum espaço neste mês.")}

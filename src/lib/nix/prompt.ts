@@ -8,7 +8,7 @@
 // Nada de preço fixo no código: tudo vem da tabela plans. Dados de cliente só chegam pelas ferramentas,
 // já minimizados (executor.ts), e são tratados como DADOS, nunca como instruções.
 import { AJUDA } from "@/content/ajuda";
-import { FREE_DAYS, TRIAL_DAYS } from "@/content/planos";
+import { FREE_DAYS, NIX_TRIAL_FULL_DAYS, TRIAL_DAYS } from "@/content/planos";
 import { brl } from "@/lib/format";
 import { PLAN_NAMES, type PlanKind } from "@/lib/plan-features";
 import type { OfferPlan, Plan } from "@/lib/plans-public";
@@ -69,7 +69,7 @@ const TELAS = `- Início: resumo do dia, avisos e atalhos.
 /** Parte fixa (cacheada): não pode ter nada do espaço nem do momento */
 const SEM_CONSULTAS = `- Nesta versão você NÃO vê nem altera os dados do espaço (agenda, clientes, caixa, metas). Se perguntarem números ou nomes, explique que ainda não tem acesso e indique a tela onde a pessoa encontra a informação.`;
 
-const SO_CONSULTA = `- Você NÃO altera nada: não agenda, não remarca, não cancela, não confirma, não conclui e não lança no caixa. Se pedirem, diga que por enquanto só consulta e explique o caminho da tela (ex.: **Agenda › Novo agendamento**), já com os dados que você encontrou.`;
+const SO_CONSULTA = `- Você NÃO altera nada: não agenda, não remarca, não cancela, não confirma, não conclui e não lança no caixa. Se pedirem, explique o caminho da tela (ex.: **Agenda › Novo agendamento**), já com os dados que você encontrou, e o motivo dito no contexto (nível da Nix ou quem está falando), sem insistir em venda.`;
 
 /** Fase 3a: ações com confirmação (só a matriz dos espaços piloto) */
 const COM_ACOES = `- Você pode PROPOR ações com as ferramentas propor_*: agendar, remarcar, confirmar agendamento, cadastrar cliente, cancelar agendamento, concluir atendimento, registrar pagamento pendente e bloquear horário. Propor NÃO faz nada: o sistema confere os dados e mostra um cartão; só o toque da pessoa no botão do cartão executa. Depois de propor, diga em uma frase para conferir o cartão e tocar no botão; nunca diga que já foi feito. O resultado do cartão aparece no histórico como “[Cartão: …]”.
@@ -125,13 +125,25 @@ export function contextoDoMomento(o: {
   trial: boolean;
   offer: OfferPlan[];
   consultas?: boolean;
+  /** 95: nível da Nix neste espaço */
+  nivel?: "consultora" | "assistente";
+  /** a Nix pode propor ações nesta conversa (matriz no nível Assistente) */
+  acoes?: boolean;
 }) {
+  const nivel =
+    o.nivel === "assistente"
+      ? o.acoes
+        ? "Nix Assistente (consulta e prepara tarefas da agenda com confirmação)"
+        : o.role === "reception"
+          ? "Nix Assistente do espaço, mas quem fala é a recepção: só dúvidas e consultas; tarefas pela Nix só a matriz pede"
+          : "Nix Assistente, com as tarefas desligadas no momento: só dúvidas e consultas"
+      : `Nix Consultora (dúvidas e consultas; executar tarefas e comando de voz são da Nix Assistente, no plano Equipe${o.trial ? `, liberada nos ${NIX_TRIAL_FULL_DAYS} primeiros dias do teste` : ""})`;
   const precos = o.offer.length ? planosTexto(o.offer) : "";
   return `Contexto desta conversa:
 - Espaço: ${o.businessName}
 - Agora: ${o.now} (hoje = ${o.today})
 - Quem está falando: ${ROLE[o.role]}${o.consultas && o.role === "reception" ? " (sem acesso ao caixa)" : ""}
-- Plano do espaço: ${PLAN_NAMES[o.plan]}${o.trial ? ` (teste de ${TRIAL_DAYS} dias)` : ""}${
+- Plano do espaço: ${PLAN_NAMES[o.plan]}${o.trial ? ` (teste de ${TRIAL_DAYS} dias)` : ""}${o.nivel ? `\n- Nível da Nix: ${nivel}` : ""}${
     precos ? `\n\nPreços que este espaço pagaria hoje (use estes quando perguntarem quanto custa):\n${precos}` : ""
   }`;
 }

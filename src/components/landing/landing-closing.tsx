@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
 import { LANDING_CLOSING, LANDING_FAQ, LANDING_FAQ_LAUNCH, LANDING_FOOTER, LANDING_NAV } from "@/content/landing";
@@ -54,6 +55,10 @@ export function ClosingCta() {
           {c.cta}
         </Link>
         <MicroList items={c.micro} className="text-stone-300" checkClassName="text-[#F2C078]" />
+        <div className="mx-auto mt-10 flex max-w-[560px] flex-col items-center gap-3 sm:flex-row sm:text-left">
+          <Image src="/nix/poses/concluido.webp" alt="" width={360} height={391} className="nix-float h-28 w-auto shrink-0 object-contain" />
+          <p className="font-heading text-xl italic leading-snug text-[#F5D9B4]">{c.nix}</p>
+        </div>
       </div>
     </section>
   );

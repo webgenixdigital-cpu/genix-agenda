@@ -30,14 +30,10 @@ export function NixSection() {
               <Mic className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
               <span>{n.exemplo.pedido}</span>
             </div>
-            <div className="flex max-w-[90%] items-start gap-2">
-              <Image src="/nix/nix.webp" alt="" width={64} height={64} className="h-9 w-9 shrink-0 object-contain" />
+            <div className="flex max-w-[95%] items-end gap-2">
+              <Image src="/nix/poses/falando.webp" alt="" width={329} height={440} className="h-16 w-auto shrink-0 object-contain" />
               <p className="rounded-2xl border border-[#C47B47]/40 bg-[#1C1917] px-4 py-3 italic text-[#F5D9B4]">{n.exemplo.resposta}</p>
             </div>
-            <p className="mt-auto flex items-start gap-2 pt-3 text-sm text-stone-300">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#F2C078]" aria-hidden />
-              {n.seguranca}
-            </p>
           </div>
 
           {n.niveis.map((l) => (
@@ -48,6 +44,7 @@ export function NixSection() {
               }`}
               data-testid={`nix-nivel-${l.id}`}
             >
+              <Image src={`/nix/poses/${l.pose}.webp`} alt="" width={360} height={440} className="mb-3 h-24 w-auto self-center object-contain" />
               <span
                 className={`mb-3 w-fit rounded-full px-2.5 py-1 text-xs font-bold ${
                   l.id === "assistente" ? "bg-primary text-primary-foreground" : "bg-stone-800 text-[#F2C078]"
@@ -67,6 +64,21 @@ export function NixSection() {
               </ul>
             </div>
           ))}
+        </div>
+
+        {/* resposta ao medo de deixar uma IA mexer na agenda */}
+        <div
+          className="lp-reveal mx-auto mt-8 flex max-w-[860px] flex-col items-center gap-4 rounded-[20px] border border-[#F2C078]/50 bg-stone-900/60 p-6 text-center sm:flex-row sm:text-left md:p-8"
+          data-testid="nix-seguranca"
+        >
+          <Image src="/nix/poses/confirmando.webp" alt="" width={319} height={440} className="h-28 w-auto shrink-0 object-contain" />
+          <div>
+            <h3 className="mb-2 flex items-center justify-center gap-2 text-[22px] font-bold text-[#FAF7F2] sm:justify-start">
+              <ShieldCheck className="h-5 w-5 shrink-0 text-[#F2C078]" aria-hidden />
+              {n.segurancaDestaque[0]}
+            </h3>
+            <p className="text-stone-300">{n.segurancaDestaque[1]}</p>
+          </div>
         </div>
 
         <p className="lp-reveal mx-auto mt-10 max-w-[680px] text-center font-medium text-[#F5D9B4]" data-testid="nix-teste">

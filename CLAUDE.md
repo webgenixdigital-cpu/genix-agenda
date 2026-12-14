@@ -514,6 +514,13 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     `#nix` (`components/landing/nix-section.tsx`, fundo escuro, Consultora × Assistente, exemplo de voz) + link no menu;
     cartões de preço citam a Nix (`PLAN_CARDS`). Cadastro: bloco da Nix no teste (lateral e celular). Início: `NixHomeCard`
     (só com a Nix liberada) abre a conversa pelo evento `NIX_OPEN_EVENT`. Personagem flutuante maior (72 px).
+    **Nix como destaque principal da landing (14/12):** hero “Você atende. A Nix cuida da agenda.” com selo e a
+    personagem (com foto de capa: ao lado do texto só a partir do `xl`); seção nova `#nix-em-acao`
+    (`nix-action-section.tsx`, logo depois dos nichos: ouvindo → pensando → confirmando → concluída), card da Nix em
+    1º na Solução, ponte no fim da Necessidade, bloco “Nada muda sem você”, 4 perguntas no FAQ e a Nix no fechamento.
+    Textos em `content/landing.ts` (`LANDING_NIX_ACTION` e afins). Poses em `public/nix/poses/*.webp` (ajuda, ouvindo,
+    pensando, confirmando, concluido, falando, agenda, alerta, pausada; originais nos arquivos do projeto). Sem
+    comparação com concorrentes nem “única no mercado” (decisão do Leonardo).
   Plano das fases: `docs/agente-genix-plano.md` e o plano da Nix com Claude nos arquivos do projeto. As funções `ai_usage_hit/refund/tokens` (60) ficaram sem uso.
 - **Metas (58, Profissional e Equipe):** `business_goals` (faturamento, atendimentos, ticket médio, clientes novos; período
   até 366 dias; `professional_id` só no Equipe). Tela `/admin/metas` (fora do Financeiro): matriz e recepção criam/editam,

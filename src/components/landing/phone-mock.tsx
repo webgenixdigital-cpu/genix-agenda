@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { LANDING_PHONE } from "@/content/landing";
 
 const pillOk = "shrink-0 whitespace-nowrap rounded-full bg-[#e4f4ea] px-2.5 py-1 text-[11px] font-bold text-[#2f7a4b]";
@@ -38,6 +39,14 @@ export function PhoneMock() {
           <b className="mb-0.5 block text-[11px] text-[#2f7a4b]">{p.reminderLabel}</b>
           {p.reminderText}
         </div>
+      </div>
+
+      {/* Nix ao lado do celular, com o balão de fala do app (escuro, bege, itálico) */}
+      <div className="absolute -bottom-6 -left-2 flex items-end gap-1 min-[600px]:-left-[10%] min-[900px]:-left-[14%]">
+        <Image src="/nix/poses/ajuda.webp" alt="" width={360} height={434} priority className="nix-float h-28 w-auto drop-shadow-[0_8px_16px_rgba(0,0,0,0.5)] min-[600px]:h-36" />
+        <p className="lp-rise mb-16 max-w-[150px] rounded-[16px_16px_16px_4px] border border-[#C47B47]/40 bg-[#1C1917] px-3 py-2 text-left text-xs italic leading-snug text-[#F5D9B4] shadow-lg min-[600px]:mb-20 min-[600px]:max-w-[180px] min-[600px]:text-[13px]" style={{ animationDelay: "2.2s" }}>
+          {p.nixBubble}
+        </p>
       </div>
 
       {/* cards flutuantes: somem abaixo de 600 px */}

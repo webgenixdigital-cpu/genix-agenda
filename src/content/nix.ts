@@ -127,7 +127,7 @@ export const NIX_ERRORS = {
  */
 export const NIX_PROMO = {
   kicker: "Conheça a Nix",
-  title: "A assistente que cuida da agenda com você",
+  title: "Duas formas de ter a Nix no seu espaço",
   lead: "A Nix conhece o seu espaço: tira dúvidas, consulta a agenda e, no plano Equipe, faz as tarefas por você. É só escrever ou falar.",
   exemplo: {
     pedido: "Nix, agenda a Ana amanhã às 10h para escova.",
@@ -136,6 +136,7 @@ export const NIX_PROMO = {
   niveis: [
     {
       id: "consultora",
+      pose: "ajuda",
       nome: "Nix Consultora",
       plano: planTag("nix"),
       texto: "Responde dúvidas de uso e consulta os dados do seu espaço, sem mudar nada.",
@@ -143,6 +144,7 @@ export const NIX_PROMO = {
     },
     {
       id: "assistente",
+      pose: "agenda",
       nome: "Nix Assistente",
       plano: planTag("nixAssistente"),
       texto: "Tudo da Consultora e, além disso, executa as tarefas da agenda, também por comando de voz.",
@@ -155,6 +157,11 @@ export const NIX_PROMO = {
     },
   ],
   seguranca: "Nada muda sem você: cada tarefa aparece num cartão e só acontece com o seu toque em Confirmar.",
+  /** bloco em destaque da landing: [título, texto] */
+  segurancaDestaque: [
+    "Nada muda sem você",
+    "Cada tarefa aparece num cartão com o resumo e só acontece com o seu toque em Confirmar. A Nix só vê os dados do seu espaço.",
+  ] as const,
   teste: `Nos ${NIX_TRIAL_FULL_DAYS} primeiros dias do teste de ${TRIAL_DAYS} dias do Equipe, a Nix Assistente trabalha por você.`,
   cadastro: `Nos ${NIX_TRIAL_FULL_DAYS} primeiros dias do teste do Equipe, a Nix Assistente trabalha por você: agenda, confirma e organiza, até por voz.`,
   inicio: {

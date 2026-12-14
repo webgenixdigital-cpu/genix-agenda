@@ -26,6 +26,7 @@ export function LandingHeader() {
               data-testid={l.testid}
             >
               {l.label}
+              {"novo" in l && l.novo && <span className="ml-1.5 size-2 rounded-full bg-[#C47B47]" aria-label="novo" />}
             </a>
           ))}
           <Link

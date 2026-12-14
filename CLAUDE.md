@@ -480,7 +480,16 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     (`createManualBooking`, `rescheduleBooking`, `updateBookingStatus`, `createCustomer`) → `nix_action_finish`. Sem
     ferramenta de confirmar (o modelo não se autoconfirma); 1 cartão por pergunta; confirmar não gasta uso.
     `nix_audit_log` só inclusão (proposta/executada/recusada/expirada/erro, sem texto da conversa; a matriz lê).
-    Cancelar, concluir, pagamento e bloqueios = 3b. Plano: `plano-nix-fase3-acoes.md` nos arquivos do projeto.
+    Plano: `plano-nix-fase3-acoes.md` nos arquivos do projeto.
+  - **Fase 3b, risco alto (sem migration; mesma base e mesmo piloto):** `propor_cancelamento` (1 agendamento
+    pending/confirmed de hoje em diante → `updateBookingStatus`; o resultado traz link wa.me com o aviso pronto, a
+    matriz envia se quiser), `propor_conclusao` (hoje ou antes; 1 forma ou “depois” → `completeBooking`; valor =
+    `payment_balance` + leva e traz que falta, guardado no payload: se mudou até o toque, nada é feito),
+    `propor_pagamento` (item da `pending_payments`, 1 forma, até o saldo, data ≤ hoje → `registerBookingPayment` /
+    `registerPackagePayment`) e `propor_bloqueio` (sem repetição, até 60 dias seguidos, avisa quantos atendimentos já
+    marcados continuam → `createBlock`). Risco 3 = cartão de alerta e botão que diz o que faz (`card.botao`). Fora:
+    pagamento dividido, desconto, fatura do tutor, série/visita inteira, reabrir, bloqueio recorrente e apagar bloqueio.
+    Plano: `plano-nix-fase3b-acoes.md` nos arquivos do projeto.
   Plano das fases: `docs/agente-genix-plano.md` e o plano da Nix com Claude nos arquivos do projeto. As funções `ai_usage_hit/refund/tokens` (60) ficaram sem uso.
 - **Metas (58, Profissional e Equipe):** `business_goals` (faturamento, atendimentos, ticket médio, clientes novos; período
   até 366 dias; `professional_id` só no Equipe). Tela `/admin/metas` (fora do Financeiro): matriz e recepção criam/editam,

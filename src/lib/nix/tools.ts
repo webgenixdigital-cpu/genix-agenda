@@ -150,16 +150,30 @@ export function toolsFor(role: NixRole): Anthropic.Tool[] {
 // mostra um cartão; só o toque da matriz em “Confirmar” executa (/api/nix/acao). Não existe ferramenta
 // de confirmar: o modelo não consegue se autoconfirmar.
 // ---------------------------------------------------------------------
-export type ActionToolName = "propor_agendamento" | "propor_remarcacao" | "propor_confirmacao" | "propor_cadastro_cliente";
+export type ActionToolName =
+  | "propor_agendamento"
+  | "propor_remarcacao"
+  | "propor_confirmacao"
+  | "propor_cadastro_cliente"
+  // 3b: risco alto, confirmação reforçada
+  | "propor_cancelamento"
+  | "propor_conclusao"
+  | "propor_pagamento"
+  | "propor_bloqueio";
 
 export const ACTION_LABEL: Record<ActionToolName, string> = {
   propor_agendamento: "Preparando o agendamento…",
   propor_remarcacao: "Preparando a remarcação…",
   propor_confirmacao: "Preparando a confirmação…",
   propor_cadastro_cliente: "Preparando o cadastro…",
+  propor_cancelamento: "Preparando o cancelamento…",
+  propor_conclusao: "Preparando a conclusão…",
+  propor_pagamento: "Preparando o pagamento…",
+  propor_bloqueio: "Preparando o bloqueio…",
 };
 
 const HORA = { type: "string", description: "Horário HH:MM (24 h), um dos horários livres." } as const;
+const FORMA = { type: "string", enum: ["pix", "dinheiro", "credito", "debito"], description: "Forma de pagamento." } as const;
 
 const ACTION_DEFS: Record<ActionToolName, { description: string; input_schema: Anthropic.Tool.InputSchema }> = {
   propor_agendamento: {
@@ -217,6 +231,63 @@ const ACTION_DEFS: Record<ActionToolName, { description: string; input_schema: A
         aniversario: { type: "string", description: "Opcional, DD/MM." },
       },
       required: ["nome", "whatsapp"],
+      additionalProperties: false,
+    },
+  },
+  propor_cancelamento: {
+    description:
+      "PROPÕE cancelar UM agendamento a confirmar ou confirmado, de hoje em diante (não grava): mostra um cartão de alerta para a pessoa confirmar. Use o id da consultar_agenda, resumo_do_dia ou ficha_cliente. Nunca cancele vários de uma vez (ação em massa = tela da Agenda). Depois de feito, o cartão oferece o link do WhatsApp para avisar o cliente; você não envia mensagens.",
+    input_schema: {
+      type: "object",
+      properties: { agendamento_id: { type: "string", description: "id do agendamento." } },
+      required: ["agendamento_id"],
+      additionalProperties: false,
+    },
+  },
+  propor_conclusao: {
+    description:
+      "PROPÕE concluir UM atendimento a confirmar ou confirmado de hoje ou de dias anteriores (não grava), lançando o valor no caixa numa forma só, ou deixando o pagamento pendente (forma \"depois\"). O sistema calcula o valor (serviço + leva e traz que falta) e mostra no cartão. Pergunte a forma se a pessoa não disse. Pagamento dividido ou desconto: indique o botão Concluir da Agenda.",
+    input_schema: {
+      type: "object",
+      properties: {
+        agendamento_id: { type: "string", description: "id do agendamento." },
+        forma: { type: "string", enum: ["pix", "dinheiro", "credito", "debito", "depois"], description: "Forma de pagamento, ou depois = fica pendente." },
+      },
+      required: ["agendamento_id", "forma"],
+      additionalProperties: false,
+    },
+  },
+  propor_pagamento: {
+    description:
+      "PROPÕE registrar o pagamento de um item da pagamentos_pendentes (não grava), numa forma só. Valor opcional: sem valor = o saldo inteiro; nunca acima do saldo. Data opcional (AAAA-MM-DD, padrão hoje, nunca futura). Receber vários itens do tutor de uma vez: indique a ficha do cliente.",
+    input_schema: {
+      type: "object",
+      properties: {
+        item_id: { type: "string", description: "id do item devolvido pela pagamentos_pendentes." },
+        tipo: { type: "string", enum: ["atendimento", "pacote"], description: "tipo do item, como veio na pagamentos_pendentes." },
+        forma: FORMA,
+        valor: { type: "number", description: "Opcional: valor em reais, se for parcial." },
+        data: { ...DATA, description: "Opcional: data do pagamento (AAAA-MM-DD); padrão hoje." },
+      },
+      required: ["item_id", "tipo", "forma"],
+      additionalProperties: false,
+    },
+  },
+  propor_bloqueio: {
+    description:
+      "PROPÕE bloquear a agenda num período (não grava): um dia ou vários seguidos, o dia inteiro ou um trecho de horário, de um profissional ou da equipe toda. Não é recorrente (almoço fixo e folga semanal = tela Bloqueios). Os atendimentos já marcados no período NÃO são cancelados; o cartão avisa quantos são.",
+    input_schema: {
+      type: "object",
+      properties: {
+        data_inicio: DATA,
+        data_fim: { ...DATA, description: "Opcional: último dia (AAAA-MM-DD); sem ela = só a data_inicio." },
+        hora_inicio: { type: "string", description: "Opcional: HH:MM. Sem horários = dia inteiro." },
+        hora_fim: { type: "string", description: "Opcional: HH:MM (obrigatória se houver hora_inicio)." },
+        profissional: { type: "string", description: "Nome do profissional. Para a equipe toda, mande equipe_toda: true e deixe vazio." },
+        equipe_toda: { type: "boolean", description: "true = bloqueia todos os profissionais." },
+        motivo: { type: "string", description: "Opcional: motivo curto (ex.: médico, curso)." },
+      },
+      required: ["data_inicio"],
       additionalProperties: false,
     },
   },

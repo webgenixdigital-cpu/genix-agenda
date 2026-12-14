@@ -22,7 +22,7 @@ export const NIX_TEXT = {
   ],
   // Fase 3 (ações com confirmação; só a matriz dos espaços piloto)
   boasVindasAcoes:
-    "Oi! Eu sou a Nix. Posso consultar a agenda, os clientes, as pendências e as metas, e também preparar agendamentos, remarcações, confirmações e cadastros de cliente. Nada é feito sem o seu toque em Confirmar.",
+    "Oi! Eu sou a Nix. Posso consultar a agenda, os clientes, as pendências e as metas, e também preparar agendamentos, remarcações, confirmações, cadastros de cliente, cancelamentos, conclusões, pagamentos e bloqueios de horário. Nada é feito sem o seu toque em Confirmar.",
   sugestoesAcoes: [
     "Quem eu atendo hoje?",
     "Tem horário livre amanhã à tarde?",
@@ -30,6 +30,8 @@ export const NIX_TEXT = {
   ],
   acao: {
     titulo: "Confirme para eu fazer",
+    tituloAlto: "Atenção: confira antes de confirmar",
+    avisarWhatsapp: "Avisar pelo WhatsApp",
     confirmar: "Confirmar",
     cancelar: "Cancelar",
     valeAte: (hora: string) => `Vale até ${hora}.`,

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { Check, Loader2, Lock, SendHorizontal, X } from "lucide-react";
+import { AlertTriangle, Check, Loader2, Lock, MessageCircle, SendHorizontal, X } from "lucide-react";
 import { LockedFeatureCard } from "@/components/admin/locked-feature";
 import { Ajuda } from "@/components/ajuda";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,10 @@ type Card = {
   status: "pendente" | "enviando" | "executada" | "recusada" | "vencida" | "erro";
   mensagem?: string;
   link?: string | null;
+  /** 3b: texto do botão de confirmar (risco alto) */
+  botao?: string;
+  /** 3b: depois de cancelar, link wa.me com o aviso pronto (a matriz envia se quiser) */
+  whatsapp?: string | null;
 };
 type Msg = { role: "user" | "assistant"; text: string; cards?: Card[] };
 type Evento =
@@ -80,9 +84,24 @@ function ActionCardView({
 }) {
   const busy = card.status === "enviando";
   const open = card.status === "pendente" || busy;
+  const alto = card.risco === 3;
+  // só aceita link do WhatsApp (o servidor monta com whatsappLink)
+  const wa = card.whatsapp && card.whatsapp.startsWith("https://wa.me/") ? card.whatsapp : null;
   return (
-    <div className="mt-2 rounded-xl border border-primary/30 bg-card p-3 text-sm text-foreground" data-testid="nix-acao">
-      <p className="text-xs font-medium uppercase tracking-wide text-primary">{NIX_TEXT.acao.titulo}</p>
+    <div
+      className={cn(
+        "mt-2 rounded-xl border bg-card p-3 text-sm text-foreground",
+        alto ? "border-destructive/50" : "border-primary/30"
+      )}
+      data-testid="nix-acao"
+    >
+      {alto && open ? (
+        <p className="flex items-center gap-1 text-xs font-medium uppercase tracking-wide text-destructive" data-testid="nix-acao-alerta">
+          <AlertTriangle className="h-3.5 w-3.5" /> {NIX_TEXT.acao.tituloAlto}
+        </p>
+      ) : (
+        <p className="text-xs font-medium uppercase tracking-wide text-primary">{NIX_TEXT.acao.titulo}</p>
+      )}
       <p className="mt-1 font-medium">{card.resumo}</p>
       {open ? (
         <>
@@ -90,12 +109,14 @@ function ActionCardView({
           <div className="mt-2 flex gap-2">
             <Button
               type="button"
-              className="min-h-11 flex-1"
+              variant={alto ? "destructive" : "default"}
+              className="h-auto min-h-11 flex-1 whitespace-normal"
               disabled={busy}
               onClick={() => onDecide("confirmar")}
               data-testid="nix-acao-confirmar"
             >
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} {NIX_TEXT.acao.confirmar}
+              {busy ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : <Check className="h-4 w-4 shrink-0" />}{" "}
+              {card.botao ?? NIX_TEXT.acao.confirmar}
             </Button>
             <Button
               type="button"
@@ -120,6 +141,17 @@ function ActionCardView({
             <p className="text-muted-foreground">{NIX_TEXT.acao.cancelado}</p>
           ) : (
             <p className="text-destructive">{card.mensagem ?? NIX_TEXT.acao.vencido}</p>
+          )}
+          {card.status === "executada" && wa && (
+            <a
+              href={wa}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-md bg-whatsapp px-3 font-medium text-white"
+              data-testid="link-nix-acao-whatsapp"
+            >
+              <MessageCircle className="h-4 w-4" /> {NIX_TEXT.acao.avisarWhatsapp}
+            </a>
           )}
           {card.link && (
             <Link
@@ -342,10 +374,10 @@ export function NixChat({
         body: JSON.stringify({ id: card.id, nonce: card.nonce, decisao }),
       });
       const data = (await res.json().catch(() => null)) as
-        | { ok: boolean; status?: string; message?: string; error?: string; link?: string | null }
+        | { ok: boolean; status?: string; message?: string; error?: string; link?: string | null; whatsapp?: string | null }
         | null;
       if (data?.ok) {
-        patchCard(card.id, decisao === "cancelar" ? { status: "recusada" } : { status: "executada", mensagem: data.message, link: data.link });
+        patchCard(card.id, decisao === "cancelar" ? { status: "recusada" } : { status: "executada", mensagem: data.message, link: data.link, whatsapp: data.whatsapp });
         // a tela de trás (Agenda, Clientes) mostra a mudança
         if (decisao === "confirmar") router.refresh();
       } else {

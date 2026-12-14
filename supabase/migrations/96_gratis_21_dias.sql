@@ -14,8 +14,11 @@
 --   • assinou antes do fim: a 1ª cobrança vence no dia da assinatura (código)
 --     e, quando ela é PAGA, o webhook chama end_free_period: o Grátis, o teste
 --     e o teste agendado acabam na hora (o plano pago vale desde a assinatura);
---   • contas que já existem mantêm as datas delas. Quem ainda não testou (só
---     contas antigas chegam ao botão) testa o Equipe por 7 dias (antes 15).
+--   • ANTECIPAR: nos dias 1 a 14, o dono pode antecipar o Equipe pelo botão
+--     (start_trial): 7 dias a partir do toque, e os dias do Básico que faltavam
+--     são perdidos (o Grátis termina junto com o teste);
+--   • contas que já existem mantêm as datas delas. Quem ainda não testou
+--     testa o Equipe pelo botão por 7 dias (antes 15).
 -- Reversão comentada no final.
 -- =====================================================================
 
@@ -99,7 +102,7 @@ grant execute on function create_business_for_user(text, text, business_segment,
 
 
 -- =====================================================================
--- PARTE 2 — Botão do teste: só contas antigas (sem teste agendado), 7 dias
+-- PARTE 2 — Botão do teste: antecipar (conta nova) ou começar (conta antiga), 7 dias
 -- =====================================================================
 create or replace function trial_available(bid uuid)
 returns boolean
@@ -109,12 +112,16 @@ as $$
      and exists (
        select 1 from subscriptions s
         where s.business_id = bid
-          and s.status = 'expired'                            -- conta nova (79b/80)
+          and s.status = 'expired'                            -- conta no Grátis (79b/80)
           and s.trial_started_at is null
           and s.asaas_subscription_id is null
           and s.plan_id is null
-          and s.free_ends_at > now() + interval '3 days'     -- 81: faltando 3 dias ou mais
-          and s.trial_scheduled_at is null                    -- 96: conta nova já tem o teste agendado
+          and (
+                -- 96: conta nova com o teste agendado ainda no futuro = pode ANTECIPAR
+                s.trial_scheduled_at > now()
+                -- contas antigas (sem agendamento): botão até faltarem 3 dias (81)
+             or (s.trial_scheduled_at is null and s.free_ends_at > now() + interval '3 days')
+          )
      );
 $$;
 revoke all on function trial_available(uuid) from public, anon;
@@ -125,22 +132,36 @@ returns json
 language plpgsql volatile security definer set search_path = public
 as $$
 declare
-  v_free timestamptz;
-  v_end  timestamptz;
+  v_free  timestamptz;
+  v_sched timestamptz;
+  v_end   timestamptz;
 begin
   if not coalesce(is_business_owner(p_business), false) then raise exception 'SEM_PERMISSAO'; end if;
 
-  select free_ends_at into v_free from subscriptions where business_id = p_business for update;
+  select free_ends_at, trial_scheduled_at into v_free, v_sched
+    from subscriptions where business_id = p_business for update;
   if not trial_available(p_business) then raise exception 'TESTE_INDISPONIVEL'; end if;
 
-  -- 96: 7 dias (antes 15); nunca passa do fim do Grátis (81)
-  v_end := least(now() + interval '7 days', v_free);
-
-  update subscriptions
-     set status           = 'trialing',
-         trial_started_at = now(),
-         trial_ends_at    = v_end
-   where business_id = p_business;
+  if v_sched is not null then
+    -- 96: ANTECIPAR (conta nova): 7 dias do Equipe a partir de agora; os dias do Básico que
+    -- faltavam são perdidos: o Grátis passa a terminar junto com o teste
+    v_end := now() + interval '7 days';
+    update subscriptions
+       set status             = 'trialing',
+           trial_started_at   = now(),
+           trial_ends_at      = v_end,
+           free_ends_at       = v_end,
+           trial_scheduled_at = null
+     where business_id = p_business;
+  else
+    -- conta antiga: 7 dias (antes 15); nunca passa do fim do Grátis (81)
+    v_end := least(now() + interval '7 days', v_free);
+    update subscriptions
+       set status           = 'trialing',
+           trial_started_at = now(),
+           trial_ends_at    = v_end
+     where business_id = p_business;
+  end if;
 
   return json_build_object('trial_ends_at', v_end,
                            'days', ceil(extract(epoch from (v_end - now())) / 86400)::int);
@@ -224,7 +245,7 @@ commit;
 --
 -- 2) Conta nova (crie uma de teste com um e-mail seu). Esperado nos dias 1 a 14:
 --    status = expired, fim_gratis = cadastro + 21, teste_agendado = cadastro + 14,
---    cobranca = gratis, acesso = completo, basico = true, profissional = false, pode_testar = false.
+--    cobranca = gratis, acesso = completo, basico = true, profissional = false, pode_testar = true (antecipar).
 --    A partir do dia 15 (até 10 min depois): status = trialing, fim_teste = cadastro + 21,
 --    profissional = true, nivel_nix = assistente (3 dias), depois consultora.
 -- select b.slug, b.created_at::date, s.status, s.trial_scheduled_at, s.trial_started_at, s.trial_ends_at,

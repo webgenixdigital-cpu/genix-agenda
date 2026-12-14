@@ -56,6 +56,12 @@ export const TRIAL_CTA = {
   /** 96: conta nova, teste do Equipe agendado (faixa do Grátis, Assinatura) */
   scheduled: (from: string) =>
     `Em ${from}, o plano Equipe é liberado sozinho por ${TRIAL_DAYS} dias, com tudo, inclusive a vitrine de agendamento online. Até lá, você usa as funções do Básico.`,
+  /** 96: antecipar o teste agendado (conta nova, dias 1 a 14) */
+  anticipateButton: `Antecipar o plano Equipe por ${TRIAL_DAYS} dias`,
+  anticipateTitle: "Antecipar o plano Equipe",
+  anticipateConfirm: (basicLeft: number) =>
+    `Ao antecipar, você perde os ${basicLeft === 1 ? "dia" : `${basicLeft} dias`} de acesso ao plano Básico que ${basicLeft === 1 ? "falta" : "faltam"} e passa a ter ${TRIAL_DAYS} dias grátis do plano Equipe a partir de agora, com tudo liberado, inclusive a vitrine de agendamento online. Depois, o painel fica só para consulta até você assinar. Isso só pode ser feito 1 vez.`,
+  anticipateLabel: "Antecipar agora",
 } as const;
 
 // ---------------------------------------------------------------------

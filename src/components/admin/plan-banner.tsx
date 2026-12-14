@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AlertTriangle, Gift, Sparkles } from "lucide-react";
-import { PLAN_NAMES, recommendedKind, type PlanContext } from "@/lib/plan";
+import { PLAN_NAMES, recommendedKind, scheduledTrial, type PlanContext } from "@/lib/plan";
 import { FREE_WARN_DAYS, PLAN_PROMISE, TRIAL_CTA, trialDaysFor } from "@/content/planos";
 import { StartTrialButton } from "@/components/admin/assinatura/start-trial-button";
 import { cn } from "@/lib/utils";
@@ -114,7 +114,12 @@ export function PlanBanner({
         </p>
         <ActivateBasic testid="link-faixa-ativar-basico" />
         {plan.trialAvailable && (
-          <StartTrialButton size="sm" testid="btn-comecar-teste-faixa" days={trialDaysFor(plan.freeDaysLeft)} />
+          <StartTrialButton
+            size="sm"
+            testid={pending ? "btn-antecipar-equipe-faixa" : "btn-comecar-teste-faixa"}
+            days={trialDaysFor(plan.freeDaysLeft)}
+            anticipate={scheduledTrial(plan)}
+          />
         )}
       </div>
     );

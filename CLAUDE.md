@@ -83,7 +83,9 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   (divulgação mostra o total): os **14 primeiros no Grátis com as funções do Básico** (`expired`, como na 81) e os
   **dias 15 a 21 no teste do Equipe, que começa sozinho** (`subscriptions.trial_scheduled_at` = cadastro + 14; o job
   `teste-equipe-agendado` do pg_cron chama `start_scheduled_trials` a cada 10 min; o teste vai até `free_ends_at` =
-  cadastro + 21). Depois, só consulta. Sem botão para contas novas (`trial_available` exige `trial_scheduled_at` null);
+  cadastro + 21). Depois, só consulta. Nos dias 1 a 14 o dono pode **antecipar** o Equipe (“Antecipar o plano Equipe por 7 dias”,
+  `start_trial` com `trial_scheduled_at`: 7 dias do toque e o Grátis termina junto, os dias do Básico que faltavam são
+  perdidos; `TRIAL_CTA.anticipate*`, `scheduledTrial(plan)`);
   contas anteriores à 96 mantêm as datas (45 dias) e quem não testou ainda tem o botão (`start_trial`, agora 7 dias,
   `least` com o fim do Grátis; recusado faltando < 3 dias). **Assinou antes do fim:** a 1ª cobrança vence no dia da
   assinatura e, paga, o webhook chama `end_free_period` (Grátis, teste e teste agendado acabam na hora). A oferta do

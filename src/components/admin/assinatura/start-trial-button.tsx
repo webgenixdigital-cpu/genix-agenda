@@ -1,7 +1,7 @@
 "use client";
 
-// Botão do teste do Equipe (79/81): "Testar todas as funções por X dias".
-// X = 15 ou o que falta do Grátis (start_trial termina no máximo no fim do Grátis).
+// Botão do teste do Equipe (79/81/96): "Testar todas as funções por X dias" (contas antigas) ou
+// "Antecipar o plano Equipe por 7 dias" (conta nova com o teste agendado: perde os dias do Básico que faltam).
 // Aparece só quando o banco diz que o espaço pode começar o teste (trial_available).
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -23,12 +23,15 @@ export function StartTrialButton({
   size = "default",
   testid = "btn-comecar-teste",
   days = TRIAL_DAYS,
+  anticipate = null,
 }: {
   className?: string;
   size?: "default" | "sm";
   testid?: string;
   /** dias que o teste vai durar (trialDaysFor) */
   days?: number;
+  /** 96: conta nova com o teste agendado; dias do Básico que serão perdidos */
+  anticipate?: { basicLeft: number } | null;
 }) {
   const [pending, start] = useTransition();
   const [ask, confirmDialog] = useConfirm();
@@ -41,7 +44,14 @@ export function StartTrialButton({
       disabled={pending}
       data-testid={testid}
       onClick={async () => {
-        if (!(await ask(TRIAL_CTA.confirm(days), { title: "Começar o teste", confirmLabel: "Começar agora", testId: "confirmar-comecar-teste" }))) return;
+        const ok = anticipate
+          ? await ask(TRIAL_CTA.anticipateConfirm(anticipate.basicLeft), {
+              title: TRIAL_CTA.anticipateTitle,
+              confirmLabel: TRIAL_CTA.anticipateLabel,
+              testId: "confirmar-antecipar-equipe",
+            })
+          : await ask(TRIAL_CTA.confirm(days), { title: "Começar o teste", confirmLabel: "Começar agora", testId: "confirmar-comecar-teste" });
+        if (!ok) return;
         start(async () => {
           const r = await startTrial();
           if (!r) return; // demonstração
@@ -53,7 +63,7 @@ export function StartTrialButton({
       }}
     >
       {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Gift className="mr-2 h-4 w-4 shrink-0" />}
-      {TRIAL_CTA.button(days)}
+      {anticipate ? TRIAL_CTA.anticipateButton : TRIAL_CTA.button(days)}
     </Button>
     {confirmDialog}
     </>

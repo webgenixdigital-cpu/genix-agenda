@@ -146,6 +146,13 @@ export const getPlanContext = cache(async (businessId: string): Promise<PlanCont
 export const allows = (plan: Pick<PlanContext, "accessKind">, min: Exclude<PlanKind, "gratis">) =>
   planAllows(plan.accessKind, min);
 
+/** 96: conta nova com o teste do Equipe agendado; dias do Básico que faltam até ele (para "Antecipar") */
+export function scheduledTrial(plan: Pick<PlanContext, "trialScheduledAt">): { basicLeft: number } | null {
+  if (!plan.trialScheduledAt) return null;
+  const ms = new Date(plan.trialScheduledAt).getTime() - Date.now();
+  return ms > 0 ? { basicLeft: Math.ceil(ms / 86_400_000) } : null;
+}
+
 /** Plano recomendado no fim do teste: 1 profissional ativo → Profissional; 2+ → Equipe */
 export const recommendedKind = (activeProfessionals: number): "profissional" | "equipe" =>
   activeProfessionals <= 1 ? "profissional" : "equipe";

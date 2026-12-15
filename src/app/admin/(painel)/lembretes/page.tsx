@@ -1,6 +1,6 @@
 import { Ajuda } from "@/components/ajuda";
 import Link from "next/link";
-import { AlertCircle, Bot, CheckCircle2 } from "lucide-react";
+import { AlertCircle, Bot, CheckCircle2, PawPrint } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminContext } from "@/lib/admin";
 import { allows, getPlanContext } from "@/lib/plan";
@@ -10,6 +10,7 @@ import { longDate, whatsappLink } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
 import { manualReminderText } from "@/lib/messages";
 import { PET_NICHE_ID, attendeeName, attendeeText, tutorLine } from "@/lib/pets";
+import { groupByTutor, groupMessageData, joinPt } from "@/lib/reminder-groups";
 import { ReminderTextDialog } from "@/components/admin/lembretes/reminder-text-dialog";
 import { KIND_LABEL, MESSAGE_KINDS, reasonLabel, type MessageKind } from "@/lib/whatsapp/templates";
 import { StatusBadge } from "@/components/admin/status-badge";
@@ -56,20 +57,22 @@ export default async function LembretesPage({ searchParams }: Props) {
   const isPet = business.subcategory === PET_NICHE_ID;
   const { data: rows } = await supabase
     .from("bookings")
-    .select(`id, start_time, customer_name, customer_phone, customer_phone_country, service_name, professional_name, status, reminder_sent_at, price, items_count${isPet ? ", pet:pets(name)" : ""}`)
+    .select(`id, customer_id, start_time, customer_name, customer_phone, customer_phone_country, service_name, professional_name, status, reminder_sent_at, price, items_count${isPet ? ", pet:pets(name)" : ""}`)
     .eq("business_id", business.id)
     .eq("booking_date", date)
     .in("status", ["pending", "confirmed"])
     .order("start_time");
 
   type Row = {
-    id: string; start_time: string; customer_name: string; customer_phone: string; customer_phone_country: string | null;
+    id: string; customer_id: string | null; start_time: string; customer_name: string; customer_phone: string; customer_phone_country: string | null;
     service_name: string; professional_name: string; status: string; reminder_sent_at: string | null; price: number | null;
     items_count: number; pet?: { name: string } | null;
   };
   const list = ((rows ?? []) as unknown as Row[]).map(({ pet, ...b }) => ({ ...b, pet_name: isPet ? pet?.name ?? null : undefined }));
-  const queue = list.filter((b) => !b.reminder_sent_at);
-  const sent = list.filter((b) => b.reminder_sent_at);
+  // 99: banho e tosa = os pets do mesmo tutor no dia viram 1 lembrete (fica na fila enquanto algum não foi lembrado)
+  const groups = groupByTutor(list, isPet);
+  const queue = groups.filter((g) => g.rows.some((b) => !b.reminder_sent_at));
+  const sent = groups.filter((g) => g.rows.every((b) => b.reminder_sent_at));
 
   // envios automáticos de todos os tipos (42), por agendamento
   const SEND_COLS = "booking_id, booking_date, start_time, attempt, status, reason, retryable, sent_at";
@@ -174,38 +177,65 @@ export default async function LembretesPage({ searchParams }: Props) {
         </div>
       ) : (
         <ul className="space-y-3">
-          {queue.map((b) => {
+          {queue.map((g) => {
+            const b = g.lead;
+            const m = groupMessageData(g);
             const href = whatsappLink(
               b.customer_phone,
               manualReminderText(savedText, isToday, {
                 name: b.customer_name,
-                service: b.service_name,
-                pro: b.professional_name,
+                service: m.service,
+                pro: m.pro,
                 date,
                 time: b.start_time,
                 business: business.name,
-                itemsCount: b.items_count,
-                price: b.price === null ? null : Number(b.price),
-                pet: b.pet_name,
+                itemsCount: m.itemsCount,
+                price: m.price,
+                pet: isPet ? m.pet : undefined,
+                group: m.many,
               }),
               b.customer_phone_country
             );
             return (
-              <li key={b.id} className="flex flex-col gap-3 rounded-2xl border bg-card p-4 sm:flex-row sm:items-center" data-testid={`lembrete-${b.id}`}>
+              <li key={g.key} className="flex flex-col gap-3 rounded-2xl border bg-card p-4 sm:flex-row sm:items-center" data-testid={`lembrete-${b.id}`}>
                 <div className="w-14 shrink-0 text-lg font-semibold">{b.start_time.slice(0, 5)}</div>
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-semibold">{attendeeName(b)}</p>
-                    {tutorLine(b) && <span className="w-full text-xs text-muted-foreground">{tutorLine(b)}</span>}
-                    <StatusBadge status={b.status as BookingStatus} />
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    {b.service_name} com {b.professional_name} · {formatPhone(b.customer_phone, b.customer_phone_country)}
-                  </p>
+                  {m.many ? (
+                    <>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-semibold">{b.customer_name}</p>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-primary" data-testid={`selo-lembrete-unico-${b.id}`}>
+                          <PawPrint className="h-3 w-3" aria-hidden /> {g.rows.length} pets · 1 lembrete
+                        </span>
+                      </div>
+                      <ul className="mt-1 space-y-1 text-sm">
+                        {g.rows.map((r) => (
+                          <li key={r.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5" data-testid={`lembrete-pet-${r.id}`}>
+                            <span className="tabular-nums text-muted-foreground">{r.start_time.slice(0, 5)}</span>
+                            <span className="font-medium">{attendeeName(r)}</span>
+                            <span className="text-muted-foreground">{r.service_name} com {r.professional_name}</span>
+                            <StatusBadge status={r.status as BookingStatus} />
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="mt-1 text-sm text-muted-foreground">{formatPhone(b.customer_phone, b.customer_phone_country)}</p>
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-semibold">{attendeeName(b)}</p>
+                        {tutorLine(b) && <span className="w-full text-xs text-muted-foreground">{tutorLine(b)}</span>}
+                        <StatusBadge status={b.status as BookingStatus} />
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        {b.service_name} com {b.professional_name} · {formatPhone(b.customer_phone, b.customer_phone_country)}
+                      </p>
+                    </>
+                  )}
                   <AutoFailure send={lastSend.get(b.id)} />
                   <OtherAutoMessages sends={otherSends.get(b.id)} />
                 </div>
-                {href && <SendReminderButton id={b.id} href={href} />}
+                {href && <SendReminderButton ids={g.rows.map((r) => r.id)} href={href} />}
               </li>
             );
           })}
@@ -216,26 +246,33 @@ export default async function LembretesPage({ searchParams }: Props) {
       {sent.length > 0 && (
         <PanelCard title="Já lembrados" icon={CheckCircle2} bodyClassName="p-0" data-testid="lista-ja-lembrados">
           <ul className="divide-y">
-            {sent.map((b) => {
+            {sent.map((g) => {
+              const b = g.lead;
               const auto = lastSend.get(b.id);
               const isAuto = auto?.status === "sent" && !!auto.sent_at;
+              const many = g.rows.length > 1;
               return (
-                <li key={b.id} className="flex items-center gap-3 p-4">
+                <li key={g.key} className="flex items-center gap-3 p-4">
                   <CheckCircle2 className="h-5 w-5 shrink-0 text-green-600" />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold">
-                      {b.start_time.slice(0, 5)} · {attendeeText(b)}
+                      {b.start_time.slice(0, 5)} ·{" "}
+                      {many ? `${joinPt(g.rows.map((r) => attendeeName(r)))} (tutor ${b.customer_name})` : attendeeText(b)}
                     </p>
                     {isAuto ? (
                       <p className="flex items-center gap-1 text-xs font-medium text-primary" data-testid={`selo-automatico-${b.id}`}>
                         <Bot className="h-3.5 w-3.5" /> Enviado automaticamente às {hhmm(auto.sent_at!)}
+                        {many && " · 1 lembrete para todos os pets"}
                       </p>
                     ) : (
-                      <p className="text-xs text-muted-foreground">Lembrete enviado às {hhmm(b.reminder_sent_at!)}</p>
+                      <p className="text-xs text-muted-foreground">
+                        Lembrete enviado às {hhmm(b.reminder_sent_at!)}
+                        {many && " · 1 lembrete para todos os pets"}
+                      </p>
                     )}
                     <OtherAutoMessages sends={otherSends.get(b.id)} />
                   </div>
-                  <UndoReminderButton id={b.id} />
+                  <UndoReminderButton ids={g.rows.map((r) => r.id)} />
                 </li>
               );
             })}

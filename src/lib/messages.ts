@@ -104,6 +104,12 @@ const petManualDefault = (when: "amanhã" | "hoje") =>
 export const DEFAULT_PET_MANUAL_TOMORROW = petManualDefault("amanhã");
 export const DEFAULT_PET_MANUAL_TODAY = petManualDefault("hoje");
 
+// 99: vários pets do mesmo tutor no dia = 1 lembrete com todos e o total
+const petGroupDefault = (when: "amanhã" | "hoje") =>
+  `Olá, {primeiro_nome}! Passando para lembrar dos horários de {pet} ${when} 🐾\n\n` +
+  "• {servico}\n• Com {profissional}\n• {data}, a partir das {hora}\n• Total: {total}\n\n" +
+  "Pode confirmar respondendo esta mensagem? Se precisar remarcar, é só avisar.\n{espaco}";
+
 /** Mensagem do botão da fila: texto salvo (com variáveis) ou o padrão de sempre */
 export function manualReminderText(
   saved: string | null | undefined,
@@ -112,9 +118,23 @@ export function manualReminderText(
     name: string; service: string; pro: string; date: string; time: string; business: string; itemsCount: number; price: number | null;
     /** 64: banho e tosa (null = agendamento sem pet). undefined = outros nichos, nada muda */
     pet?: string | null;
+    /** 99: mais de um pet do mesmo tutor no dia (pet = “Rex e Mel”, service = lista, price = soma) */
+    group?: boolean;
   }
 ) {
   const petData = d.pet !== undefined ? { petName: d.pet } : {};
+  if (!saved?.trim() && d.pet !== undefined && d.group) {
+    return renderTemplate(petGroupDefault(isToday ? "hoje" : "amanhã"), {
+      customerName: d.name,
+      serviceName: d.service,
+      professionalName: d.pro,
+      date: d.date,
+      time: d.time,
+      businessName: d.business,
+      total: d.price ?? null,
+      ...petData,
+    }).replace("• Total: \n", "");
+  }
   if (!saved?.trim() && d.pet !== undefined) {
     return renderTemplate(isToday ? DEFAULT_PET_MANUAL_TODAY : DEFAULT_PET_MANUAL_TOMORROW, {
       customerName: d.name,

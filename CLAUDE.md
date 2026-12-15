@@ -318,14 +318,29 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   agendamento: “Outros pets no mesmo horário” (pet + serviço de cada um); horários por `manual_visit_slots(bid, data,
   [{service, pet, size, coat}], horário?)` com o tempo somado e o mesmo profissional fazendo tudo; a tela cria em
   sequência (`createManualBooking({visitId})`, cada pet no término do anterior; se um falhar, os anteriores ficam e
-  aparece aviso). O pet seguinte da visita não conta como encaixe (`guard_manual_booking_plan`). Remarcar/cancelar é
-  por card. **Fatura do tutor:** `customer_open_items(cliente)` (matriz, recepção, demo) lista atendimentos concluídos
+  aparece aviso). O pet seguinte da visita não conta como encaixe (`guard_manual_booking_plan`). Remarcar/cancelar
+  por card ou pela visita inteira (99). **Fatura do tutor:** `customer_open_items(cliente)` (matriz, recepção, demo) lista atendimentos concluídos
   com pagamento pendente, pacotes pendentes e leva e traz avulso não pago (`booking_transport_due`; 0 quando o pacote
   tem leva e traz fixo; só agendamentos criados depois de `feature_starts.leva_e_traz_avulso_caixa`, ligado por
   `cash_entries.transport_booking_id`). `register_customer_payment(cliente, itens, partes, data)` (matriz/recepção,
   plano pago) reparte do mais antigo ao mais novo chamando `register_booking_payment`/`register_package_payment`;
   todos os lançamentos ganham o mesmo `cash_entries.receipt_id` (GUC `genix.receipt_id`). Ficha: bloco “Em aberto”
   (`OpenItemsCard`) + “Receber”. Ajudas `visita-varios-pets` e `fatura-tutor`.
+- **Lembrete único e visita na Agenda (99, nicho pet):** grupo do lembrete = agendamentos **confirmados do mesmo
+  cliente no mesmo dia** (não só a visita; decisão de 15/12). Automático: `whatsapp_group_lead(id)` (o que começa
+  primeiro) é o único que recebe confirmação/antes/véspera; os outros viram `skipped`/`MESMO_TUTOR` e voltam à fila se
+  passarem a ser o principal (ex.: o 1º foi cancelado). `whatsapp_queue_refresh`, `claim_auto_message` e
+  `finish_auto_reminder` são invólucros das versões anteriores (`*_base`, corpo da 52a/45/42 sem mudança): o claim troca
+  `service_name`/`professional_name` pela lista do grupo (“Banho (Rex) e Tosa (Mel)”, `pt_join`; `items` =
+  `whatsapp_group_items`), a confirmação do principal espera 5 min depois da última mudança do grupo e a véspera enviada
+  marca `reminder_sent_at` dos outros pets. Fila manual: 1 cartão por tutor (`groupByTutor`/`groupMessageData`,
+  `lib/reminder-groups.ts`; texto padrão do grupo com o total; `markReminderSent(ids)`). Agenda (Dia): pets da mesma
+  visita num quadro (`VisitGroup`/`visitGroups` em `booking-card.tsx`, ações em `visit-actions.tsx`): “Remarcar visita”
+  (`visit_reschedule_slots` ignora a própria visita; `reschedule_visit` move todos em sequência, tudo ou nada, sinal
+  `genix.visit_move`), “Concluir todos” (`completeVisit`, pagamento “depois” → ficha do tutor), “Cancelar visita” e
+  “Pet nesta visita”/“Outro pet do tutor” (`addPetToVisit`: no fim do último, mesmo profissional; agendamento sozinho
+  vira visita). Remarcar **só um** pet para outro dia tira ele da visita (`guard_booking_visit` não dá mais
+  `VISITA_INVALIDA` no update). Semana/Mês seguem 1 card por pet. Ajudas `visita-varios-pets` e `lembretes`.
 - **Leva e traz no Concluir (92, nicho pet):** a comanda do Concluir soma serviço + leva e traz avulso que falta
   (`booking_transport_due` = taxa − `bookings.transport_discount` − já recebido, `booking_transport_paid`; pacote com leva e
   traz fixo = 0). Linha e dados por `booking_transport_charge`; desconto próprio (R$ ou %) só por

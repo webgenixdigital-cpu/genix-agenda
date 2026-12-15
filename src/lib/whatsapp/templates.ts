@@ -136,6 +136,8 @@ const REASON_LABEL: Record<string, string> = {
   DESLIGADO: "tipo de mensagem desligado",
   // 72: sessão criada pela renovação automática do pacote (o cliente já sabe da data)
   RENOVACAO: "sessão marcada pela renovação automática do pacote",
+  // 99: banho e tosa — vai junto na mensagem do 1º pet do mesmo tutor no dia
+  MESMO_TUTOR: "vai junto na mensagem do outro pet do mesmo tutor",
 };
 
 export const reasonLabel = (r: string | null | undefined) => (r && REASON_LABEL[r]) || "erro no envio";

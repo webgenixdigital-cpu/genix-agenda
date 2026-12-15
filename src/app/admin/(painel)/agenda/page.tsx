@@ -8,7 +8,7 @@ import { agendaProfessional, blockAppliesOn, loadAgenda, loadPendingPayments } f
 import { monthOf, monthRange, monthTitle } from "@/lib/agenda";
 import { brl, longDate } from "@/lib/format";
 import { AgendaToolbar } from "@/components/admin/agenda/agenda-toolbar";
-import { BlockNotice, BookingCard } from "@/components/admin/agenda/booking-card";
+import { BlockNotice, BookingCard, VisitGroup, visitGroups } from "@/components/admin/agenda/booking-card";
 import { MobileCalendar, MonthCalendar } from "@/components/admin/agenda/month-calendar";
 import { ViewPreference } from "@/components/admin/agenda/view-preference";
 import { WeekGrid } from "@/components/admin/agenda/week-grid";
@@ -300,17 +300,37 @@ export default async function AgendaPage({ searchParams }: Props) {
         <section key={day} className="space-y-3">
           {pendingMode && <h2 className="font-sans text-sm font-semibold first-letter:uppercase">{longDate(day)}</h2>}
           <ul className="space-y-3">
-            {items.map((b) => (
-              <BookingCard
-                key={b.id}
-                booking={b}
-                sessionLabel={sessionLabel[b.id]}
-                businessName={business.name}
-                slug={business.slug}
-                fullAccess={plan.tier === "completo"}
-                reschedule={reschedule}
-              />
-            ))}
+            {/* 99: pets da mesma visita ficam juntos, com as ações da visita inteira */}
+            {visitGroups(items).map((g) =>
+              g.length === 1 ? (
+                <BookingCard
+                  key={g[0].id}
+                  booking={g[0]}
+                  sessionLabel={sessionLabel[g[0].id]}
+                  businessName={business.name}
+                  slug={business.slug}
+                  fullAccess={plan.tier === "completo"}
+                  reschedule={reschedule}
+                  today={today}
+                />
+              ) : (
+                <VisitGroup key={`visita-${g[0].visit_id}`} items={g} today={today} canComplete={plan.tier === "completo"}>
+                  {g.map((b) => (
+                    <BookingCard
+                      key={b.id}
+                      booking={b}
+                      sessionLabel={sessionLabel[b.id]}
+                      businessName={business.name}
+                      slug={business.slug}
+                      fullAccess={plan.tier === "completo"}
+                      reschedule={reschedule}
+                      today={today}
+                      inVisit
+                    />
+                  ))}
+                </VisitGroup>
+              )
+            )}
           </ul>
         </section>
       ))}

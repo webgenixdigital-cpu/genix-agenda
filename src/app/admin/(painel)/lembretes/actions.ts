@@ -4,14 +4,17 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getEditorContext } from "@/lib/admin";
 
-export async function markReminderSent(id: string, sent: boolean): Promise<{ ok: boolean; error?: string }> {
+/** 99: ids = todos os agendamentos do lembrete (vários pets do mesmo tutor saem juntos) */
+export async function markReminderSent(ids: string | string[], sent: boolean): Promise<{ ok: boolean; error?: string }> {
   const { business } = await getEditorContext();
   const supabase = createClient();
+  const list = (Array.isArray(ids) ? ids : [ids]).filter((x) => typeof x === "string").slice(0, 20);
+  if (!list.length) return { ok: false, error: "Não foi possível registrar o lembrete." };
 
   const { error } = await supabase
     .from("bookings")
     .update({ reminder_sent_at: sent ? new Date().toISOString() : null })
-    .eq("id", id)
+    .in("id", list)
     .eq("business_id", business.id);
 
   if (error) {

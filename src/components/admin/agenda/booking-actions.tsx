@@ -66,6 +66,8 @@ export type AgendaBooking = {
   started_time?: string | null;
   /** 88: tempo do porte do pet (min) que não coube na agenda; null = tudo certo */
   pet_duration_wanted?: number | null;
+  /** 91: pets do mesmo tutor marcados juntos (banho e tosa) */
+  visit_id?: string | null;
 };
 
 /** Dados para o botão "Remarcar" (opcional: sem ele, o botão não aparece) */

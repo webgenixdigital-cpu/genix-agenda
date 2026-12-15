@@ -6,7 +6,9 @@ import { toast } from "sonner";
 import { markReminderSent } from "@/app/admin/(painel)/lembretes/actions";
 import { Button } from "@/components/ui/button";
 
-export function SendReminderButton({ id, href }: { id: string; href: string }) {
+/** ids: 99, todos os agendamentos do lembrete (vários pets do mesmo tutor); o 1º dá nome ao botão */
+export function SendReminderButton({ ids, href }: { ids: string[]; href: string }) {
+  const id = ids[0];
   const [, start] = useTransition();
   return (
     <Button asChild className="h-11 bg-whatsapp text-white hover:bg-whatsapp-hover">
@@ -17,7 +19,7 @@ export function SendReminderButton({ id, href }: { id: string; href: string }) {
         data-testid={`btn-enviar-lembrete-${id}`}
         onClick={() =>
           start(async () => {
-            const r = await markReminderSent(id, true);
+            const r = await markReminderSent(ids, true);
             if (!r) return; // demonstração: o servidor redirecionou
             if (!r.ok) toast.error(r.error);
           })
@@ -29,7 +31,8 @@ export function SendReminderButton({ id, href }: { id: string; href: string }) {
   );
 }
 
-export function UndoReminderButton({ id }: { id: string }) {
+export function UndoReminderButton({ ids }: { ids: string[] }) {
+  const id = ids[0];
   const [pending, start] = useTransition();
   return (
     <Button
@@ -39,7 +42,7 @@ export function UndoReminderButton({ id }: { id: string }) {
       disabled={pending}
       onClick={() =>
         start(async () => {
-          const r = await markReminderSent(id, false);
+          const r = await markReminderSent(ids, false);
           if (!r) return; // demonstração: o servidor redirecionou
           if (r.ok) toast.success("Voltou para a fila");
           else toast.error(r.error);

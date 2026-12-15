@@ -13,6 +13,7 @@ import { PaymentPendingBadge, bookingBadgeRemaining } from "@/components/admin/p
 import { BookingActions, type RescheduleProps } from "@/components/admin/agenda/booking-actions";
 import { AgendaCardShell } from "@/components/admin/agenda/agenda-card-shell";
 import { AgendaCardExpand } from "@/components/admin/agenda/agenda-card-expand";
+import { VisitActions } from "@/components/admin/agenda/visit-actions";
 import { brl, duration } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
 import type { AgendaBlock, AgendaItem } from "@/lib/agenda";
@@ -27,6 +28,8 @@ export function BookingCard({
   slug,
   fullAccess,
   reschedule,
+  today,
+  inVisit = false,
 }: {
   booking: AgendaItem;
   sessionLabel?: string;
@@ -34,6 +37,10 @@ export function BookingCard({
   slug: string;
   fullAccess: boolean;
   reschedule: RescheduleProps;
+  /** 99: hoje no fuso do espaço (sem ele, o card não mostra “Outro pet do tutor”) */
+  today?: string;
+  /** 99: card dentro do quadro da visita (as ações da visita ficam no quadro) */
+  inVisit?: boolean;
 }) {
   const active = b.status === "pending" || b.status === "confirmed";
   const transport = b.transport && b.transport !== "nenhum" ? b.transport : null;
@@ -173,6 +180,18 @@ export function BookingCard({
           <StickyNote className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden /> {b.customer_notes}
         </p>
       )}
+      {/* 99: tutor trouxe mais um pet: entra logo depois deste, mesmo profissional */}
+      {active && !inVisit && today && b.pet_id && b.customer_id && b.booking_date >= today && (
+        <VisitActions
+          key={`${b.id}-mais-pet`}
+          mode="single"
+          bookingId={b.id}
+          customerId={b.customer_id}
+          date={b.booking_date}
+          today={today}
+          petNames={[attendeeName(b)]}
+        />
+      )}
       <div className="border-t pt-2">
         <BookingActions key={b.id} booking={b} businessName={businessName} slug={slug} fullAccess={fullAccess} reschedule={reschedule} />
       </div>
@@ -235,5 +254,80 @@ export function BlockNotice({ blocks, professionals }: { blocks: AgendaBlock[]; 
         </p>
       ))}
     </div>
+  );
+}
+
+/** 99: lista do Dia — pets da mesma visita (2+ na lista) juntos, na posição do primeiro */
+export function visitGroups(items: AgendaItem[]): AgendaItem[][] {
+  const count = new Map<string, number>();
+  for (const b of items) if (b.visit_id) count.set(b.visit_id, (count.get(b.visit_id) ?? 0) + 1);
+  const out: AgendaItem[][] = [];
+  const byVisit = new Map<string, AgendaItem[]>();
+  for (const b of items) {
+    const v = b.visit_id && (count.get(b.visit_id) ?? 0) > 1 ? b.visit_id : null;
+    if (!v) {
+      out.push([b]);
+      continue;
+    }
+    const g = byVisit.get(v);
+    if (g) g.push(b);
+    else {
+      const ng = [b];
+      byVisit.set(v, ng);
+      out.push(ng);
+    }
+  }
+  return out;
+}
+
+/** 99: quadro da visita (vários pets do mesmo tutor): resumo + ações da visita inteira + os cards */
+export function VisitGroup({
+  items,
+  today,
+  canComplete,
+  children,
+}: {
+  items: AgendaItem[];
+  today: string;
+  canComplete: boolean;
+  children: React.ReactNode;
+}) {
+  const lead = items[0];
+  const active = items.filter((b) => b.status === "pending" || b.status === "confirmed");
+  const start = items.reduce((m, b) => (b.start_time < m ? b.start_time : m), lead.start_time);
+  const end = items.reduce((m, b) => (b.end_time > m ? b.end_time : m), lead.end_time);
+  const names = items.map((b) => attendeeName(b));
+  return (
+    <li className="rounded-2xl border-2 border-primary/25 bg-secondary/40 p-2" data-testid={`visita-${lead.visit_id}`}>
+      <div className="space-y-2 px-1 pb-2">
+        <p className="flex flex-wrap items-center gap-x-2 text-sm">
+          <PawPrint className="h-4 w-4 text-primary" aria-hidden />
+          <span className="font-semibold">{names.join(" + ")}</span>
+          <span className="tabular-nums text-muted-foreground">
+            {start.slice(0, 5)}–{end.slice(0, 5)}
+          </span>
+          {lead.customer_id ? (
+            <Link href={tutorHref(lead.customer_id)} className="tap-target text-muted-foreground hover:underline" data-testid={`link-tutor-visita-${lead.id}`}>
+              Tutor: {lead.customer_name}
+            </Link>
+          ) : (
+            <span className="text-muted-foreground">Tutor: {lead.customer_name}</span>
+          )}
+        </p>
+        {active.length > 0 && (
+          <VisitActions
+            key={`visita-${lead.visit_id}`}
+            mode="visit"
+            bookingId={active[0].id}
+            customerId={lead.customer_id}
+            date={lead.booking_date}
+            today={today}
+            petNames={active.map((b) => attendeeName(b))}
+            canComplete={canComplete}
+          />
+        )}
+      </div>
+      <ul className="space-y-2">{children}</ul>
+    </li>
   );
 }

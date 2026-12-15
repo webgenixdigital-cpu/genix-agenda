@@ -140,6 +140,7 @@ const AJUDA_TEXTOS = {
     ],
     atencao: [
       "Para mudar o texto da mensagem, toque em “Editar mensagem”.",
+      "Banho e tosa: o tutor com mais de um pet no dia aparece uma vez só, com todos os pets e o total. Um toque lembra de todos.",
       "Essa lista é manual. Para enviar sozinho, veja “WhatsApp automático” em Configurações (planos Profissional e Equipe).",
       planNote("lembretes"),
     ],
@@ -877,11 +878,13 @@ const AJUDA_TEXTOS = {
       "Em “Outros pets no mesmo horário”, toque nos outros pets e escolha o serviço de cada um.",
       "Os horários livres já contam o tempo somado de todos. O próximo cliente só pode ser marcado depois do último pet.",
       "Confira o resumo e confirme.",
+      "Esqueceu um pet? No card do pet já marcado, toque em “Outro pet do tutor”: ele entra logo depois, com o mesmo profissional.",
     ],
     atencao: [
-      "Cada pet aparece como um card na agenda, com o próprio valor e o porte dele.",
-      "Para remarcar ou cancelar, faça em cada card.",
-      "O tutor pode pagar tudo junto pela ficha dele, em “Em aberto”.",
+      "Na agenda do dia, os pets da visita ficam juntos num quadro, cada um com o próprio card, valor e porte.",
+      "“Remarcar visita” e “Cancelar visita” mudam todos juntos. Para mudar só um pet, use o card dele: remarcado para outro dia, ele sai da visita.",
+      "“Concluir todos” deixa o pagamento para depois e abre a ficha do tutor, onde você recebe tudo junto em “Em aberto”.",
+      "O tutor recebe um lembrete só, com todos os pets do dia (fila de Lembretes e mensagens automáticas).",
     ],
   },
   "leva-e-traz-concluir": {

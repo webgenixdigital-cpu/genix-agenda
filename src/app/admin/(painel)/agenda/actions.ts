@@ -1873,3 +1873,191 @@ export async function completePackageSession(bookingId: string): Promise<{ ok: t
   if (b.customer_id) revalidatePath(`/admin/clientes/${b.customer_id}`);
   return { ok: true, customerId: (b.customer_id as string | null) ?? null };
 }
+
+// ---------------------------------------------------------------------
+// 99 — Visita com vários pets na Agenda: remarcar, cancelar e concluir
+// todos juntos e incluir outro pet do tutor no fim da visita.
+// ---------------------------------------------------------------------
+type VisitRow = {
+  id: string; status: string; visit_id: string | null; customer_id: string | null; booking_date: string;
+  start_time: string; end_time: string; professional_id: string; customer_name: string; customer_phone: string;
+  customer_phone_country: string | null;
+};
+const VISIT_COLS = "id, status, visit_id, customer_id, booking_date, start_time, end_time, professional_id, customer_name, customer_phone, customer_phone_country";
+
+/** Pets ativos (pendentes/confirmados) da visita deste agendamento, na ordem do horário */
+async function visitRows(bookingId: string): Promise<{ business: Biz; rows: VisitRow[] } | null> {
+  const { business } = await getEditorContext();
+  if (!isPetBusiness(business) || !UUID_RE.test(bookingId)) return null;
+  const supabase = createClient();
+  const { data: bk } = await supabase.from("bookings").select(VISIT_COLS)
+    .eq("id", bookingId).eq("business_id", business.id).maybeSingle();
+  if (!bk) return null;
+  const b = bk as VisitRow;
+  if (!b.visit_id) return { business, rows: [b] };
+  const { data } = await supabase.from("bookings").select(VISIT_COLS)
+    .eq("business_id", business.id).eq("visit_id", b.visit_id).in("status", ["pending", "confirmed"])
+    .order("start_time");
+  return { business, rows: (data ?? []) as VisitRow[] };
+}
+
+export type VisitSlot = { time: string; professionals: { id: string; name: string }[] };
+
+/** Horários em que a visita inteira cabe em sequência (a própria visita não conta como ocupada) */
+export async function listVisitRescheduleSlots(
+  bookingId: string,
+  date: string
+): Promise<{ ok: true; slots: VisitSlot[]; totalMin: number | null } | { ok: false; error: string }> {
+  const { business } = await getAdminContext();
+  if (!isPetBusiness(business) || !UUID_RE.test(bookingId) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return { ok: false, error: "Escolha a data." };
+  }
+  const supabase = createClient();
+  const [{ data, error }, { data: pros }] = await Promise.all([
+    supabase.rpc("visit_reschedule_slots", { p_booking: bookingId, p_date: date }),
+    supabase.from("professionals").select("id, name").eq("business_id", business.id),
+  ]);
+  if (error) return { ok: false, error: rescheduleError(error.message) };
+  const names = new Map(((pros ?? []) as { id: string; name: string }[]).map((p) => [p.id, p.name]));
+  const rows = (data ?? []) as { slot_time: string; professional_ids: string[]; total_min: number }[];
+  return {
+    ok: true,
+    slots: rows.map((r) => ({
+      time: r.slot_time,
+      professionals: r.professional_ids.map((id) => ({ id, name: names.get(id) ?? "Profissional" })),
+    })),
+    totalMin: rows[0]?.total_min ?? null,
+  };
+}
+
+/** Remarca todos os pets da visita: o 1º no horário escolhido e os outros em sequência */
+export async function rescheduleVisit(input: {
+  bookingId: string;
+  professionalId: string;
+  date: string;
+  time: string;
+}): Promise<{ ok: true; time: string; end: string; professional: string } | { ok: false; error: string }> {
+  await getEditorContext();
+  if (!UUID_RE.test(input.bookingId) || !UUID_RE.test(input.professionalId)
+      || !/^\d{4}-\d{2}-\d{2}$/.test(input.date) || !/^\d{2}:\d{2}$/.test(input.time)) {
+    return { ok: false, error: "Escolha a data e o horário." };
+  }
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("reschedule_visit", {
+    p_booking: input.bookingId,
+    p_professional: input.professionalId,
+    p_date: input.date,
+    p_time: input.time,
+  });
+  if (error) return { ok: false, error: rescheduleError(error.message) };
+  refresh();
+  revalidatePath("/admin/lembretes");
+  revalidatePath("/admin/clientes");
+  const r = data as { time: string; end: string; professional: string };
+  return { ok: true, time: r.time, end: r.end, professional: r.professional };
+}
+
+/** Cancela todos os pets (pendentes/confirmados) da visita */
+export async function cancelVisit(bookingId: string): Promise<{ ok: true; count: number } | { ok: false; error: string }> {
+  const v = await visitRows(bookingId);
+  if (!v || v.rows.length === 0) return { ok: false, error: "Agendamento não encontrado." };
+  let count = 0;
+  for (const b of v.rows) {
+    const r = await updateBookingStatus(b.id, "cancelled");
+    if (!r?.ok) return { ok: false, error: count ? `${count} cancelado(s). Os outros: ${r?.error ?? "erro"}` : r?.error ?? "Não foi possível cancelar." };
+    count++;
+  }
+  return { ok: true, count };
+}
+
+/** Conclui todos os pets da visita com o pagamento para depois; o “Receber” do tutor junta tudo */
+export async function completeVisit(
+  bookingId: string
+): Promise<{ ok: true; count: number; customerId: string | null } | { ok: false; error: string }> {
+  const v = await visitRows(bookingId);
+  if (!v || v.rows.length === 0) return { ok: false, error: "Agendamento não encontrado." };
+  let count = 0;
+  for (const b of v.rows) {
+    const r = await completeBooking(b.id, "pendente");
+    if (!r?.ok) return { ok: false, error: count ? `${count} concluído(s). Os outros: ${r?.error ?? "erro"}` : r?.error ?? "Não foi possível concluir." };
+    count++;
+  }
+  revalidatePath("/admin/clientes", "layout");
+  return { ok: true, count, customerId: v.rows[0].customer_id };
+}
+
+export type VisitAddOptions = {
+  /** início do novo pet = término do último da visita (HH:MM) */
+  at: string;
+  professional: string;
+  pets: { id: string; name: string }[];
+  services: { id: string; name: string; duration_min: number; price: number }[];
+};
+
+/** Pets do tutor que ainda não estão na visita e serviços que o profissional faz */
+export async function visitAddOptions(bookingId: string): Promise<{ ok: true; options: VisitAddOptions } | { ok: false; error: string }> {
+  const v = await visitRows(bookingId);
+  if (!v || v.rows.length === 0) return { ok: false, error: "Agendamento não encontrado." };
+  const last = v.rows.reduce((a, b) => (b.end_time > a.end_time ? b : a));
+  if (!last.customer_id) return { ok: false, error: "Esse agendamento não está ligado a um cliente." };
+  const supabase = createClient();
+  const [{ data: pets }, { data: inVisit }, { data: pro }, { data: svcs }, { data: does }] = await Promise.all([
+    supabase.from("pets").select("id, name").eq("business_id", v.business.id).eq("customer_id", last.customer_id)
+      .eq("active", true).order("name"),
+    supabase.from("bookings").select("pet_id").in("id", v.rows.map((r) => r.id)),
+    supabase.from("professionals").select("name").eq("id", last.professional_id).maybeSingle(),
+    supabase.from("services").select("id, name, duration_min, price").eq("business_id", v.business.id)
+      .eq("active", true).eq("kind", "servico").order("sort_order").order("name"),
+    supabase.from("professional_services").select("service_id").eq("professional_id", last.professional_id),
+  ]);
+  const taken = new Set(((inVisit ?? []) as { pet_id: string | null }[]).map((r) => r.pet_id));
+  const canDo = new Set(((does ?? []) as { service_id: string }[]).map((r) => r.service_id));
+  return {
+    ok: true,
+    options: {
+      at: last.end_time.slice(0, 5),
+      professional: (pro as { name: string } | null)?.name ?? "",
+      pets: ((pets ?? []) as { id: string; name: string }[]).filter((p) => !taken.has(p.id)),
+      services: ((svcs ?? []) as VisitAddOptions["services"]).filter((s) => canDo.has(s.id)),
+    },
+  };
+}
+
+/** Inclui outro pet do tutor no fim da visita (mesmo profissional; não conta como encaixe) */
+export async function addPetToVisit(input: {
+  bookingId: string;
+  petId: string;
+  serviceId: string;
+}): Promise<{ ok: true; time: string } | { ok: false; error: string }> {
+  if (!UUID_RE.test(input.petId) || !UUID_RE.test(input.serviceId)) return { ok: false, error: "Escolha o pet e o serviço." };
+  const v = await visitRows(input.bookingId);
+  if (!v || v.rows.length === 0) return { ok: false, error: "Agendamento não encontrado." };
+  const last = v.rows.reduce((a, b) => (b.end_time > a.end_time ? b : a));
+  const supabase = createClient();
+  let visitId = last.visit_id;
+  // agendamento sozinho: vira visita agora (o banco confere cliente e data)
+  if (!visitId) {
+    visitId = crypto.randomUUID();
+    const { error } = await supabase.from("bookings").update({ visit_id: visitId })
+      .eq("id", last.id).eq("business_id", v.business.id);
+    if (error) return { ok: false, error: "Não foi possível ligar os pets na mesma visita." };
+  }
+  const time = last.end_time.slice(0, 5);
+  const r = await createManualBooking({
+    serviceId: input.serviceId,
+    professionalId: last.professional_id,
+    date: last.booking_date,
+    time,
+    customerName: last.customer_name,
+    customerPhone: last.customer_phone,
+    customerPhoneCountry: last.customer_phone_country ?? undefined,
+    packageId: null,
+    petId: input.petId,
+    newPetName: "",
+    visitId,
+  });
+  if (!r) return { ok: false, error: "Não foi possível salvar." };
+  if (!r.ok) return { ok: false, error: r.error };
+  revalidatePath("/admin/lembretes");
+  return { ok: true, time };
+}

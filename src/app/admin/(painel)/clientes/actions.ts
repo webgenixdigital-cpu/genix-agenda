@@ -230,6 +230,9 @@ const PACKAGE_ERRORS: Record<string, string> = {
   DATA_INVALIDA: "Escolha uma data entre a venda do pacote e hoje.",
   PACOTE_VENCIDO: "Essa data é depois da validade do pacote.",
   BAIXA_INVALIDA: "Essa baixa já foi devolvida.",
+  // 100: baixa com tudo agendado tira o serviço da última data
+  BAIXA_SEM_DATA:
+    "Não deu para tirar o serviço de nenhuma data agendada (ele está junto de um serviço avulso ou de um combo). Toque em “Já foi feita” na data certa ou ajuste a data na agenda.",
   // 86: leva e traz fixo no pacote
   TRANSPORTE_ACIMA_DO_PRECO: "O leva e traz no pacote precisa ser menor que o preço do pacote.",
   VALOR_ACIMA_DO_SALDO: "O valor pago passa do preço do pacote. Confira o preço.",
@@ -546,13 +549,24 @@ export async function changePackagePet(customerId: string, packageId: string, pe
   return { ok: true };
 }
 
-/** 74: baixa manual de 1 sessão (usada fora da agenda) */
+/** 100: data que a baixa tirou da agenda (cancelada ou só sem o serviço) */
+export type FreedDate = { bookingId: string; date: string; time: string; mode: "cancelada" | "servico_removido" };
+
+const freedOf = (f: { booking_id?: string; date?: string; time?: string; mode?: string } | null | undefined): FreedDate | null =>
+  f?.booking_id && f.date
+    ? { bookingId: f.booking_id, date: f.date, time: f.time ?? "", mode: f.mode === "servico_removido" ? "servico_removido" : "cancelada" }
+    : null;
+
+/**
+ * 74: baixa manual de 1 sessão (usada fora da agenda).
+ * 100: sem sessão livre, o banco tira o serviço da última data agendada (`freed`).
+ */
 export async function addPackageUsage(
   customerId: string,
   itemId: string,
   usedOn: string,
   note: string
-): Promise<{ ok: true; id: string; renewed: boolean } | { ok: false; error: string }> {
+): Promise<{ ok: true; id: string; renewed: boolean; freed: FreedDate | null } | { ok: false; error: string }> {
   await getEditorContext();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(usedOn)) return { ok: false, error: PACKAGE_ERRORS.DATA_INVALIDA };
   const clean = note.trim().slice(0, 200);
@@ -562,30 +576,32 @@ export async function addPackageUsage(
     p_note: clean || null,
   });
   if (error) return { ok: false, error: packageError(error.message, "Não foi possível dar baixa.") };
-  const r = (data ?? {}) as { id?: string; renewed?: string | null };
+  const r = (data ?? {}) as { id?: string; renewed?: string | null; cancelled?: Parameters<typeof freedOf>[0] };
+  const freed = freedOf(r.cancelled);
   revalidatePath(`/admin/clientes/${customerId}`);
-  if (r.renewed) {
+  if (r.renewed || freed) {
     revalidatePath("/admin/agenda");
     revalidatePath("/admin");
   }
-  return { ok: true, id: String(r.id ?? ""), renewed: !!r.renewed };
+  return { ok: true, id: String(r.id ?? ""), renewed: !!r.renewed, freed };
 }
 
 /** 74: devolve uma baixa manual; renewal = o que aconteceu com um ciclo já renovado */
 export async function revertPackageUsage(
   customerId: string,
   usageId: string
-): Promise<{ ok: true; renewal: "desfeita" | "mantida" | null } | { ok: false; error: string }> {
+): Promise<{ ok: true; renewal: "desfeita" | "mantida" | null; freed: FreedDate | null } | { ok: false; error: string }> {
   await getEditorContext();
   const { data, error } = await createClient().rpc("package_usage_revert", { p_usage: usageId });
   if (error) return { ok: false, error: packageError(error.message, "Não foi possível devolver a sessão.") };
-  const r = (data ?? {}) as { renewal?: "desfeita" | "mantida" | null };
+  const r = (data ?? {}) as { renewal?: "desfeita" | "mantida" | null; freed?: Parameters<typeof freedOf>[0] };
   revalidatePath(`/admin/clientes/${customerId}`);
   if (r.renewal) {
     revalidatePath("/admin/agenda");
     revalidatePath("/admin");
   }
-  return { ok: true, renewal: r.renewal ?? null };
+  // 100: a data que a baixa tirou NÃO volta sozinha (a tela avisa)
+  return { ok: true, renewal: r.renewal ?? null, freed: freedOf(r.freed) };
 }
 
 /** 72/73: liga ou para a renovação automática do pacote */

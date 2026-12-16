@@ -86,7 +86,11 @@ export type CustomerPackage = {
   /** era para renovar e não deu: MODELO_INATIVO | PLANO | MODELO_INVALIDO | ERRO */
   renewalFailed: string | null;
   /** 74: baixas manuais ativas (sessão usada fora da agenda) */
-  usages: { id: string; item_id: string; service_name: string; used_on: string; note: string | null }[];
+  usages: {
+    id: string; item_id: string; service_name: string; used_on: string; note: string | null;
+    /** 100: data que a baixa tirou da agenda (tudo já estava agendado) */
+    freed?: { bookingId: string; date: string; time: string; mode: "cancelada" | "servico_removido" } | null;
+  }[];
   /** 73: pet atual do pacote e a última edição (data e quem) */
   petId?: string | null;
   /** 86: leva e traz fixo (banho e tosa): tipo, taxa por sessão e parte do preço */
@@ -451,13 +455,18 @@ export function PackagesCard({
                           <li key={key}>
                             <span className="font-semibold text-foreground">{br(s.booking_date)} às {s.start_time.slice(0, 5)}</span>
                             {p.items.length > 1 && s.services.length > 0 && ` · ${s.services.join(" + ")}`}
-                            {" · "}{s.professional_name} · {SESSION_STATUS[s.status] ?? s.status}
+                            {" · "}{s.professional_name} ·{" "}
+                            {/* 100: data tirada pela baixa manual */}
+                            {s.status === "cancelled" && p.usages.some((x) => x.freed?.bookingId === s.id && x.freed.mode === "cancelada")
+                              ? "cancelada pela baixa manual"
+                              : SESSION_STATUS[s.status] ?? s.status}
                           </li>
                         ) : u ? (
                           <li key={key} data-testid={`baixa-pacote-${u.id}`}>
                             <span className="font-semibold text-foreground">Baixa manual · {br(u.used_on).slice(0, 5)}</span>
                             {p.items.length > 1 ? ` · ${u.service_name}` : ""}
                             {u.note ? ` · ${u.note}` : ""}
+                            {u.freed ? ` · ${u.freed.mode === "cancelada" ? "cancelou a data de" : "tirou da data de"} ${br(u.freed.date).slice(0, 5)}` : ""}
                           </li>
                         ) : null
                       )}

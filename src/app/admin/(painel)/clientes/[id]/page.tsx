@@ -108,6 +108,12 @@ function eventLabel(action: string, d: Record<string, unknown> | null) {
 /** Detalhe dos eventos de edição (31_editar_agendamento): serviço, valores e motivo */
 function editDetail(action: string, d: Record<string, unknown> | null) {
   if (!d) return "";
+  // 100: a baixa manual do pacote cancelou a data ou tirou o serviço dela
+  if (d.reason === "baixa_manual") {
+    if (action === "cancelled") return " · pela baixa manual do pacote";
+    if (action === "item_removed") return `: ${String(d.service ?? "")} · pela baixa manual do pacote`;
+    if (action === "package_services") return `: ${String(d.before ?? "")} → ${String(d.after ?? "")} · pela baixa manual do pacote`;
+  }
   if (action === "item_added" || action === "item_removed") {
     const extra = action === "item_added" && d.extended === false ? " (sem aumentar o tempo)" : "";
     return `: ${d.combo ? "combo " : ""}${String(d.service ?? "")} · ${brl(Number(d.price ?? 0))}${extra}`;
@@ -293,12 +299,16 @@ export default async function ClientePage({ params }: Props) {
   const renewRows = (pkgModes ?? []) as PkgRenew[];
   const renewById = new Map(renewRows.map((m) => [m.id, m]));
   // 74: baixas manuais ativas (antes da migration, a tabela não existe e vem vazio)
-  type Usage = { id: string; customer_package_id: string; customer_package_item_id: string; used_on: string; note: string | null };
+  // 100: cancelled_booking_id/cancel_mode = data que a baixa tirou da agenda
+  type Usage = {
+    id: string; customer_package_id: string; customer_package_item_id: string; used_on: string; note: string | null;
+    cancelled_booking_id: string | null; cancel_mode: "cancelada" | "servico_removido" | null;
+  };
   const usagesByPkg = new Map<string, Usage[]>();
   if (renewRows.length > 0) {
     const { data: us } = await supabase
       .from("customer_package_usages")
-      .select("id, customer_package_id, customer_package_item_id, used_on, note")
+      .select("id, customer_package_id, customer_package_item_id, used_on, note, cancelled_booking_id, cancel_mode")
       .in("customer_package_id", renewRows.map((m) => m.id))
       .is("reverted_at", null)
       .order("used_on")
@@ -383,6 +393,10 @@ export default async function ClientePage({ params }: Props) {
       service_name: itemById.get(u.customer_package_item_id)?.service_name ?? "",
       used_on: u.used_on,
       note: u.note,
+      freed: (() => {
+        const b = u.cancelled_booking_id ? list.find((x) => x.id === u.cancelled_booking_id) : null;
+        return b && u.cancel_mode ? { bookingId: b.id, date: b.booking_date, time: b.start_time.slice(0, 5), mode: u.cancel_mode } : null;
+      })(),
     })),
     // 87: sessão ligada pelos serviços do pacote OU pelo próprio agendamento
     sessions: list

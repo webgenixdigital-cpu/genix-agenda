@@ -6,11 +6,14 @@
 // (PackagesCard) e recebe uma CÓPIA do pacote na abertura.
 // 74: por serviço, "Dar baixa" (sessão usada fora da agenda) e "Devolver" uma baixa
 // manual; sessão de atendimento concluído volta só reabrindo na agenda.
+// 100: com todas as sessões agendadas, a baixa tira o serviço da ÚLTIMA data
+// agendada (cancela a data se ela só tiver esse serviço); devolver não traz a data de volta.
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { CalendarCheck, Loader2, Minus, PawPrint, Plus, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import {
+  type FreedDate,
   addPackageUsage,
   changePackagePet,
   editPackage,
@@ -37,6 +40,18 @@ const todaySP = () =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 
 type Usage = CustomerPackage["usages"][number];
+
+/** 100: “a data de 30/12 às 10:00 foi cancelada” / “Banho saiu da data de 30/12 às 10:00” */
+function freedText(f: Pick<FreedDate, "date" | "time" | "mode">, service: string) {
+  const when = `${br(f.date).slice(0, 5)}${f.time ? ` às ${f.time}` : ""}`;
+  return f.mode === "cancelada" ? `a data de ${when} foi cancelada` : `${service} saiu da data de ${when}`;
+}
+
+/** 100: sessões agendadas (pendentes/confirmadas) deste serviço, na ordem da data */
+const scheduledOf = (pkg: CustomerPackage, serviceName: string) =>
+  pkg.sessions
+    .filter((x) => (x.status === "pending" || x.status === "confirmed") && x.services.includes(serviceName))
+    .sort((a, b) => (a.booking_date + a.start_time).localeCompare(b.booking_date + b.start_time));
 
 export function EditPackageDialog({
   pkg,
@@ -110,9 +125,15 @@ export function EditPackageDialog({
       const r = await addPackageUsage(customerId, b.itemId, b.date, b.note);
       if (!r) return; // demonstração: o servidor redirecionou
       if (!r.ok) return setError(r.error);
-      setUsages((list) => [...list, { id: r.id, item_id: b.itemId, service_name: item?.service_name ?? "", used_on: b.date, note: b.note.trim() || null }]);
+      const service = item?.service_name ?? "";
+      setUsages((list) => [...list, { id: r.id, item_id: b.itemId, service_name: service, used_on: b.date, note: b.note.trim() || null, freed: r.freed }]);
       setBaixa(null);
-      toast.success(r.renewed ? "Baixa registrada · ciclo completo, pacote renovado" : "Baixa registrada");
+      const parts = ["Baixa registrada"];
+      if (r.freed) parts.push(freedText(r.freed, service));
+      if (r.renewed) parts.push("ciclo completo, pacote renovado");
+      toast.success(parts.join(" · "), { duration: r.freed ? 8000 : undefined });
+      // 100: a agenda mudou; fecha para a ficha mostrar as datas atualizadas
+      if (r.freed) onOpenChange(false);
     });
   }
 
@@ -134,9 +155,19 @@ export function EditPackageDialog({
       const r = await revertPackageUsage(customerId, id);
       if (!r) return; // demonstração: o servidor redirecionou
       if (!r.ok) return setError(r.error);
+      const gone = usages.find((u) => u.id === id);
       setUsages((list) => list.filter((u) => u.id !== id));
       setRevertId(null);
-      if (r.renewal === "desfeita") toast.success("Sessão devolvida · a renovação do pacote foi desfeita");
+      // 100: a data que a baixa tirou não volta sozinha
+      if (r.freed) {
+        const when = `${br(r.freed.date).slice(0, 5)}${r.freed.time ? ` às ${r.freed.time}` : ""}`;
+        toast.warning(
+          r.freed.mode === "cancelada"
+            ? `Sessão devolvida ao pacote. A data de ${when} continua cancelada: agende de novo se precisar.`
+            : `Sessão devolvida ao pacote. ${gone?.service_name || "O serviço"} não volta sozinho para a data de ${when}: ajuste na agenda se precisar.`,
+          { duration: 12000 }
+        );
+      } else if (r.renewal === "desfeita") toast.success("Sessão devolvida · a renovação do pacote foi desfeita");
       else if (r.renewal === "mantida")
         toast.warning("Sessão devolvida. A renovação foi mantida: o novo ciclo já tem sessão concluída, paga ou baixada.", { duration: 10000 });
       else toast.success("Sessão devolvida ao pacote");
@@ -206,6 +237,8 @@ export function EditPackageDialog({
                 const mine = usages.filter((u) => u.item_id === i.id);
                 const done = pkg.sessions.filter((s) => s.status === "completed" && s.services.includes(i.service_name));
                 const open = baixa?.itemId === i.id;
+                const agendadas = scheduledOf(pkg, i.service_name);
+                const lastDate = agendadas[agendadas.length - 1];
                 return (
                   <li key={i.id} className="space-y-2 rounded-xl border p-2">
                   <div className="flex items-center gap-2">
@@ -244,14 +277,14 @@ export function EditPackageDialog({
                     </Button>
                   </div>
 
-                  {/* 74: baixa manual e devolução */}
+                  {/* 74: baixa manual e devolução (100: com tudo agendado, tira a última data) */}
                   {!open && (
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
                       className="h-11 w-full"
-                      disabled={pending || used >= i.sessions_total}
+                      disabled={pending || (used >= i.sessions_total && agendadas.length === 0)}
                       onClick={() => {
                         setRevertId(null);
                         setBaixa({ itemId: i.id, date: todaySP(), note: "" });
@@ -259,18 +292,22 @@ export function EditPackageDialog({
                       data-testid={`btn-dar-baixa-${i.id}`}
                     >
                       <CalendarCheck className="mr-1.5 h-4 w-4" />
-                      {used >= i.sessions_total ? "Sem sessão livre (veja as agendadas)" : "Dar baixa (usada fora da agenda)"}
+                      {used < i.sessions_total
+                        ? "Dar baixa (usada fora da agenda)"
+                        : agendadas.length > 0
+                          ? "Dar baixa (tira a última data agendada)"
+                          : "Sem sessão para dar baixa"}
                     </Button>
                   )}
-                  {/* 86: sem sessão livre, a baixa vai numa sessão agendada */}
+                  {/* 86: sem sessão livre, dá para concluir uma data agendada que já foi feita */}
                   {(() => {
-                    const agendadas = pkg.sessions.filter(
-                      (x) => (x.status === "pending" || x.status === "confirmed") && x.services.includes(i.service_name)
-                    );
-                    if (used < i.sessions_total || agendadas.length === 0) return null;
+                    if (open || used < i.sessions_total || agendadas.length === 0) return null;
                     return (
                       <div className="space-y-1 rounded-lg bg-teal-50 p-2 text-xs text-teal-900" data-testid={`agendadas-${i.id}`}>
-                        <p>Todas as sessões já estão agendadas. Se uma delas já foi feita, dê baixa nela (conclui a sessão, sem caixa):</p>
+                        <p>
+                          Todas as sessões já estão agendadas. Foi feita numa dessas datas? Toque em “Já foi feita” nela (conclui a
+                          sessão, sem caixa). Foi feita fora delas? Use “Dar baixa”.
+                        </p>
                         <ul className="space-y-1">
                           {agendadas.map((x) => (
                             <li key={x.id} className="flex items-center gap-2">
@@ -307,6 +344,15 @@ export function EditPackageDialog({
                   })()}
                   {open && baixa && (
                     <div className="space-y-2 rounded-lg bg-secondary/50 p-2" data-testid={`form-baixa-${i.id}`}>
+                      {used >= i.sessions_total && lastDate && (
+                        <p className="rounded-md bg-amber-50 p-2 text-xs text-amber-900" data-testid={`aviso-baixa-ultima-data-${i.id}`}>
+                          Todas as sessões estão agendadas. A baixa tira {i.service_name} da última data:{" "}
+                          <strong>
+                            {br(lastDate.booking_date).slice(0, 5)} às {lastDate.start_time.slice(0, 5)}
+                          </strong>
+                          . Se a data só tiver esse serviço, ela é cancelada.
+                        </p>
+                      )}
                       <div className="grid grid-cols-[auto_1fr] items-center gap-2">
                         <Label htmlFor={`baixa-data-${i.id}`} className="text-xs">Data</Label>
                         <Input
@@ -362,6 +408,7 @@ export function EditPackageDialog({
                           <span className="min-w-0 flex-1 truncate">
                             Baixa manual · {br(u.used_on).slice(0, 5)}
                             {u.note ? ` · ${u.note}` : ""}
+                            {u.freed ? ` · ${u.freed.mode === "cancelada" ? "cancelou" : "tirou da data de"} ${br(u.freed.date).slice(0, 5)}` : ""}
                           </span>
                           {revertId === u.id ? (
                             <Button

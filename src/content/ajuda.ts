@@ -605,6 +605,7 @@ const AJUDA_TEXTOS = {
       "No banho e tosa, troque o pet do pacote. Se o espaço usa renovação automática, ligue ou desligue aqui.",
       "Toque em “Salvar alterações”.",
       "Sessão feita fora da agenda? Em cada serviço, toque em “Dar baixa”, escolha a data e, se quiser, uma observação. A baixa vale na hora.",
+      "Todas as sessões já estão agendadas? A baixa conta a sessão e tira o serviço da última data agendada. Antes de confirmar, aparece qual data sai.",
       "Deu baixa por engano? Toque em “Devolver” ao lado da baixa.",
     ],
     atencao: [
@@ -615,6 +616,9 @@ const AJUDA_TEXTOS = {
       "Fica registrado quem editou e quando.",
       "A baixa conta como sessão usada: some do saldo e aparece na lista do pacote como “Baixa manual”.",
       "Sessão de atendimento concluído não volta por “Devolver”: use “Reabrir na agenda”, que acerta o caixa junto.",
+      "Exemplo: 4 banhos agendados e 1 feito (1 de 4). A baixa leva para 2 de 4 e a última data é cancelada. Se essa data tiver outro serviço junto (ex.: tosa), sai só o banho e a data continua.",
+      "A data tirada pela baixa fica no histórico como cancelada, nunca apagada, e não recebe mensagem do WhatsApp. Se ainda houver sessão sem data, a baixa usa ela e a agenda não muda.",
+      "Devolver a baixa devolve a sessão ao pacote, mas a data tirada não volta sozinha: agende de novo se precisar.",
       "Se a baixa completar o pacote e ele renova sozinho, o próximo ciclo nasce na hora. Devolver a baixa desfaz o ciclo novo se ele ainda estiver vazio.",
       planNote("pacotes"),
     ],

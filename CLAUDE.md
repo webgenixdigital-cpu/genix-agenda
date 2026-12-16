@@ -386,6 +386,13 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   Ciclo = `package_done_count` (concluídas + baixas) na renovação (72) e na edição (73); baixa que fecha o ciclo
   renova; devolver num ciclo já renovado chama `package_renew_undo` (desfaz se vazio), os dois protegidos. Evento em
   `customer_package_events`. Sessão de atendimento concluído volta só reabrindo na agenda.
+  - **Baixa com tudo agendado (100, decisão de 16/12):** sem sessão livre, `package_usage_add` tira o serviço da
+    **última data agendada** (pending/confirmed) na mesma operação (`package_usage_free_last_date`): data só com esse
+    serviço = **cancelada** (nunca apagada; evento `cancelled` com `reason: baixa_manual`); com outros serviços = sai só
+    ele (adicional removido; se era o principal e o resto é do mesmo pacote, `package_visit_set_services`); data em que
+    não dá (principal + avulso, combo) = tenta a anterior, nenhuma = `BAIXA_SEM_DATA`. Com sessão livre nada muda na
+    agenda. `customer_package_usages.cancelled_booking_id`/`cancel_mode` (`cancelada`|`servico_removido`); a renovação
+    conta a data cancelada pela baixa no tamanho da série. Devolver a baixa **não** traz a data de volta (a tela avisa).
 - **Pagamento pendente (49):** “Escolher depois” no Concluir (`complete_booking(id, 'pendente')`) e na venda de pacote
   (`sell_package_core(..., 'pendente', ...)`): concluído/vendido e usável, sem caixa, `payment_status = 'pending'`
   (`bookings` e `customer_packages`; null = como sempre; `'paid'` = pago depois). Só muda pelas funções (gatilhos

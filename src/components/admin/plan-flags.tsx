@@ -1,7 +1,7 @@
 "use client";
 
 // Travas do plano que os botões do painel precisam saber (migration 59).
-// O banco é a fonte da verdade (gatilho guard_free_read_only, submit_review);
+// O banco é a fonte da verdade (gatilho guard_free_read_only, save_google_review_url);
 // aqui só escondemos o que não vai funcionar.
 import { createContext, useContext } from "react";
 import Link from "next/link";
@@ -13,9 +13,11 @@ export type PlanFlags = {
   readOnly: boolean;
   /** pedido de avaliação depois do atendimento (Profissional e Equipe) */
   reviewRequest: boolean;
+  /** 101: link de avaliação do Google (Configurações); sem ele o card não pede avaliação */
+  googleReviewUrl: string | null;
 };
 
-const PlanFlagsCtx = createContext<PlanFlags>({ readOnly: false, reviewRequest: true });
+const PlanFlagsCtx = createContext<PlanFlags>({ readOnly: false, reviewRequest: true, googleReviewUrl: null });
 
 export function PlanFlagsProvider({ value, children }: { value: PlanFlags; children: React.ReactNode }) {
   return <PlanFlagsCtx.Provider value={value}>{children}</PlanFlagsCtx.Provider>;

@@ -9,6 +9,7 @@ import { REGIMES, type TaxRegime } from "@/lib/faturamento";
 import { isConfirmMode } from "@/lib/confirm-mode";
 import { removeReplacedImage, storagePathOf } from "@/lib/images";
 import { RESERVED_SLUGS } from "@/lib/vitrine-url";
+import { googleReviewUrlProblem, normalizeGoogleReviewUrl } from "@/lib/review-link";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -276,6 +277,34 @@ export async function updatePackageAutoRenew(on: boolean): Promise<Result> {
       error: error.message.includes("PLANO_PROFISSIONAL")
         ? "A renovação automática de pacotes é dos planos Profissional e Equipe."
         : "Não foi possível salvar a renovação automática.",
+    };
+  }
+
+  revalidatePath("/admin", "layout");
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------
+// Avaliações no Google (101): o botão “Avaliação” do card concluído manda este link.
+// Só a matriz; preencher pede o Profissional, apagar vale sempre (o banco confere).
+// ---------------------------------------------------------------------
+export async function updateGoogleReviewUrl(raw: string): Promise<Result> {
+  const { business, role } = await getEditorContext();
+  if (role !== "owner") return { ok: false, error: NOT_OWNER };
+
+  const url = normalizeGoogleReviewUrl(raw);
+  const problem = googleReviewUrlProblem(url);
+  if (problem) return { ok: false, error: problem };
+
+  const { error } = await createClient().rpc("save_google_review_url", { p_business: business.id, p_url: url });
+  if (error) {
+    return {
+      ok: false,
+      error: error.message.includes("PLANO_PROFISSIONAL")
+        ? "O pedido de avaliação no Google é dos planos Profissional e Equipe."
+        : error.message.includes("LINK_GOOGLE_INVALIDO")
+          ? "Cole o link de avaliação do Google (ex.: https://g.page/r/…/review)."
+          : "Não foi possível salvar o link de avaliação.",
     };
   }
 

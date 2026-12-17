@@ -4,7 +4,7 @@
 // Os DIÁLOGOS não moram aqui: ficam no BookingDialogsProvider (layout da Agenda), com uma
 // cópia do agendamento, para não trocarem de agendamento nem fecharem sozinhos quando a
 // lista é redesenhada depois de salvar (ver booking-dialogs.tsx).
-import { useEffect, useState, useTransition } from "react";
+import { useTransition } from "react";
 import { CalendarClock, Check, CheckCheck, Loader2, MessageCircle, Pencil, Play, Repeat, Star, Undo2, Wallet, X } from "lucide-react";
 import { toast } from "sonner";
 import { setBookingInService, updateBookingStatus } from "@/app/admin/(painel)/agenda/actions";
@@ -19,7 +19,6 @@ import { useNicheFlags } from "@/components/admin/niche-flags";
 import { BookingTransportButton } from "@/components/admin/leva-e-traz/booking-transport-button";
 import { attendeeText } from "@/lib/pets";
 import type { BookingStatus } from "@/lib/types";
-import { vitrineUrl } from "@/lib/vitrine-url";
 
 export type AgendaBooking = {
   id: string;
@@ -106,20 +105,18 @@ export function BookingActions({
 }) {
   const { openBooking } = useBookingDialogs();
   // 59: Grátis vencido = só consulta (cancelar continua); pedido de avaliação só no Profissional+
-  const { readOnly, reviewRequest } = usePlanFlags();
+  // 101: o pedido de avaliação manda o link do Google salvo em Configurações
+  const { readOnly, reviewRequest, googleReviewUrl } = usePlanFlags();
   const { petMode } = useNicheFlags();
   const [pending, start] = useTransition();
-  const [origin, setOrigin] = useState("");
 
-  useEffect(() => setOrigin(window.location.origin), []);
-
-  const reviewUrl = origin && reviewRequest ? `${vitrineUrl(slug, origin)}/avaliar/${b.id}` : undefined;
+  const reviewUrl = reviewRequest && googleReviewUrl ? googleReviewUrl : undefined;
   const wa = whatsappLink(b.customer_phone, customerMessage(b, businessName, reviewUrl), b.customer_phone_country);
   const open = (kind: BookingDialogKind) => openBooking(kind, b, { businessName, slug, fullAccess, reschedule, onCancelling });
 
   const active = b.status === "pending" || b.status === "confirmed";
   const editable = active && !readOnly;
-  const askReview = b.status === "completed" && reviewRequest;
+  const askReview = b.status === "completed" && !!reviewUrl;
   // 83: “Em atendimento” = confirmado com início marcado; Iniciar só de hoje para trás (o banco confere)
   const inService = b.status === "confirmed" && !!b.service_started_at;
   const canStart = b.status === "confirmed" && !inService && !readOnly && !!reschedule && b.booking_date <= reschedule.today;

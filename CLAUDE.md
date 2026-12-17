@@ -195,8 +195,15 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   o canonical é o subdomínio. Tudo que divulga o link usa `vitrineUrl`/`vitrineLabel` (`lib/vitrine-url.ts`, com
   `RESERVED_SUBDOMAINS`/`RESERVED_SLUGS`; no banco, `slug_is_reserved` + gatilho `guard_business_slug`, erro
   `SLUG_RESERVADO`). Local: `http://<slug>.localhost:3000`.
-- **Avaliações** próprias pós-atendimento (link único por atendimento concluído), não Google. O **pedido** (link no
-  WhatsApp e `submit_review`) é do Profissional em diante (59); as já recebidas aparecem em todos os planos.
+- **Avaliações no Google (101, decisão de 17/12):** o pedido pós-atendimento leva ao **Google**, não mais à página
+  própria. A matriz cola o link de avaliação do Perfil da Empresa em Configurações → Avaliações no Google
+  (`businesses.google_review_url`, grava só `save_google_review_url`; trava `businesses_google_review_url_check` e
+  `lib/review-link.ts`: só https e domínios do Google). O botão “Avaliação” do card concluído manda esse link pelo
+  WhatsApp (`usePlanFlags().googleReviewUrl`); sem link, só o agradecimento. Do Profissional em diante (59). O Google
+  não deixa embutir a tela (iframe): no celular o link abre o Maps na tela das estrelas. Links antigos
+  `/v/<slug>/avaliar/<id>` redirecionam para o Google (`get_review_context.google_review_url`) ou mostram só o
+  agradecimento. `submit_review` recusa tudo desde a 101b (`AVALIACAO_DESLIGADA`); as avaliações já recebidas
+  (`reviews`) continuam na vitrine em todos os planos. Regra do Google: pedir a todos, sem filtro por nota nem brinde.
 - **WhatsApp:** links `wa.me` (fila de um toque) + **lembrete automático beta** (Profissional e Equipe, liberado pela Genix
   por espaço em `/genix?aba=whatsapp`; credenciais só no servidor; camada `lib/whatsapp/provider.ts`; relógio pg_cron →
   `/api/whatsapp/tick`). Provider padrão **Evolution API** (33): o dono conecta pelo QR em Configurações (instância

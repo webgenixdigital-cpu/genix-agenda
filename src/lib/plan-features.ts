@@ -36,7 +36,8 @@ export type LockedFeatureKey =
   | "custo"
   | "calculadora"
   | "vitrine"
-  | "nix";
+  | "nix"
+  | "avaliacaoGoogle";
 
 export const LOCKED_FEATURES: Record<
   LockedFeatureKey,
@@ -183,6 +184,16 @@ export const LOCKED_FEATURES: Record<
       "Na Assistente: pedidos por comando de voz",
     ],
     minPlan: minOf("nix"),
+  },
+  avaliacaoGoogle: {
+    title: "Avaliações no Google",
+    description: "Depois do atendimento, um toque manda ao cliente o link para avaliar o seu espaço no Google.",
+    bullets: [
+      "Mais avaliações no Google, onde os clientes novos procuram",
+      "Mensagem pronta no WhatsApp, com o link do seu perfil",
+      "No celular, abre direto na tela das estrelas",
+    ],
+    minPlan: minOf("pedidoAvaliacao"),
   },
 };
 

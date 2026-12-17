@@ -15,6 +15,7 @@ import { FiscalForm } from "@/components/admin/configuracoes/fiscal-form";
 import { ConfirmModeForm } from "@/components/admin/configuracoes/confirm-mode-form";
 import { DiscountForm } from "@/components/admin/configuracoes/discount-form";
 import { PackageRenewForm } from "@/components/admin/configuracoes/package-renew-form";
+import { GoogleReviewForm } from "@/components/admin/configuracoes/google-review-form";
 import { CONFIRM_MODES, isConfirmMode, type ConfirmMode } from "@/lib/confirm-mode";
 import { REGIME_LABEL } from "@/lib/faturamento";
 import { hoursSummary } from "@/lib/settings-summary";
@@ -51,6 +52,7 @@ type FullBusiness = {
   online_confirm_mode: string | null;
   staff_discount_max_pct: number | string | null;
   package_auto_renew?: boolean | null;
+  google_review_url?: string | null;
 };
 
 export default async function ConfiguracoesPage() {
@@ -109,6 +111,19 @@ export default async function ConfiguracoesPage() {
           {!vitrineOnline && <VitrinePlanNote className="mb-4" linkOff={!plan.linkOn} />}
           <LinkForm key={`l-${b.slug}`} initial={{ slug: b.slug, custom_domain: b.custom_domain, is_published: b.is_published }} />
         </>
+      ),
+    },
+    // 101: o pedido de avaliação vai para o Google (mesmo plano do pedido, 59)
+    {
+      id: "avaliacoes",
+      help: "avaliacao-google",
+      title: "Avaliações no Google",
+      summary: allows(plan, "profissional") ? (b.google_review_url ? "link salvo" : "sem link") : "Profissional e Equipe",
+      description: "O link que o botão “Avaliação” manda ao cliente depois do atendimento.",
+      content: allows(plan, "profissional") ? (
+        <GoogleReviewForm initial={b.google_review_url ?? null} readOnly={role !== "owner"} />
+      ) : (
+        <LockedFeatureCard feature="avaliacaoGoogle" />
       ),
     },
     {

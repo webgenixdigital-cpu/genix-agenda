@@ -623,6 +623,24 @@ const AJUDA_TEXTOS = {
       planNote("pacotes"),
     ],
   },
+  "avaliacao-google": {
+    titulo: "Avaliações no Google",
+    serve:
+      "Leva o cliente satisfeito direto para avaliar o seu espaço no Google, onde os clientes novos procuram antes de escolher.",
+    passos: [
+      "No Google (app do Google ou Google Maps), abra o Perfil da Empresa do seu espaço.",
+      "Toque em “Pedir avaliações” (ou “Receber mais avaliações”) e copie o link.",
+      "Cole aqui em Configurações → Avaliações no Google e salve. Use “Testar o link” para conferir.",
+      "Na Agenda, depois de concluir o atendimento, toque em “Avaliação”: o WhatsApp abre com a mensagem e o link prontos.",
+    ],
+    atencao: [
+      "No celular, o link abre o Google Maps já na tela das estrelas e do comentário. O Google não deixa mostrar essa tela dentro de outro site.",
+      "Regra do Google: peça a avaliação a todos os clientes. Pedir só para quem gostou, ou dar brinde ou desconto em troca, pode fazer o Google apagar avaliações do seu perfil.",
+      "Sem o link salvo, o botão do card concluído manda só o agradecimento, sem pedido de avaliação.",
+      "As avaliações que o seu link já recebeu continuam aparecendo nele.",
+      planNote("pedidoAvaliacao"),
+    ],
+  },
   "renovacao-automatica": {
     titulo: "Renovação automática do pacote",
     serve:
@@ -685,7 +703,7 @@ const AJUDA_TEXTOS = {
       "Tocar na forma não conclui: só o botão do final conclui e lança no caixa.",
       "Se o cliente pagou só uma parte, ponha o valor pago: o botão vira “Concluir com R$ … pendente” e o resto fica como Pagamento pendente.",
       "Sessão de pacote não entra no caixa de novo: já foi paga na venda.",
-      `Depois de concluir, você pode mandar ao cliente o link de avaliação. ${planNote("pedidoAvaliacao")}`,
+      `Depois de concluir, o botão “Avaliação” manda ao cliente o link de avaliação do Google (salvo em Configurações). ${planNote("pedidoAvaliacao")}`,
     ],
   },
   "desconto-concluir": {
@@ -769,7 +787,7 @@ const AJUDA_TEXTOS = {
       "O lançamento automático desse atendimento sai do caixa (lançamentos manuais não mudam).",
       "Deixa de contar na comissão, em “Meus ganhos” e nas visitas do cliente.",
       "A sessão do pacote continua reservada para esse horário.",
-      "A avaliação já enviada continua; o link fica pausado até concluir de novo.",
+      "O pedido de avaliação no Google volta a aparecer quando concluir de novo.",
       "Só a matriz e a recepção podem reabrir; a recepção, só atendimentos de até 30 dias.",
     ],
   },

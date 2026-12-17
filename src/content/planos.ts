@@ -155,7 +155,7 @@ export const FEATURES: Record<FeatureKey, Feature> = {
   vitrine: { label: "Vitrine com agendamento online 24h e QR Code", min: "profissional" },
   diretorio: { label: "Aparece no diretório de espaços do Genix Agenda", min: "profissional" },
   confirmacao: { label: "Confirmação automática dos agendamentos online", min: "profissional" },
-  pedidoAvaliacao: { label: "Pedido de avaliação depois do atendimento", min: "profissional" },
+  pedidoAvaliacao: { label: "Pedido de avaliação no Google depois do atendimento", min: "profissional" },
   retornos: { label: "Retornos (hora de voltar)", min: "profissional" },
   pacotes: { label: "Pacotes de sessões", min: "profissional" },
   // 72: opcional, ligado em Configurações (pensado para pet shop)
@@ -404,7 +404,7 @@ export const PLAN_CARDS: Record<PlanKind, { tagline: string; items: (inc: Includ
       "Confirmação automática e diretório",
       "WhatsApp automático (ativação assistida)",
       "Retornos, pacotes, combos e metas",
-      "Pedido de avaliação",
+      "Pedido de avaliação no Google",
       "Nix Consultora: tira dúvidas e consulta a agenda",
     ],
   },

@@ -20,7 +20,7 @@ function totalLine(itemsCount?: number, total?: number) {
   return (itemsCount ?? 1) > 1 && total !== undefined ? `• Total: ${brl(Number(total))}\n` : "";
 }
 
-/** reviewUrl: link de avaliação, usado na mensagem de atendimento concluído */
+/** reviewUrl: link de avaliação do Google (101), usado na mensagem de atendimento concluído */
 export function customerMessage(b: B, businessName: string, reviewUrl?: string) {
   const first = b.customer_name.split(" ")[0];
   const when = `${longDate(b.booking_date)}, às ${b.start_time.slice(0, 5)}`;
@@ -38,7 +38,7 @@ export function customerMessage(b: B, businessName: string, reviewUrl?: string) 
       return (
         `Olá, ${first}! Obrigado pela visita hoje 💛\n\n` +
         (reviewUrl
-          ? `Pode avaliar seu atendimento? Leva 10 segundos:\n${reviewUrl}\n\n`
+          ? `Pode deixar sua avaliação pra gente no Google? Leva 10 segundos:\n${reviewUrl}\n\n`
           : `Se puder, conta pra gente como foi.\n\n`) +
         businessName
       );

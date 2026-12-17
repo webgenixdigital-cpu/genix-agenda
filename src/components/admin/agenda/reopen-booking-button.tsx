@@ -48,7 +48,7 @@ export function ReopenDialog({
                 não tem sessão concluída nem pagamento);
               </li>
             )}
-            <li>uma avaliação já enviada continua; o link de avaliação fica pausado até concluir de novo.</li>
+            <li>o pedido de avaliação no Google volta a aparecer quando concluir de novo.</li>
           </ul>
           <p>Depois é só concluir de novo, com o valor e a forma de pagamento certos. Fica registrado no histórico.</p>
         </>

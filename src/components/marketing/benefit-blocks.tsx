@@ -30,7 +30,7 @@ const BLOCKS: { icon: typeof CalendarCheck; title: string; text: string; items: 
       ["Ficha e histórico de cada cliente", "agenda"],
       ["Lembretes de véspera em um toque", "lembretes"],
       ["Avaliações dos clientes no seu link", "avaliacoes"],
-      ["Pedido de avaliação depois do atendimento", "pedidoAvaliacao"],
+      ["Pedido de avaliação no Google depois do atendimento", "pedidoAvaliacao"],
       ["Retornos: quem está na hora de voltar", "retornos"],
       ["Pacotes de sessões com saldo", "pacotes"],
     ],

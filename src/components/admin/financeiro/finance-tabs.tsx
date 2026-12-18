@@ -7,6 +7,8 @@ const TABS = [
   { key: "contador", label: "Contador", href: "/admin/financeiro/contador" },
   // 69: calculadora de preço de venda (Profissional e Equipe; no Básico, cadeado)
   { key: "preco", label: "Preço", href: "/admin/financeiro/preco" },
+  // reorganização (etapa 2): Metas saiu do menu da matriz e entra aqui; a etapa 4 troca esta barra por cards
+  { key: "metas", label: "Metas", href: "/admin/metas" },
 ] as const;
 
 export function FinanceTabs({ active }: { active: (typeof TABS)[number]["key"] }) {

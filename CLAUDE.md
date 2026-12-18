@@ -645,7 +645,7 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   Vale para rpc e gatilho disparado pelo app, inclusive tabela temporária (`delete from _tmp where true`). No SQL Editor
   a trava não existe, então a função “funciona” lá e falha na tela com `21000 DELETE requires a WHERE clause` (69).
 - **Classes Tailwind não podem ficar em `src/lib`**: a pasta não está no `content` do `tailwind.config.ts`, e a classe some do CSS de produção. Strings de classe (mapas de cor/status) moram em `src/components`.
-- Responsividade: o `DialogContent` base já tem `max-h-[92svh]`, rolagem interna, margem lateral e X de 44 px. Para alvo pequeno que não pode crescer (switch, aba, botão `sm`, link curto), use `.tap-target` (`globals.css`). Para tabela larga, use `.scroll-shadow-x`, que rola só dentro dela. Menu do painel: abaixo de 1024 px (celular e tablet) é a barra fixa de baixo com rolagem lateral (`BottomNav` em `admin-sidebar.tsx`; o conteúdo tem `pb` para ela e o botão da Nix fica acima); a partir de 1024 px, menu lateral recolhível.
+- Responsividade: o `DialogContent` base já tem `max-h-[92svh]`, rolagem interna, margem lateral e X de 44 px. Para alvo pequeno que não pode crescer (switch, aba, botão `sm`, link curto), use `.tap-target` (`globals.css`). Para tabela larga, use `.scroll-shadow-x`, que rola só dentro dela. Menu do painel (reorganização, etapa 2): itens por papel em `components/admin/nav-config.ts` (`NAV`, `HUB_CHILDREN`, `activeNavHref`, `hubOf`). Matriz/demo: Início, Agenda, Clientes, Serviços, Financeiro, Configurações; recepção: Início, Agenda, Clientes, Metas, Rotina; profissional: Início, Agenda, Clientes, Meus ganhos, Rotina. Lembretes, Bloqueios, Leva e traz, Equipe e Assinatura saíram do menu e são cards (`components/admin/hub-cards.tsx`) em Configurações ou em `/admin/rotina`; Metas da matriz fica no Financeiro. Tela de um grupo marca o item do grupo e ganha “‹ grupo” (`HubBackLink` no layout). Os endereços não mudaram. Abaixo de 1024 px: barra fixa de baixo com até 5 itens, sem rolagem lateral (`BottomNav` em `admin-sidebar.tsx`; o conteúdo tem `pb` para ela e o botão da Nix fica acima); Configurações vai para a engrenagem do topo e Vitrine/Sair para o menu “⋮” (`MobileTopActions`). A partir de 1024 px, menu lateral recolhível.
 - **Lista desenhada no servidor + estado no navegador:** no Next 14 a `key` posta num componente de servidor (ex.: `BookingCard`)
   **não chega** aos componentes de navegador dentro dele: o React guarda o estado pela POSIÇÃO na lista. Diálogo aberto
   dentro de um item trocava de agendamento quando a lista mudava. Regras: diálogo de ação não mora dentro do item
@@ -665,7 +665,7 @@ src/app/admin/login/         login do painel (page.tsx, login-form.tsx); admin/a
 src/app/admin/(painel)/      layout.tsx e page.tsx (Início) na raiz; pastas com page.tsx + actions.ts:
                              agenda, clientes (+ [id]/page.tsx), lembretes, bloqueios, servicos, financeiro, metas,
                              assinatura, configuracoes; profissionais (+ access-actions.ts);
-                             ganhos (só page.tsx); onboarding (só actions.ts)
+                             ganhos e rotina (só page.tsx); onboarding (só actions.ts)
 src/app/genix/               administração da plataforma (page.tsx, actions.ts, field-actions.ts, search-actions.ts...)
 src/app/api/asaas/webhook/   webhook de pagamento
 src/app/api/nix/              Nix (assistente): POST com a pergunta → resposta do Claude em streaming (só matriz/recepção, teto no banco);

@@ -25,6 +25,8 @@ import { ReviewOnboardingLink } from "@/components/admin/configuracoes/review-on
 import { VitrinePlanNote } from "@/components/admin/vitrine-plan-note";
 import { LockedFeatureCard } from "@/components/admin/locked-feature";
 import { vitrineLabel } from "@/lib/vitrine-url";
+import { RoutineCards, TeamAccountCards } from "@/components/admin/hub-cards";
+import { PET_NICHE_ID } from "@/lib/pets";
 
 export const dynamic = "force-dynamic";
 // criar a instância da Evolution espera o primeiro QR (~5 s + rede)
@@ -201,7 +203,7 @@ export default async function ConfiguracoesPage() {
   ];
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6 p-4 md:space-y-8 md:p-8">
+    <main className="mx-auto max-w-6xl space-y-6 p-4 md:space-y-8 md:p-8">
       <header className="text-center">
         <h1 className="text-3xl md:text-4xl">Configurações <Ajuda id="configuracoes" className="-ml-2" /></h1>
         <p className="mt-1 text-sm text-muted-foreground">Como seu espaço aparece na vitrine e como os clientes agendam.</p>
@@ -214,7 +216,16 @@ export default async function ConfiguracoesPage() {
         </p>
       )}
 
-      <SettingsAccordion sections={sections} />
+      {/* reorganização (etapa 2): telas que saíram do menu; a etapa 3 transforma as seções abaixo em cards */}
+      <RoutineCards role={role} kind={plan.accessKind} petMode={b.subcategory === PET_NICHE_ID} />
+      <TeamAccountCards role={role} />
+
+      <section aria-labelledby="titulo-seu-espaco" className="mx-auto max-w-3xl space-y-2.5">
+        <h2 id="titulo-seu-espaco" className="font-sans text-xs font-bold uppercase tracking-[0.08em] text-primary">
+          Seu espaço
+        </h2>
+        <SettingsAccordion sections={sections} />
+      </section>
     </main>
   );
 }

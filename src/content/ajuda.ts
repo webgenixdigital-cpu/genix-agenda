@@ -22,6 +22,7 @@ const AJUDA_TEXTOS = {
       "Toque em qualquer quadro para ir direto à tela dele (Agenda, Clientes, Lembretes, Bloqueios, Configurações...).",
       "Quadro em amarelo pede atenção: pedido a confirmar, pagamento pendente, WhatsApp desconectado ou informação faltando.",
       "Quadro apagado, com “Tudo em dia”, quer dizer que não há nada a fazer ali.",
+      "Em “Novidades da semana” aparecem as mudanças recentes do sistema que valem para o seu tipo de espaço, o seu plano e o seu acesso. Toque no X para dispensar uma novidade (ela não volta neste aparelho).",
       "Mais abaixo fica a agenda de hoje e o link da sua vitrine.",
     ],
     atencao: [

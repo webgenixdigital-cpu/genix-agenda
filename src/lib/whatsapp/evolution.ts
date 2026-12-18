@@ -130,8 +130,10 @@ export function createEvolutionProvider(c: { instanceName: string; token: string
         body: { number: toWhatsappNumber(phone, country), text },
       });
 
-      if (r.kind === "timeout") return { ok: false, reason: "TIMEOUT", transient: true, disconnected: false };
-      if (r.kind === "network") return { ok: false, reason: "REDE", transient: true, disconnected: false };
+      // 102: timeout e queda de rede no envio são ambíguos (a mensagem pode ter saído):
+      // sem 2ª tentativa, para o cliente nunca receber a mesma mensagem duas vezes
+      if (r.kind === "timeout") return { ok: false, reason: "TIMEOUT", transient: false, disconnected: false };
+      if (r.kind === "network") return { ok: false, reason: "REDE", transient: false, disconnected: false };
       if (r.kind === "config") return { ok: false, reason: "ERRO_PROVEDOR", transient: true, disconnected: false };
       if (r.kind === "http") {
         // token recusado ou instância sumiu: tratar como desconectado (o agendamento fica na fila)

@@ -223,6 +223,12 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     Véspera (44): sai no mínimo 5 min depois do último “ficou confirmado” (a confirmação vai antes); nunca some sem
     registro (`JA_LEMBRADO` se a fila manual já lembrou; `EXPIRADA` se não coube); véspera desligada = sem linha.
     `save_whatsapp_messages` grava só os campos enviados (a tela manda só o que mudou).
+  - **1 aviso por cliente por dia (102, 18/12, relato de clientes):** confirmação ou véspera para um cliente (mesmo
+    `customer_id` ou mesmo WhatsApp) que já recebeu confirmação/véspera do espaço hoje (fuso do espaço) ou nas últimas 12 h
+    não sai: `skipped`/`JA_AVISADO_HOJE` (`whatsapp_client_notified`, conferido no `claim_auto_message`). Véspera pulada
+    assim marca `reminder_sent_at` dos agendamentos do cliente naquele dia. O lembrete único da 99 vale em **todos os
+    segmentos** (mesmo cliente + mesmo dia = 1 mensagem com a lista). Timeout/rede no envio **não** tem 2ª tentativa
+    (a mensagem pode ter saído). Cancelar e marcar outro gera confirmação nova: para mudar horário, Remarcar.
 - Recebimento de **sinal via Pix** do cliente final: decisão adiada (avaliar subcontas Asaas).
 
 ## 5. Segurança e banco

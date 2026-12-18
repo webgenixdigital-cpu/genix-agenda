@@ -49,8 +49,10 @@ export function createZapiProvider(c: Creds): WhatsAppProvider {
       // telefone do banco (normalize_phone) + código do país (45; padrão 55)
       const r = await call(c, "send-text", { method: "POST", body: { phone: toWhatsappNumber(phone, country), message: text } });
 
-      if (r.kind === "timeout") return { ok: false, reason: "TIMEOUT", transient: true, disconnected: false };
-      if (r.kind === "network") return { ok: false, reason: "REDE", transient: true, disconnected: false };
+      // 102: timeout e queda de rede no envio são ambíguos (a mensagem pode ter saído):
+      // sem 2ª tentativa, para o cliente nunca receber a mesma mensagem duas vezes
+      if (r.kind === "timeout") return { ok: false, reason: "TIMEOUT", transient: false, disconnected: false };
+      if (r.kind === "network") return { ok: false, reason: "REDE", transient: false, disconnected: false };
       if (r.kind === "http") {
         if (r.status >= 500) return { ok: false, reason: "ERRO_PROVEDOR", transient: true, disconnected: false };
         if (looksDisconnected(r.text)) return { ok: false, reason: "DESCONECTADO", transient: false, disconnected: true };

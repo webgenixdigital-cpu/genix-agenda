@@ -10,7 +10,7 @@ import { createZapiProvider } from "./zapi";
 
 export type SendResult =
   | { ok: true; messageId: string | null }
-  /** transient: timeout, erro de rede ou 5xx (pode tentar 1 vez mais tarde) */
+  /** transient: erro do serviço (5xx) que pode tentar 1 vez mais tarde; timeout/rede no envio não repetem (102) */
   | { ok: false; reason: string; transient: boolean; disconnected: boolean };
 
 export type StatusResult = { ok: true; connected: boolean } | { ok: false; reason: string };

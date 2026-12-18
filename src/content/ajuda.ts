@@ -443,6 +443,7 @@ const AJUDA_TEXTOS = {
       "Para não parecer robô, o intervalo entre as mensagens varia (7 a 13 minutos), com no máximo 6 por hora, das 8h às 20h.",
       "Confirmação e lembretes saem só para agendamentos confirmados; a de aniversário não depende de agendamento.",
       "Se duas mensagens caírem perto para o mesmo cliente, a segunda é adiada para não incomodar; só é descartada se passar do prazo — e fica registrada.",
+      "Cada cliente recebe no máximo uma confirmação ou lembrete de véspera por dia. Se já recebeu hoje, a próxima não sai (fica registrada). Vários horários do mesmo cliente no mesmo dia vão juntos numa mensagem só.",
       `${planNote("whatsapp")} Em teste.`,
     ],
   },
@@ -554,7 +555,8 @@ const AJUDA_TEXTOS = {
     atencao: [
       "O histórico guarda a mudança.",
       "Se o lembrete já tinha sido enviado, ele volta para a fila de Lembretes.",
-      "O cliente recebe a nova confirmação pelo WhatsApp automático, se estiver ligado.",
+      "O cliente recebe a nova confirmação pelo WhatsApp automático, se estiver ligado — menos se ele já recebeu uma confirmação ou lembrete hoje: aí avise o novo horário você mesmo.",
+      "Para mudar o horário, use “Remarcar” em vez de cancelar e marcar outro: cancelar e marcar de novo faz o cliente receber uma confirmação logo depois do cancelamento.",
     ],
   },
   repetir: {

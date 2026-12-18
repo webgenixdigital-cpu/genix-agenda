@@ -587,6 +587,21 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     depois dos planos (`referral-section.tsx`, `LANDING_REFERRAL`, link no menu). Cada card de recurso tem uma
     pergunta-chave (`LANDING_SOLUTION.items[].q`) num selo verde (`lpSeloGreen` em `components/landing/styles.ts`).
   Plano das fases: `docs/agente-genix-plano.md` e o plano da Nix com Claude nos arquivos do projeto. As funções `ai_usage_hit/refund/tokens` (60) ficaram sem uso.
+  - **Nix atendente (103, decisão de 18/12; etapa 1 = só banco):** a Nix atende o **cliente final na vitrine** (dúvidas,
+    horários livres) e monta um **pedido** que o próprio cliente envia; pedido da Nix entra **sempre aguardando**
+    (`bookings.via_nix`), qualquer que seja o `online_confirm_mode`. É um **adicional** (`addons`, código
+    `nix_atendente`, R$ 19,90/mês) contratável no Básico, Profissional e Equipe **pagos** (Grátis e teste fora; cortesia
+    só pela Genix em `business_addons.status = 'cortesia'`, ciclo = mês). Cobrança: assinatura **própria** no Asaas,
+    só cartão, só mensal (etapa 2). No Básico o link segue cartão de visita; com o adicional a Nix manda pedidos
+    (`nix_available_slots`). Teto interno de custo por ciclo pago (`addons.cycle_cost_cap_brl`, R$ 6,00) **não é
+    divulgado**; no teto, ou com a cobrança vencida, `nix_atendente_state` = `dormente` (volta com a renovação paga,
+    `addon_cycle_open`, ou com recarga `addon_credits`, R$ 9,90 = +R$ 3,00, `addon_credit_paid`). Conversas em
+    `nix_vitrine_chats` (sem texto; custo/tokens por conversa, **fora** de `ai_usage`): `nix_vitrine_start` (depois do
+    Turnstile; 6 conversas/h por IP, `addons.daily_chats` por dia) → `nix_vitrine_check` (12 mensagens, 30 min, 20/h por
+    IP) → `nix_vitrine_add` (desconta do ciclo, depois das recargas). `create_public_booking(..., p_nix_chat)`: conversa
+    do mesmo espaço, até 2 h, 1 pedido por conversa (`CONVERSA_INVALIDA`). Tudo só service role, exceto `addon_offer()`
+    (preço público), `my_nix_atendente()` (matriz, uso em %) e `save_nix_atendente_enabled` (chave da matriz).
+    Análise e etapas: https://claude.ai/artifact/HrRNg8jAYjMNvNp6WFQYsg
 - **Metas (58, Profissional e Equipe):** `business_goals` (faturamento, atendimentos, ticket médio, clientes novos; período
   até 366 dias; `professional_id` só no Equipe). Tela `/admin/metas` (fora do Financeiro): matriz e recepção criam/editam,
   demo só lê, staff não vê. Escrita só por `save_goal` / `delete_goal` (conferem que a meta é do `p_business`);

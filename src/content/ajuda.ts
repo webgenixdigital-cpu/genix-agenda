@@ -366,8 +366,13 @@ const AJUDA_TEXTOS = {
   },
   configuracoes: {
     titulo: "Configurações",
-    serve: "Ajusta como o seu espaço funciona: dados da vitrine, horários, confirmação, mensagens e descontos.",
-    passos: ["Abra a seção que quer mudar.", "Altere e toque em Salvar dentro dela."],
+    serve:
+      "Reúne o que não é do dia a dia: Lembretes, Bloqueios, Equipe e Assinatura em cards, e as seções do seu espaço (vitrine, horários, confirmação, mensagens e descontos).",
+    passos: [
+      "Toque no card da função que quer abrir; para voltar, use “‹ Configurações” no topo da tela.",
+      "Nas seções do seu espaço, abra a que quer mudar, altere e toque em Salvar dentro dela.",
+    ],
+    atencao: ["No celular, as Configurações ficam na engrenagem do topo da tela."],
   },
 
   // ------------------------------------------------------------------ configurações e WhatsApp

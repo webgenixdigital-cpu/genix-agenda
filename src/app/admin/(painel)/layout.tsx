@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { getAdminContext } from "@/lib/admin";
 import { getPlanContext, hasReceptionAccess, hasTeamFeatures, allows } from "@/lib/plan";
 import { lockedHrefsFor } from "@/lib/plan-features";
+import { HubBackLink } from "@/components/admin/hub-back-link";
 import { SIDEBAR_COOKIE } from "@/lib/ui-prefs";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
 import { DemoBanner } from "@/components/admin/demo-banner";
@@ -117,7 +118,6 @@ export default async function PainelLayout({ children }: { children: React.React
           email={isDemo ? "Conta de demonstração" : ctx.email}
           lockedHrefs={lockedHrefsFor(plan.accessKind)}
           role={ctx.role}
-          petMode={ctx.business.subcategory === PET_NICHE_ID}
           initialCollapsed={sidebarCollapsed}
           belowDemoBanner={isDemo}
         />
@@ -161,6 +161,7 @@ export default async function PainelLayout({ children }: { children: React.React
           >
             {/* espaço no fim da página para o botão da Nix não cobrir o último item */}
             <NicheFlagsProvider value={{ petMode: ctx.business.subcategory === PET_NICHE_ID }}>
+              <HubBackLink role={ctx.role} />
               {nix.kind === "oculto" ? children : <div className="pb-24">{children}</div>}
             </NicheFlagsProvider>
           </PlanFlagsProvider>

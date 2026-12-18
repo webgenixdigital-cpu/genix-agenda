@@ -12,14 +12,22 @@ export const planAllows = (kind: PlanKind, min: MinPlan) => PLAN_RANK[kind] >= P
 const minOf = (key: FeatureKey) => FEATURES[key].min as MinPlan;
 
 /** Itens do menu com cadeado, conforme o plano */
+const MENU_FEATURES: [string, FeatureKey][] = [
+  ["/admin/bloqueios", "bloqueios"],
+  ["/admin/financeiro", "financeiro"],
+  ["/admin/lembretes", "lembretes"],
+  ["/admin/metas", "metas"],
+];
+
 export function lockedHrefsFor(kind: PlanKind): string[] {
-  const menu: [string, FeatureKey][] = [
-    ["/admin/bloqueios", "bloqueios"],
-    ["/admin/financeiro", "financeiro"],
-    ["/admin/lembretes", "lembretes"],
-    ["/admin/metas", "metas"],
-  ];
-  return menu.filter(([, key]) => !planAllows(kind, minOf(key))).map(([href]) => href);
+  return MENU_FEATURES.filter(([, key]) => !planAllows(kind, minOf(key))).map(([href]) => href);
+}
+
+/** Selo do card de função sem o plano (ex.: "Profissional"); undefined = liberado */
+export function lockLabelFor(kind: PlanKind, href: string): string | undefined {
+  const key = MENU_FEATURES.find(([h]) => h === href)?.[1];
+  if (!key || planAllows(kind, minOf(key))) return undefined;
+  return PLAN_NAMES[minOf(key)];
 }
 
 export type LockedFeatureKey =

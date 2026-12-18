@@ -1,43 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  BellRing, CalendarDays, CalendarOff, Car, CreditCard, ExternalLink, LayoutDashboard,
-  HandCoins, Lock, LogOut, PanelLeftClose, PanelLeftOpen, Scissors, Settings, Target, UserRound, Users, Wallet,
+  ExternalLink, Lock, LogOut, MoreVertical, PanelLeftClose, PanelLeftOpen, Settings,
 } from "lucide-react";
 import { signOut } from "@/app/admin/actions";
 import { BrandIcon, BrandLogo } from "@/components/brand-logo";
-import { LOCKED_FEATURES, minPlanLabel } from "@/lib/plan-features";
+import { activeNavHref, navFor, type NavRole } from "@/components/admin/nav-config";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { SIDEBAR_COOKIE, setPrefCookie } from "@/lib/ui-prefs";
 import { cn } from "@/lib/utils";
 
-type Role = "owner" | "reception" | "staff" | "viewer";
-const ALL: Role[] = ["owner", "reception", "staff", "viewer"];
-const OWNER: Role[] = ["owner", "viewer"];
-
-// lock: texto do cadeado quando o recurso não vale para todos os planos pagos
-// pet: só no nicho "Banho e tosa" (4b)
-const NAV: { href: string; label: string; icon: typeof LayoutDashboard; roles: Role[]; lock?: string; pet?: boolean }[] = [
-  { href: "/admin", label: "Início", icon: LayoutDashboard, roles: ALL },
-  { href: "/admin/agenda", label: "Agenda", icon: CalendarDays, roles: ALL },
-  { href: "/admin/clientes", label: "Clientes", icon: UserRound, roles: ALL },
-  { href: "/admin/lembretes", label: "Lembretes", icon: BellRing, roles: ALL },
-  { href: "/admin/leva-e-traz", label: "Leva e traz", icon: Car, roles: ["owner", "reception", "viewer"], pet: true },
-  // 67: bloqueios saíram do Básico
-  { href: "/admin/bloqueios", label: "Bloqueios", icon: CalendarOff, roles: ALL, lock: minPlanLabel(LOCKED_FEATURES.bloqueios.minPlan) },
-  { href: "/admin/ganhos", label: "Meus ganhos", icon: HandCoins, roles: ["staff"] },
-  { href: "/admin/servicos", label: "Serviços", icon: Scissors, roles: OWNER },
-  { href: "/admin/profissionais", label: "Equipe", icon: Users, roles: OWNER },
-  {
-    href: "/admin/metas", label: "Metas", icon: Target, roles: ["owner", "reception", "viewer"],
-    lock: "planos Profissional e Equipe",
-  },
-  { href: "/admin/financeiro", label: "Financeiro", icon: Wallet, roles: OWNER },
-  { href: "/admin/assinatura", label: "Assinatura", icon: CreditCard, roles: ["owner"] },
-  { href: "/admin/configuracoes", label: "Configurações", icon: Settings, roles: OWNER },
-];
+type Role = NavRole;
 
 const ROLE_LABEL: Record<Role, string> = {
   owner: "Matriz",
@@ -46,16 +24,14 @@ const ROLE_LABEL: Record<Role, string> = {
   viewer: "Demonstração",
 };
 
-type Props = { businessName: string; slug: string; email: string; lockedHrefs?: string[]; role?: Role; petMode?: boolean };
+type Props = { businessName: string; slug: string; email: string; lockedHrefs?: string[]; role?: Role };
 
-// itens que o papel vê (e "Leva e traz" só no nicho pet); usado no menu lateral e na barra de baixo
-const navFor = (role: Role, petMode: boolean) => NAV.filter((i) => i.roles.includes(role) && (!i.pet || petMode));
-const isActive = (href: string, pathname: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
+// Menu enxuto por papel (nav-config.ts); telas que saíram do menu marcam o item do grupo (Configurações, Financeiro, Rotina)
 
 const ITEM = "flex h-11 items-center gap-3 rounded-lg text-sm font-medium transition-colors";
 
 function NavContent({
-  businessName, slug, email, lockedHrefs = [], role = "owner", petMode = false, collapsed = false, onToggle,
+  businessName, slug, email, lockedHrefs = [], role = "owner", collapsed = false, onToggle,
 }: Props & { collapsed?: boolean; onToggle?: () => void }) {
   const pathname = usePathname();
   const toggleLabel = collapsed ? "Expandir menu" : "Recolher menu";
@@ -127,8 +103,8 @@ function NavContent({
         )}
         onScroll={hideTip}
       >
-        {navFor(role, petMode).map(({ href, label, icon: Icon, lock = "planos pagos" }) => {
-          const active = isActive(href, pathname);
+        {navFor(role).map(({ href, label, icon: Icon, lock = "planos pagos" }) => {
+          const active = activeNavHref(role, pathname) === href;
           const locked = lockedHrefs.includes(href);
           return (
             <Link
@@ -198,22 +174,13 @@ function NavContent({
 }
 
 const BAR_ITEM =
-  "relative flex h-16 min-w-[4.5rem] shrink-0 flex-col items-center justify-center gap-1 rounded-lg px-2 text-[11px] font-medium leading-none transition-colors";
+  "relative flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 text-[11px] font-medium leading-none transition-colors";
 
-// Celular e tablet (< 1024 px): barra fixa na parte de baixo, com rolagem lateral e ícone + nome de cada função.
-function BottomNav({ slug, lockedHrefs = [], role = "owner", petMode = false }: Props) {
+// Celular e tablet (< 1024 px): barra fixa embaixo com até 5 funções, sem rolagem lateral.
+// Configurações (matriz) vai para a engrenagem do topo; Vitrine e Sair, para o menu “⋮” do topo.
+function BottomNav({ lockedHrefs = [], role = "owner" }: Props) {
   const pathname = usePathname();
-  const listRef = useRef<HTMLDivElement>(null);
-
-  // a função aberta fica visível (centralizada) na barra; scrollTo só mexe na barra, nunca na página
-  useEffect(() => {
-    const list = listRef.current;
-    const item = list?.querySelector<HTMLElement>("[aria-current=page]");
-    if (!list || !item) return;
-    const left = item.offsetLeft - (list.clientWidth - item.offsetWidth) / 2;
-    list.scrollTo({ left: Math.max(0, left) });
-  }, [pathname]);
-
+  const current = activeNavHref(role, pathname);
   const idle = "text-muted-foreground hover:text-foreground active:bg-secondary/60";
   return (
     <nav
@@ -221,10 +188,11 @@ function BottomNav({ slug, lockedHrefs = [], role = "owner", petMode = false }: 
       className="fixed inset-x-0 bottom-0 z-30 border-t bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(28,25,23,0.06)] lg:hidden"
       data-testid="menu-inferior"
     >
-      <div ref={listRef} className="scroll-shadow-x overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <div className="mx-auto flex w-max min-w-full justify-center gap-0.5 px-1">
-          {navFor(role, petMode).map(({ href, label, icon: Icon, lock = "planos pagos" }) => {
-            const active = isActive(href, pathname);
+      <div className="mx-auto flex max-w-xl gap-0.5 px-1">
+        {navFor(role)
+          .filter((i) => i.bar !== false)
+          .map(({ href, label, icon: Icon, lock = "planos pagos" }) => {
+            const active = current === href;
             const locked = lockedHrefs.includes(href);
             return (
               <Link
@@ -241,33 +209,54 @@ function BottomNav({ slug, lockedHrefs = [], role = "owner", petMode = false }: 
                   <Icon className="h-5 w-5" />
                   {locked && <Lock aria-hidden className="absolute -right-0.5 -top-0.5 h-3 w-3 text-muted-foreground" />}
                 </span>
-                <span className="whitespace-nowrap">{label}</span>
+                <span className="max-w-full truncate">{label}</span>
               </Link>
             );
           })}
-          <a
-            href={`/v/${slug}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={cn(BAR_ITEM, idle)}
-            data-testid="nav-inferior-ver-vitrine"
-          >
-            <span className="grid h-7 w-11 place-items-center">
-              <ExternalLink className="h-5 w-5" />
-            </span>
-            <span className="whitespace-nowrap">Vitrine</span>
-          </a>
-          <form action={signOut} className="flex">
-            <button type="submit" className={cn(BAR_ITEM, idle)} data-testid="btn-sair-inferior">
-              <span className="grid h-7 w-11 place-items-center">
-                <LogOut className="h-5 w-5" />
-              </span>
-              <span className="whitespace-nowrap">Sair</span>
-            </button>
-          </form>
-        </div>
       </div>
     </nav>
+  );
+}
+
+/** Topo do celular/tablet: engrenagem das Configurações (matriz e demo) e menu com Vitrine e Sair */
+function MobileTopActions({ slug, role = "owner" }: Props) {
+  const pathname = usePathname();
+  const settings = navFor(role).find((i) => i.bar === false);
+  const onSettings = settings && activeNavHref(role, pathname) === settings.href;
+  const btn = "grid h-11 w-11 shrink-0 place-items-center rounded-lg transition-colors hover:bg-secondary/60";
+  return (
+    <div className="flex shrink-0 items-center">
+      {settings && (
+        <Link
+          href={settings.href}
+          aria-label={settings.label}
+          aria-current={onSettings ? "page" : undefined}
+          className={cn(btn, onSettings ? "bg-secondary text-primary" : "text-muted-foreground")}
+          data-testid="nav-topo-configuracoes"
+        >
+          <Settings className="h-5 w-5" />
+        </Link>
+      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button type="button" aria-label="Mais opções" className={cn(btn, "text-muted-foreground")} data-testid="btn-menu-topo">
+            <MoreVertical className="h-5 w-5" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-48">
+          <DropdownMenuItem asChild className="min-h-11">
+            <a href={`/v/${slug}`} target="_blank" rel="noopener noreferrer" data-testid="nav-topo-ver-vitrine">
+              <ExternalLink className="mr-2 h-4 w-4" /> Ver minha vitrine
+            </a>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild className="min-h-11">
+            <button type="button" className="w-full" onClick={() => void signOut()} data-testid="btn-sair-topo">
+              <LogOut className="mr-2 h-4 w-4" /> Sair
+            </button>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
   );
 }
 
@@ -302,10 +291,11 @@ export function AdminSidebar({
       </aside>
 
       {/* Celular e tablet: barra superior com o espaço + menu na parte de baixo */}
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-white/90 px-4 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-white/90 pl-4 pr-1 backdrop-blur lg:hidden">
         <BrandIcon className="shrink-0" />
         <p className="min-w-0 flex-1 truncate font-heading text-lg">{props.businessName}</p>
         <p className="shrink-0 text-xs text-muted-foreground">{ROLE_LABEL[props.role ?? "owner"]}</p>
+        <MobileTopActions {...props} />
       </header>
       <BottomNav {...props} />
     </>

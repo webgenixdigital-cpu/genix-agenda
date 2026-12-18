@@ -4,15 +4,30 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { AlertTriangle, Check, Loader2, Lock, MessageCircle, Mic, SendHorizontal, Square, Volume2, X } from "lucide-react";
+import { AlertTriangle, Check, Loader2, MessageCircle, Mic, SendHorizontal, Square, Volume2, X } from "lucide-react";
 import { LockedFeatureCard } from "@/components/admin/locked-feature";
 import { Ajuda } from "@/components/ajuda";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
-import { NIX_ERRORS, NIX_OPEN_EVENT, NIX_TEXT } from "@/content/nix";
+import { NIX_ERRORS, NIX_OPEN_EVENT, NIX_PROMO, NIX_TEXT, type NixOpenDetail } from "@/content/nix";
 import { cn } from "@/lib/utils";
 import { canRecord, canSpeak, MAX_SECONDS, recorderMime, speak, stopSpeaking, toWav } from "./nix-voice";
+
+/** Poses da Nix nos estados da conversa (public/nix/poses) */
+type Pose = "ouvindo" | "pensando" | "concluido" | "alerta" | "pausada";
+function NixPose({ pose, className }: { pose: Pose; className?: string }) {
+  return (
+    <Image
+      src={`/nix/poses/${pose}.webp`}
+      alt=""
+      width={360}
+      height={440}
+      className={cn("h-12 w-auto shrink-0 object-contain", className)}
+      data-testid={`nix-pose-${pose}`}
+    />
+  );
+}
 
 type Mode = "bloqueado" | "teste" | "pago";
 /** Fase 3: cartão de ação (o código secreto só existe aqui e na confirmação) */
@@ -136,9 +151,12 @@ function ActionCardView({
       ) : (
         <div className="mt-2" data-testid="nix-acao-resultado">
           {card.status === "executada" ? (
-            <p className="font-medium text-emerald-700">
-              <Check className="mr-1 inline h-4 w-4" />
-              {card.mensagem ?? NIX_TEXT.acao.feito}
+            <p className="flex items-center gap-2 font-medium text-emerald-700">
+              <NixPose pose="concluido" />
+              <span>
+                <Check className="mr-1 inline h-4 w-4" />
+                {card.mensagem ?? NIX_TEXT.acao.feito}
+              </span>
             </p>
           ) : card.status === "recusada" ? (
             <p className="text-muted-foreground">{NIX_TEXT.acao.cancelado}</p>
@@ -262,6 +280,7 @@ export function NixChat({
   /** aviso de limite (teto ou usos do dia), com convite para o Equipe no teste */
   const [limit, setLimit] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   /** 4b: gravação do comando de voz */
   const [rec, setRec] = useState<"parado" | "gravando" | "ouvindo">("parado");
   const [recSecs, setRecSecs] = useState(0);
@@ -551,16 +570,32 @@ export function NixChat({
   useEffect(() => {
     if (open) setBubble(false);
   }, [open]);
-  // 4c: o card do Início abre a Nix
+  // 4c: o card do Início abre a Nix; pode já perguntar (Consultora), deixar o pedido escrito (Assistente:
+  // nada acontece sem o cartão de confirmação) ou começar a gravar a voz
+  const fromCard = useRef<(d: NixOpenDetail) => void>(() => undefined);
+  fromCard.current = (d) => {
+    setOpen(true);
+    if (locked) return;
+    if (d.pergunta) send(d.pergunta);
+    else if (d.rascunho) {
+      setText(d.rascunho);
+      setTimeout(() => {
+        const el = inputRef.current;
+        if (!el) return;
+        el.focus();
+        el.setSelectionRange(el.value.length, el.value.length);
+      }, 300);
+    } else if (d.gravar && voz) toggleRecording();
+  };
   useEffect(() => {
-    const abrir = () => setOpen(true);
+    const abrir = (e: Event) => fromCard.current((e as CustomEvent<NixOpenDetail | undefined>).detail ?? {});
     window.addEventListener(NIX_OPEN_EVENT, abrir);
     return () => window.removeEventListener(NIX_OPEN_EVENT, abrir);
   }, []);
 
   return (
     <>
-      {bubble && (
+      {bubble && !locked && (
         <div
           role="status"
           className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-[100px] z-40 flex max-w-[min(12rem,calc(100vw-7rem))] items-start gap-0.5 rounded-xl border border-[#C47B47]/40 bg-[#1C1917] py-1.5 pl-2.5 pr-0.5 text-xs italic text-[#F5D9B4] shadow-lg animate-in fade-in slide-in-from-right-2 lg:bottom-8 lg:right-[108px]"
@@ -593,24 +628,20 @@ export function NixChat({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={locked ? "Nix, assistente (a partir do plano Profissional)" : "Abrir a Nix, assistente"}
+        aria-label={locked ? "Nix descansando (acorda no plano Profissional)" : "Abrir a Nix, assistente"}
         className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-40 h-[72px] w-[72px] rounded-full border border-primary/25 bg-[radial-gradient(circle_at_50%_35%,#FFF8EE,#F5D9B4)] shadow-lg transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-95 lg:bottom-6 lg:right-6"
         data-testid="btn-nix"
       >
-        <span className="nix-float pointer-events-none absolute -left-2 -top-3 block h-[88px] w-[88px]">
+        {/* Grátis e Básico: a Nix descansando (parada, sem balão), no lugar do cadeado */}
+        <span className={cn("pointer-events-none absolute -left-2 -top-3 block h-[88px] w-[88px]", !locked && "nix-float")}>
           <Image
-            src="/nix/nix.webp"
+            src={locked ? "/nix/poses/pausada.webp" : "/nix/nix.webp"}
             alt=""
             width={256}
             height={256}
             className="h-full w-full object-contain drop-shadow-[0_2px_3px_rgba(28,25,23,0.25)]"
           />
         </span>
-        {locked && (
-          <span className="absolute right-0 top-0 grid h-5 w-5 place-items-center rounded-full bg-card text-primary ring-1 ring-border">
-            <Lock className="h-3 w-3" />
-          </span>
-        )}
       </button>
 
       <Sheet open={open} onOpenChange={setOpen}>
@@ -631,8 +662,14 @@ export function NixChat({
           </div>
 
           {locked ? (
-            <div className="p-4">
-              <LockedFeatureCard feature="nix" />
+            <div className="space-y-4 p-4">
+              <div className="flex items-start gap-3" data-testid="nix-descansando">
+                <NixPose pose="pausada" className="h-24" />
+                <p className="rounded-[16px_16px_16px_4px] border border-[#C47B47]/40 bg-[#1C1917] p-3 text-sm italic leading-snug text-[#F5D9B4]">
+                  {matriz ? NIX_PROMO.inicio.descansandoFala : NIX_PROMO.inicio.descansandoFalaRecepcao}
+                </p>
+              </div>
+              {matriz && <LockedFeatureCard feature="nix" />}
             </div>
           ) : (
             <>
@@ -752,6 +789,7 @@ export function NixChat({
                 ))}
                 {sending && (toolLabel || msgs[msgs.length - 1]?.role !== "assistant") && (
                   <div className="flex items-center gap-2 text-sm text-muted-foreground" data-testid="nix-pensando">
+                    <NixPose pose={rec === "ouvindo" ? "ouvindo" : "pensando"} />
                     <Loader2 className="h-4 w-4 animate-spin" />{" "}
                     {toolLabel ?? (rec === "ouvindo" ? NIX_TEXT.voz.transcrevendo : NIX_TEXT.pensando)}
                   </div>
@@ -768,7 +806,10 @@ export function NixChat({
               >
                 {limit && (
                   <div className="rounded-lg bg-amber-50 p-2 text-sm text-amber-900" data-testid="nix-limite">
-                    <p>{limit}</p>
+                    <p className="flex items-center gap-2">
+                      <NixPose pose="pausada" />
+                      <span>{limit}</span>
+                    </p>
                     {mode === "teste" && (
                       <Link
                         href="/admin/assinatura?plano=equipe"
@@ -781,15 +822,22 @@ export function NixChat({
                     )}
                   </div>
                 )}
-                {error && <p className="rounded-lg bg-red-50 p-2 text-sm text-destructive" data-testid="nix-erro">{error}</p>}
+                {error && (
+                  <p className="flex items-center gap-2 rounded-lg bg-red-50 p-2 text-sm text-destructive" data-testid="nix-erro">
+                    <NixPose pose="alerta" />
+                    <span>{error}</span>
+                  </p>
+                )}
                 {voz && rec === "gravando" && (
                   <p className="flex items-center gap-2 rounded-lg bg-red-50 p-2 text-sm text-red-800" role="status" data-testid="nix-gravando">
+                    <NixPose pose="ouvindo" />
                     <span className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-red-600" />
                     {NIX_TEXT.voz.gravando(recSecs)}
                   </p>
                 )}
                 <div className="flex items-end gap-2">
                   <Textarea
+                    ref={inputRef}
                     value={text}
                     onChange={(e) => setText(e.target.value.slice(0, MAX))}
                     onKeyDown={(e) => {

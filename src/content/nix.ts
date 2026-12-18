@@ -171,8 +171,32 @@ export const NIX_PROMO = {
     bloqueado: "A Nix tira dúvidas e consulta a agenda no Profissional e faz as tarefas por você no Equipe.",
     falar: "Falar com a Nix",
     conhecer: "Conhecer os planos",
+    // Grátis e Básico: a Nix aparece descansando; ao toque, avisa que precisa mudar de plano
+    descansandoTitulo: "A Nix está descansando",
+    descansandoTexto: "Toque para saber como acordar a Nix.",
+    acordar: "Acordar a Nix",
+    descansandoFala:
+      "Oi! Estou descansando. Para eu trabalhar com você, mude para o Profissional, onde eu consulto a sua agenda, ou para o Equipe, onde eu também faço as tarefas.",
+    descansandoFalaRecepcao:
+      "Oi! Estou descansando. Eu volto a trabalhar quando o espaço passar para o Profissional ou o Equipe.",
+    verPlanos: "Ver planos",
+    /** Consultora: perguntas rápidas (abrem a conversa e já perguntam; contam como 1 uso) */
+    perguntasTitulo: "Pergunte rápido",
+    perguntas: ["Quem eu atendo hoje?", "Tem horário livre amanhã?", "Quem está com pagamento pendente?"],
+    /** Assistente: atalhos que só começam o pedido (nada acontece sem o cartão de confirmação) */
+    atalhosTitulo: "Peça para a Nix",
+    atalhos: [
+      { label: "Agendar", texto: "Agende para " },
+      { label: "Remarcar", texto: "Remarque o atendimento de " },
+      { label: "Confirmar", texto: "Confirme o agendamento de " },
+      { label: "Concluir", texto: "Conclua o atendimento de " },
+    ],
+    falarVoz: "Falar",
   },
 } as const;
 
 /** 4c: evento para abrir a Nix de outro lugar da tela (card do Início) */
 export const NIX_OPEN_EVENT = "genix:nix-abrir";
+
+/** O que o card do Início pede ao abrir a Nix: perguntar já, deixar o pedido escrito ou gravar a voz */
+export type NixOpenDetail = { pergunta?: string; rascunho?: string; gravar?: boolean };

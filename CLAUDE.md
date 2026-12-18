@@ -503,7 +503,7 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
 - **Nix, assistente (60; Claude desde a 82):** botão flutuante no painel (`components/admin/nix/nix-chat.tsx`) → `/api/nix`
   (Claude, `@anthropic-ai/sdk` com versão exata; modelo `NIX_MODEL`, padrão Haiku 5.5, effort `low`, streaming NDJSON).
   Só **matriz e recepção**; desde a 95, **Profissional** (Consultora) e **Equipe** (Assistente), regras nos “Níveis”
-  abaixo; Grátis e Básico veem o cadeado; staff e demo não veem.
+  abaixo; Grátis e Básico veem a Nix **descansando** (pose `pausada`, sem balão; ao toque ela avisa que precisa mudar de plano); staff e demo não veem.
   Regra em `nixAccess` (`lib/nix/access.ts`) e no banco (`agent_access`). **Teto de custo real por espaço e mês** (fuso do
   espaço): `plans.ai_monthly_cost_brl` (95: Profissional R$ 4,00, Equipe R$ 12,00); ao chegar a 100% pausa até o dia 1º; a partir de 80% a matriz vê
   aviso em %/barra (sem R$). Rota **sem service role**: `nix_usage_check` (security definer; papel, plano, 10/min por
@@ -561,8 +561,13 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     entra no teto do mês. “Ouvir resposta” = `speechSynthesis` do aparelho (sem custo, nada sai). Privacidade e Ajuda citam o Gemini.
   - **Destaque (4c, sem migration):** textos em `NIX_PROMO` (`content/nix.ts`, planos por `planTag`). Landing: seção
     `#nix` (`components/landing/nix-section.tsx`, fundo escuro, Consultora × Assistente, exemplo de voz) + link no menu;
-    cartões de preço citam a Nix (`PLAN_CARDS`). Cadastro: bloco da Nix no teste (lateral e celular). Início: `NixHomeCard`
-    (só com a Nix liberada) abre a conversa pelo evento `NIX_OPEN_EVENT`. Personagem flutuante maior (72 px).
+    cartões de preço citam a Nix (`PLAN_CARDS`). Cadastro: bloco da Nix no teste (lateral e celular). Início: `NixHomeCard` por plano (matriz e recepção):
+    Grátis/Básico **descansando** (“Acordar a Nix” mostra o aviso + “Ver planos” só para a matriz); Consultora com 3
+    perguntas rápidas (abrem a conversa e já perguntam = 1 uso); Assistente com atalhos que **só escrevem o começo do
+    pedido** (Agendar, Remarcar, Confirmar, Concluir; o cartão de confirmação segue obrigatório) + “Falar” (grava a voz).
+    Tudo pelo evento `NIX_OPEN_EVENT` com `NixOpenDetail` (`pergunta` | `rascunho` | `gravar`). Poses na conversa
+    (`NixPose`): ouvindo (gravando/transcrevendo), pensando (“Consultando…”), concluído (ação feita), pausada (limite e
+    descansando), alerta (erro). Personagem flutuante maior (72 px).
     **Landing com a Nix (14/12, 2ª versão):** a página vende o sistema completo e a Nix é a colaboradora interna.
     Hero: “Sua agenda cheia, sem viver no WhatsApp.”, sem foto (a `LANDING_HERO_IMAGE` ficou sem uso), com a Nix grande
     flutuando + cartão de ação, sem balões na frente do rosto (`HeroNix` em `hero.tsx`). Recursos: card da Nix do mesmo tamanho dos outros.

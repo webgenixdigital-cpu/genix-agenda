@@ -367,12 +367,15 @@ const AJUDA_TEXTOS = {
   configuracoes: {
     titulo: "Configurações",
     serve:
-      "Reúne o que não é do dia a dia: Lembretes, Bloqueios, Equipe e Assinatura em cards, e as seções do seu espaço (vitrine, horários, confirmação, mensagens e descontos).",
+      "Reúne o que não é do dia a dia, em cards: o seu espaço e a vitrine (perfil, link, horários, avaliações), o atendimento e a cobrança (confirmação, WhatsApp automático, pacotes, descontos, enquadramento), a Rotina (Lembretes e Bloqueios) e a Equipe e a Assinatura.",
     passos: [
-      "Toque no card da função que quer abrir; para voltar, use “‹ Configurações” no topo da tela.",
-      "Nas seções do seu espaço, abra a que quer mudar, altere e toque em Salvar dentro dela.",
+      "Cada card mostra como está hoje (ex.: os horários, se o WhatsApp está conectado). Toque nele para abrir.",
+      "Mude o que precisar e toque em Salvar. Para voltar, use “‹ Configurações” no topo da tela.",
     ],
-    atencao: ["No celular, as Configurações ficam na engrenagem do topo da tela."],
+    atencao: [
+      "Card com cadeado é de outro plano: ele abre e mostra o que o recurso faz e qual plano libera.",
+      "No celular, as Configurações ficam na engrenagem do topo da tela.",
+    ],
   },
 
   // ------------------------------------------------------------------ configurações e WhatsApp

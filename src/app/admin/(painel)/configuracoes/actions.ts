@@ -224,7 +224,7 @@ export async function updateFiscal(input: {
   );
   if (error) return { ok: false, error: "Não foi possível salvar o enquadramento." };
 
-  revalidatePath("/admin/configuracoes");
+  revalidatePath("/admin/configuracoes", "layout");
   revalidatePath("/admin/financeiro", "layout");
   revalidatePath("/admin/profissionais");
   return { ok: true };

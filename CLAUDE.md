@@ -618,6 +618,13 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   tocar no card ou na seta (`AgendaCardExpand`) abre tutor, telefone, origem, observação e todas as ações em 2 fileiras
   de `ActionTile` (a 2ª: Leva e traz, Desfazer início, Cancelar série; “Dar baixa” no pacote fica só na ficha do cliente). Semana e Mês usam o `BookingActions` completo.
 - Toque mínimo de 44 px; mobile-first; diálogos com `max-h-[92svh] overflow-y-auto`.
+- **Cards de função (reorganização do painel, 18/12):** atalhos para as seções de um grupo (Financeiro, Configurações,
+  Rotina) são `FunctionCard` dentro de `FunctionGrid` (`components/admin/function-card.tsx`), nunca barra horizontal de
+  abas. Visual `.fn-card` em `globals.css`: degradê terracota clara `#C47B47` → dourado `#F2C078`, texto grafite (branco
+  não passa no contraste), selo do ícone em cima e o ícone grande vazando pelo canto. `lockedLabel` = selo do plano
+  (card apagado, continua clicável), `featured` = 2 colunas (Preço certo), `current` = seção aberta. Filtros e troca
+  de visão (Dia/Semana/Mês, período do caixa) continuam como botões compactos. Plano:
+  https://claude.ai/artifact/UpPLsvSF3AiwoucvQBymsM
 - Design: fundo `#FAF7F2`, texto `#1C1917`, primária terracota `#99582A`, destaque `#C47B47`/`#F2C078`;
   **visual artístico (14/12, pedido do Leonardo):** degradê creme com brilho dourado e verde-sálvia (`.art-bg`,
   `.art-bg-alt`, `.art-bg-dark`, `.art-card` na landing; `.art-panel` no fundo do painel e `.art-panel-card` no `Card`/

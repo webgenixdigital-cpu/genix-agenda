@@ -180,6 +180,25 @@
   .art-panel-card {
     background-image: linear-gradient(170deg, #ffffff 0%, #fffcf7 70%, #f7fbf7 100%);
   }
+  /* Cards de função (FunctionCard, reorganização do painel, 18/12): terracota clara → dourado,
+     texto grafite (5,2:1 no ponto mais escuro; branco não passa) e o ícone grande vazando pelo canto */
+  .fn-card {
+    background-color: #c47b47;
+    background-image: linear-gradient(135deg, #c47b47 0%, #dda05f 55%, #f2c078 100%);
+    color: #1c1917;
+    box-shadow: 0 6px 18px -8px rgb(153 88 42 / 0.55);
+  }
+  .fn-card:hover {
+    box-shadow: 0 10px 24px -8px rgb(153 88 42 / 0.6);
+  }
+  /* sem o plano: mesmo desenho, apagado (o selo do plano diz o motivo) */
+  .fn-card-locked {
+    background-image: linear-gradient(135deg, #d9b79c 0%, #e6c79c 55%, #f1dbb5 100%);
+    box-shadow: none;
+  }
+  @media print {
+    .fn-card { background-image: none; box-shadow: none; border: 1px solid #c47b47; }
+  }
   @media print {
     .art-bg, .art-bg-alt, .art-panel, .art-card, .art-panel-card { background-image: none; }
   }

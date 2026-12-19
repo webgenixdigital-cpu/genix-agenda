@@ -618,6 +618,12 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   tocar no card ou na seta (`AgendaCardExpand`) abre tutor, telefone, origem, observação e todas as ações em 2 fileiras
   de `ActionTile` (a 2ª: Leva e traz, Desfazer início, Cancelar série; “Dar baixa” no pacote fica só na ficha do cliente). Semana e Mês usam o `BookingActions` completo.
 - Toque mínimo de 44 px; mobile-first; diálogos com `max-h-[92svh] overflow-y-auto`.
+- **Novidades da semana no Início (18/12):** flashs em `src/content/novidades.ts` (`NOVIDADES`, mais novos primeiro;
+  cada um com `data`, `ate` = último dia no ar, filtro `nicho` (`pet`/`sem-pet`), `plano` mínimo, `papeis` e
+  `textos(ctx)` por papel/nicho, null = esconde). Seleção pura em `lib/novidades.ts` (`selectNovidades`), tela
+  `NewsFlashes` (`components/admin/inicio/news-flashes.tsx`): 3 visíveis + “Ver todas”, X dispensa (cookie
+  `genix_novidades_ok`, lido no servidor). O convite da Nix (`NIX_CONVITE`) fica **sempre no último card** para a
+  matriz no Grátis e no Básico, em toda rodada. Novidade do pet sempre com `nicho: "pet"` (manicure não vê pet).
 - **Cards de função (reorganização do painel, 18/12):** atalhos para as seções de um grupo (Financeiro, Configurações,
   Rotina) são `FunctionCard` dentro de `FunctionGrid` (`components/admin/function-card.tsx`), nunca barra horizontal de
   abas. Visual `.fn-card` em `globals.css`: degradê terracota clara `#C47B47` → dourado `#F2C078`, texto grafite (branco

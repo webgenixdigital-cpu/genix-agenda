@@ -7,7 +7,7 @@ import { todayISO } from "@/lib/dates";
 import { parsePeriod } from "@/lib/faturamento";
 import { loadAccountantReport } from "@/lib/faturamento-data";
 import { LockedFeature } from "@/components/admin/locked-feature";
-import { FinanceTabs } from "@/components/admin/financeiro/finance-tabs";
+import { BackLink } from "@/components/admin/back-link";
 import { AccountantReport } from "@/components/admin/financeiro/accountant-report";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,9 +29,9 @@ export default async function ContadorPage({ searchParams }: Props) {
 
   return (
     <main className="mx-auto max-w-6xl space-y-8 p-4 md:p-8">
-      <header className="space-y-3 text-center">
-        <h1 className="text-3xl md:text-4xl">Financeiro <Ajuda id="contador" className="-ml-2" /></h1>
-        <FinanceTabs active="contador" />
+      <BackLink href="/admin/financeiro" label="Financeiro" testId="link-voltar-financeiro" />
+      <header className="!mt-2 space-y-3 text-center">
+        <h1 className="text-3xl md:text-4xl">Contador <Ajuda id="contador" className="-ml-2" /></h1>
       </header>
 
       {/* Período e exportação */}

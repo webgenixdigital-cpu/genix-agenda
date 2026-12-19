@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireRoles } from "@/lib/admin";
 import { allows, getPlanContext } from "@/lib/plan";
 import { LockedFeature } from "@/components/admin/locked-feature";
-import { FinanceTabs } from "@/components/admin/financeiro/finance-tabs";
+import { BackLink } from "@/components/admin/back-link";
 import { PricingCalculator, type CalcService, type CalcSettings } from "@/components/admin/financeiro/pricing-calculator";
 
 export const dynamic = "force-dynamic";
@@ -15,14 +15,12 @@ export default async function PrecoPage() {
   if (plan.tier === "gratis") return <LockedFeature feature="financeiro" />;
 
   const header = (
-    <header className="flex flex-col items-center gap-4 text-center">
+    <header className="flex flex-col items-center gap-2 text-center">
+      <BackLink href="/admin/financeiro" label="Financeiro" testId="link-voltar-financeiro" className="self-start" />
       <div>
         <h1 className="text-3xl md:text-4xl">
-          Financeiro <Ajuda id="preco-calculadora" className="-ml-2" />
+          Preço certo <Ajuda id="preco-calculadora" className="-ml-2" />
         </h1>
-        <div className="mt-3">
-          <FinanceTabs active="preco" />
-        </div>
       </div>
     </header>
   );

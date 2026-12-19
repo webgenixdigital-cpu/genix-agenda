@@ -113,7 +113,7 @@ export function cashHref(f: Pick<CashFilters, "de" | "ate" | "tipo">, change: Re
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) if (v !== null && v !== "") q.set(k, String(v));
   const s = q.toString();
-  return s ? `/admin/financeiro?${s}` : "/admin/financeiro";
+  return s ? `/admin/caixa?${s}` : "/admin/caixa";
 }
 
 export const tipoKind = (t: CashTipo | null) => TIPOS.find((x) => x.key === t)?.kind ?? null;

@@ -414,6 +414,7 @@ export async function completeBooking(
 
   refresh();
   revalidatePath("/admin/financeiro");
+  revalidatePath("/admin/caixa");
   revalidatePath("/admin/ganhos");
   revalidatePath("/admin");
   return { ok: true };
@@ -445,6 +446,7 @@ export type PaymentResult = { ok: true; remaining: number } | { ok: false; error
 function afterPayment() {
   refresh();
   revalidatePath("/admin/financeiro");
+  revalidatePath("/admin/caixa");
   revalidatePath("/admin/clientes", "layout");
   revalidatePath("/admin");
 }
@@ -608,6 +610,7 @@ export async function reopenBooking(
 
   refresh();
   revalidatePath("/admin/financeiro");
+  revalidatePath("/admin/caixa");
   revalidatePath("/admin/ganhos");
   revalidatePath("/admin/clientes", "layout");
   revalidatePath("/admin/lembretes");

@@ -1034,16 +1034,32 @@ const AJUDA_TEXTOS = {
     passos: [],
   },
   "preco-calculadora": {
-    titulo: "Calculadora de preço",
-    serve: "Ajuda a descobrir quanto cobrar por um serviço ou quanto você lucra com o preço de hoje.",
+    titulo: "Preço certo",
+    serve:
+      "Mostra quanto sobrou no mês, quanto sobra em cada serviço e ajuda a descobrir quanto cobrar, com o custo real de cada atendimento.",
     passos: [
-      "Preencha uma vez o enquadramento, os custos fixos do mês, as horas trabalhadas e as taxas. Toque em “Salvar configurações”.",
-      "Escolha um serviço cadastrado (vêm a duração e o custo) ou digite.",
-      "“Quanto cobrar?”: diga a margem que você quer e veja o preço sugerido.",
-      "“Quanto eu lucro?”: digite só o preço e veja o custo real e o lucro.",
+      "1. Quanto sobrou este mês: a margem dos atendimentos concluídos (valor cobrado menos o custo do material).",
+      "2. Quanto sobra em cada serviço: cada serviço com um selo (prejuízo, margem baixa ou saudável). Sem custo, toque em “Informar custo”.",
+      "3. Quanto cobrar: preencha uma vez o enquadramento, os custos fixos, as horas e as taxas e toque em “Salvar configurações”. Depois escolha um serviço e veja o preço sugerido ou o lucro com o preço de hoje.",
       "Gostou do custo? Toque em “Usar este custo no serviço” para gravar no cadastro.",
     ],
-    atencao: ["Este cálculo é uma estimativa. Para impostos, confirme com seu contador.", planNote("calculadora")],
+    atencao: [
+      "Este cálculo é uma estimativa. Para impostos, confirme com seu contador.",
+      `A margem e a lista por serviço valem a partir do Básico. ${planNote("calculadora")}`,
+    ],
+  },
+  "preco-lucro-servico": {
+    titulo: "Lucro por serviço",
+    serve: "Mostra quanto sobra de cada serviço ativo, com um selo de cor para achar rápido o que precisa de atenção.",
+    passos: [
+      "Vermelho (prejuízo): o serviço custa mais do que você cobra.",
+      "Amarelo (margem baixa): sobra menos de 15% do preço.",
+      "Verde (saudável): sobra 15% ou mais.",
+      "“Informar custo”: o serviço ainda não tem o custo do material; abra e preencha.",
+    ],
+    atencao: [
+      "Sem a base do cálculo salva, a conta é a margem bruta (preço menos material). Com a base, entram também o custo fixo pelo tempo, impostos, a taxa média da maquininha e a comissão.",
+    ],
   },
   "preco-enquadramento": {
     titulo: "Enquadramento",

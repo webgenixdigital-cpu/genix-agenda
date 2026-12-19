@@ -1,4 +1,4 @@
-// Cartão "Margem dos atendimentos" do Caixa (69). Receita = valor COBRADO dos atendimentos
+// Cartão "Margem dos atendimentos" do Preço certo (69; mês corrente desde a etapa 4b). Receita = valor COBRADO dos atendimentos
 // concluídos no período (68: pagamento parcial conta pelo cobrado), custo = foto do custo na
 // conclusão. Atendimento sem custo não entra (aviso com link). Lucro estimado: só com a
 // Calculadora de preço salva (Profissional e Equipe). Sem "use client": tela do servidor.

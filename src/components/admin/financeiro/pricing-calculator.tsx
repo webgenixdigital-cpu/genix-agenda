@@ -1,6 +1,6 @@
 "use client";
 
-// Calculadora de preço de venda (69), aba Financeiro → Preço.
+// Calculadora de preço de venda (69), Financeiro → Preço certo (parte 3 da tela, etapa 4b).
 // Passo a passo: 1) enquadramento → 2) custos fixos → 3) horas → 4) taxa e comissão → 5) serviço.
 // Modos: "Quanto cobrar?" (margem → preço) e "Quanto eu lucro?" (preço → custo real e lucro).
 // Contas em lib/pricing.ts. Configurações por espaço (save_pricing_settings, só a matriz);
@@ -32,11 +32,11 @@ import {
   suggestedPrice,
   trafficLight,
   type FeeChoice,
-  type Light,
   type PaymentForm,
   type Regime,
 } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
+import { LIGHT_CLASS } from "@/components/admin/financeiro/profit-light";
 
 export type CalcSettings = {
   regime: Regime | null;
@@ -68,11 +68,6 @@ const FORMS: { value: FeeChoice; label: string }[] = [
   { value: "media", label: "Média" },
 ];
 
-const LIGHT_CLASS: Record<Light, string> = {
-  prejuizo: "border-red-200 bg-red-50 text-red-900",
-  baixa: "border-amber-200 bg-amber-50 text-amber-900",
-  saudavel: "border-green-200 bg-green-50 text-green-900",
-};
 
 /** "6,5" / "1.234,56" / "6.5" → número; vazio → 0 */
 const parseNum = (v: string) => {
@@ -153,12 +148,15 @@ export function PricingCalculator({
   suggestions,
   services,
   team,
+  initialServiceId,
 }: {
   settings: CalcSettings | null;
   suggestions: { expenses: Record<string, number>; hoursMonth: number | null; commissionAvg: number | null };
   services: CalcService[];
   /** plano Equipe: sugere a comissão média dos profissionais */
   team: boolean;
+  /** “Informar custo” da lista de lucro por serviço: já abre com este serviço (?servico=) */
+  initialServiceId?: string;
 }) {
   const router = useRouter();
   const [saving, startSave] = useTransition();
@@ -191,7 +189,9 @@ export function PricingCalculator({
   const [feeChoice, setFeeChoice] = useState<FeeChoice>("credito");
   const [commission, setCommission] = useState(toInput(settings?.commission_pct ?? (team ? suggestions.commissionAvg : 0)));
   // 5) serviço
-  const [serviceId, setServiceId] = useState<string>(services[0]?.id ?? "manual");
+  const [serviceId, setServiceId] = useState<string>(
+    services.find((x) => x.id === initialServiceId)?.id ?? services[0]?.id ?? "manual"
+  );
   const picked = services.find((s) => s.id === serviceId) ?? null;
   const [dur, setDur] = useState(String(picked?.duration_min ?? 60));
   const [cd, setCd] = useState(toInput(picked?.cost));
@@ -246,7 +246,7 @@ export function PricingCalculator({
         toast.error(r.error);
         return;
       }
-      toast.success("Configurações salvas. O lucro estimado já aparece no Caixa.");
+      toast.success("Base salva. O lucro de cada serviço já foi atualizado.");
       router.refresh();
     });
   }

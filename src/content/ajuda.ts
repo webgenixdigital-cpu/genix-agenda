@@ -278,11 +278,22 @@ const AJUDA_TEXTOS = {
     ],
     atencao: ["O sistema só organiza os valores. Contrato e impostos ficam com você e o seu contador.", planNote("parceiro")],
   },
+  financeiro: {
+    titulo: "Financeiro",
+    serve:
+      "Reúne a visão do mês (entradas, saídas, saldo e margem dos atendimentos) e os cards das funções: Preço certo, Caixa, Faturamento, Contador e Metas.",
+    passos: [
+      "Confira o resumo do mês logo abaixo dos cards.",
+      "Toque num card para abrir a função. Para voltar, use “‹ Financeiro” no topo da tela.",
+      "O caixa do dia também fica no menu, no item Caixa.",
+    ],
+    atencao: ["Card com cadeado é de outro plano: ele abre e mostra o que o recurso faz e qual plano libera.", planNote("financeiro")],
+  },
   "financeiro-caixa": {
     titulo: "Caixa",
-    serve: "Mostra tudo o que entrou e saiu: atendimentos concluídos, pacotes vendidos e lançamentos que você faz.",
+    serve: "Mostra tudo o que entrou e saiu: atendimentos concluídos, pacotes vendidos e lançamentos que você faz. Abre sempre no dia de hoje.",
     passos: [
-      "Escolha o período no topo.",
+      "Para ver outro período, escolha no topo (ontem, semana, mês ou um período seu).",
       "Toque em “Novo lançamento” para registrar uma entrada ou despesa avulsa.",
       "Veja os totais por forma de pagamento.",
     ],

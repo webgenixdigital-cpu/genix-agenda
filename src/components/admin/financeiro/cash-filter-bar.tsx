@@ -125,7 +125,7 @@ export function CashFilterBar({
       {/* "hidden" + "flex" não combinam no Tailwind (a classe vence): esconde por classe */}
       <form
         id="caixa-periodo-campos"
-        action="/admin/financeiro"
+        action="/admin/caixa"
         method="get"
         className={cn("mt-2 flex-wrap items-end gap-3 border-t px-2 pb-2 pt-3", periodOpen ? "flex" : "hidden")}
       >

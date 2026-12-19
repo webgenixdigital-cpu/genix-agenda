@@ -627,7 +627,7 @@ export function PackagesCard({
             </DialogDescription>
           </DialogHeader>
           <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-            O valor não é estornado automaticamente. Se devolver dinheiro, lance a saída no Financeiro.
+            O valor não é estornado automaticamente. Se devolver dinheiro, lance a saída no Caixa.
           </p>
           {toCancel && toCancel.future_count > 0 ? (
             <label className="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm">

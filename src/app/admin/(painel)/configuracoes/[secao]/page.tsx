@@ -1,7 +1,6 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
 import { Ajuda } from "@/components/ajuda";
+import { BackLink } from "@/components/admin/back-link";
 import { loadSettings } from "../sections";
 
 export const dynamic = "force-dynamic";
@@ -18,14 +17,7 @@ export default async function ConfiguracaoSecaoPage({ params }: { params: { seca
 
   return (
     <main className="mx-auto max-w-3xl space-y-5 p-4 md:p-8">
-      <Link
-        href="/admin/configuracoes"
-        className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-foreground"
-        data-testid="link-voltar-configuracoes"
-      >
-        <ChevronLeft aria-hidden className="h-4 w-4" />
-        Configurações
-      </Link>
+      <BackLink href="/admin/configuracoes" label="Configurações" testId="link-voltar-configuracoes" />
 
       <header className="flex items-start gap-3">
         <span aria-hidden className="fn-card grid size-11 shrink-0 place-items-center rounded-xl">

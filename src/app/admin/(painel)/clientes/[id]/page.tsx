@@ -562,7 +562,7 @@ export default async function ClientePage({ params }: Props) {
         role === "owner" && (
           <p className="rounded-2xl border border-dashed bg-white p-4 text-sm text-muted-foreground">
             Escolha o <strong>tipo de espaço</strong> em{" "}
-            <Link href="/admin/configuracoes#perfil" className="underline">Configurações</Link> para liberar a ficha técnica dos clientes.
+            <Link href="/admin/configuracoes/perfil" className="underline">Configurações</Link> para liberar a ficha técnica dos clientes.
           </p>
         )
       )}

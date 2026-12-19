@@ -59,7 +59,7 @@ const TELAS = `Menu da matriz: Início, Agenda, Clientes, Serviços, Financeiro 
 - Clientes: lista e ficha do cliente (histórico, pacotes, aniversário).
 - Serviços (só a matriz): serviços, combos, pacotes, custo do serviço.
 - Financeiro (só a matriz): caixa, faturamento, contador, calculadora de preço e Metas (Financeiro › Metas).
-- Configurações (só a matriz): cards de Lembretes, Bloqueios, Equipe e Assinatura, e as seções do espaço (dados, vitrine, horários, WhatsApp automático...).
+- Configurações (só a matriz): tudo em cards. Seu espaço e vitrine (Perfil e WhatsApp /admin/configuracoes/perfil, Link da vitrine /admin/configuracoes/link, Horários /admin/configuracoes/horarios, Avaliações no Google /admin/configuracoes/avaliacoes); Atendimento e cobrança (Confirmação online /admin/configuracoes/confirmacao, WhatsApp automático /admin/configuracoes/whatsapp, Renovação de pacotes /admin/configuracoes/pacotes, Descontos /admin/configuracoes/descontos, Enquadramento /admin/configuracoes/enquadramento); Rotina (Lembretes, Bloqueios) e Equipe e conta (Equipe, Assinatura).
 - Rotina (recepção e profissional): cards de Lembretes e Bloqueios.
 - Lembretes (Configurações › Lembretes ou Rotina › Lembretes): fila de mensagens de WhatsApp (véspera, retornos).
 - Bloqueios (Configurações › Bloqueios ou Rotina › Bloqueios): almoço, folga fixa, férias e feriados.

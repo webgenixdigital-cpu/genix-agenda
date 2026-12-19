@@ -149,7 +149,7 @@ function buildTiles(d: HomeData): Tile[] {
       w.status === "disconnected"
         ? {
             id: "whatsapp",
-            href: "/admin/configuracoes#whatsapp",
+            href: "/admin/configuracoes/whatsapp",
             icon: MessageCircle,
             title: "WhatsApp",
             value: "Desconectado",
@@ -160,7 +160,7 @@ function buildTiles(d: HomeData): Tile[] {
         : w.status === "connected"
           ? {
               id: "whatsapp",
-              href: "/admin/configuracoes#whatsapp",
+              href: "/admin/configuracoes/whatsapp",
               icon: MessageCircle,
               title: "WhatsApp",
               value: "Conectado",
@@ -169,7 +169,7 @@ function buildTiles(d: HomeData): Tile[] {
             }
           : {
               id: "whatsapp",
-              href: "/admin/configuracoes#whatsapp",
+              href: "/admin/configuracoes/whatsapp",
               icon: MessageCircle,
               title: "WhatsApp",
               value: "Não conectado",

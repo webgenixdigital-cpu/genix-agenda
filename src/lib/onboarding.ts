@@ -58,7 +58,7 @@ export function buildOnboarding(business: BusinessLike, plan: PlanContext, count
       title: "Complete o perfil do seu espaço",
       why: "Uma descrição e uma foto de capa passam confiança para quem chega pela vitrine.",
       done: !!business.description && !!business.hero_image,
-      href: "/admin/configuracoes#perfil",
+      href: "/admin/configuracoes/perfil",
       hrefLabel: "Abrir perfil",
     },
     {
@@ -76,7 +76,7 @@ export function buildOnboarding(business: BusinessLike, plan: PlanContext, count
       title: "Confira seus horários de funcionamento",
       why: "A vitrine só oferece horários dentro do seu expediente.",
       done: !!flags.hours,
-      href: "/admin/configuracoes#horarios",
+      href: "/admin/configuracoes/horarios",
       hrefLabel: "Ver horários",
       action: "confirm",
       actionLabel: "Já conferi",
@@ -98,7 +98,7 @@ export function buildOnboarding(business: BusinessLike, plan: PlanContext, count
       title: "Confira o link da sua vitrine",
       why: `Hoje ele é ${vitrineLabel(business.slug)}. Curto e fácil de digitar ajuda o cliente a lembrar.`,
       done: !!flags.link,
-      href: "/admin/configuracoes#link",
+      href: "/admin/configuracoes/link",
       hrefLabel: "Personalizar",
       action: "confirm",
       actionLabel: "Está ótimo",
@@ -168,12 +168,12 @@ export type SetupGap = { key: string; label: string; href: string };
 export function setupGaps(business: BusinessLike, counts: OnboardingCounts, fiscalRegime?: string | null): SetupGap[] {
   const flags = business.onboarding ?? {};
   const gaps: (SetupGap | false)[] = [
-    !business.hero_image && { key: "capa", label: "foto de capa", href: "/admin/configuracoes#perfil" },
-    !business.description && { key: "descricao", label: "descrição", href: "/admin/configuracoes#perfil" },
-    !business.whatsapp && { key: "whatsapp", label: "WhatsApp do espaço", href: "/admin/configuracoes#perfil" },
-    !flags.hours && { key: "horarios", label: "horários", href: "/admin/configuracoes#horarios" },
+    !business.hero_image && { key: "capa", label: "foto de capa", href: "/admin/configuracoes/perfil" },
+    !business.description && { key: "descricao", label: "descrição", href: "/admin/configuracoes/perfil" },
+    !business.whatsapp && { key: "whatsapp", label: "WhatsApp do espaço", href: "/admin/configuracoes/perfil" },
+    !flags.hours && { key: "horarios", label: "horários", href: "/admin/configuracoes/horarios" },
     counts.services === 0 && { key: "servicos", label: "serviços", href: "/admin/servicos" },
-    fiscalRegime === null && { key: "enquadramento", label: "enquadramento", href: "/admin/configuracoes#enquadramento" },
+    fiscalRegime === null && { key: "enquadramento", label: "enquadramento", href: "/admin/configuracoes/enquadramento" },
   ];
   return gaps.filter((g): g is SetupGap => !!g);
 }

@@ -71,7 +71,7 @@ export default async function FaturamentoPage() {
             <p className="text-sm text-muted-foreground">Com ele, mostramos o limite de faturamento e os alertas.</p>
           </div>
           <Button asChild className="h-11" data-testid="btn-definir-enquadramento">
-            <Link href="/admin/configuracoes#enquadramento">
+            <Link href="/admin/configuracoes/enquadramento">
               <Settings className="mr-1.5 h-4 w-4" /> Definir enquadramento
             </Link>
           </Button>

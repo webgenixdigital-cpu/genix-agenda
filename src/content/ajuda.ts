@@ -17,16 +17,27 @@ const AJUDA_TEXTOS = {
   inicio: {
     titulo: "Início",
     serve:
-      "É o resumo do seu dia em quadros: atendimentos de hoje, pagamentos a registrar, aniversários, retornos, próximo feriado e o que ainda falta configurar. Cada pessoa da equipe vê só os quadros que pode abrir.",
+      "É o resumo do seu dia: atalhos para o que se faz todo dia, o atendimento da vez, o que está esperando por você e a agenda de hoje. Cada pessoa da equipe vê só o que pode abrir.",
     passos: [
-      "Toque em qualquer quadro para ir direto à tela dele (Agenda, Clientes, Lembretes, Bloqueios, Configurações...).",
-      "Quadro em amarelo pede atenção: pedido a confirmar, pagamento pendente, WhatsApp desconectado ou informação faltando.",
-      "Quadro apagado, com “Tudo em dia”, quer dizer que não há nada a fazer ali.",
-      "Mais abaixo fica a agenda de hoje e o link da sua vitrine.",
+      "Use as ações rápidas do topo para agendar, cadastrar cliente, receber pagamento, mandar os lembretes de amanhã ou bloquear um horário.",
+      "No quadro do atendimento da vez, o botão muda sozinho: Confirmar, Iniciar ou Concluir.",
+      "“Precisa de você” mostra só o que tem pendência. Toque na linha para resolver.",
+      "Na agenda de hoje, cada atendimento já tem o botão principal (Confirmar, Concluir ou Pagamento).",
+      "Avisos aparecem um por vez. “Ver depois” guarda o aviso por 7 dias neste aparelho.",
     ],
     atencao: [
-      "O quadro de feriados mostra só os nacionais. Feriados da sua cidade ou do seu estado você cadastra em Bloqueios.",
+      "Os botões fazem o mesmo que na Agenda: confirmar, concluir e registrar pagamento lançam no caixa do mesmo jeito.",
     ],
+  },
+  "inicio-precisa": {
+    titulo: "Precisa de você",
+    serve:
+      "Junta numa lista curta tudo que está esperando uma ação: pedidos a confirmar, pagamentos a registrar, lembretes de amanhã ainda não enviados, retornos, aniversários de hoje, WhatsApp desconectado e pets com cadastro incompleto.",
+    passos: [
+      "Toque na linha para abrir a tela certa e resolver.",
+      "Quando não há nada pendente, aparece só “Tudo em dia”.",
+    ],
+    atencao: ["Cada pessoa vê só o que pode resolver. A recepção não vê o caixa; o profissional vê só a própria agenda."],
   },
   agenda: {
     titulo: "Agenda",

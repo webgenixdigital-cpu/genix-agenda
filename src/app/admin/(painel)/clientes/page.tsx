@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 
 export const dynamic = "force-dynamic";
 
-type Props = { searchParams: { q?: string } };
+type Props = { searchParams: { q?: string; novo?: string } };
 type Summary = { customer_id: string; visits: number; last_visit: string | null; next_visit: string | null; total: number };
 
 const br = (iso: string | null) => (iso ? iso.split("-").reverse().join("/") : "—");
@@ -69,7 +69,7 @@ export default async function ClientesPage({ searchParams }: Props) {
           </p>
         </div>
         <div className="flex flex-wrap justify-center gap-2">
-          {canCreate && <CustomerDialog />}
+          {canCreate && <CustomerDialog autoOpen={searchParams.novo === "1"} />}
           {!!incompletePets && (
             <Button asChild variant="outline" className="h-11 border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100">
               <Link href="/admin/clientes/pets-incompletos" data-testid="link-pets-incompletos">

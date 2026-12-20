@@ -1,238 +1,122 @@
-import { attendeeName, tutorLine } from "@/lib/pets";
 import { Ajuda } from "@/components/ajuda";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import {
+  Ban,
   Cake,
   CalendarCheck,
-  CalendarDays,
+  CalendarPlus,
   HandCoins,
   MessageCircle,
+  PawPrint,
   RotateCcw,
-  TrendingUp,
+  Send,
+  Sparkles,
+  UserPlus,
   Wallet,
 } from "lucide-react";
 import { getAdminContext } from "@/lib/admin";
 import { allows, getPlanContext } from "@/lib/plan";
 import { loadHome, type HomeData } from "@/lib/dashboard-data";
 import { OnboardingCard } from "@/components/admin/onboarding-card";
-import { ONBOARDING_COOKIE, readOnboardingPref } from "@/lib/ui-prefs";
+import { HOME_NOTICE_COOKIE, ONBOARDING_COOKIE, readOnboardingPref } from "@/lib/ui-prefs";
 import { brl, longDate } from "@/lib/format";
-import { StatusBadge } from "@/components/admin/status-badge";
 import { VitrineLinkCard } from "@/components/admin/vitrine-link-card";
 import { ConfirmIntroCard } from "@/components/admin/confirm-intro-card";
 import { UpgradeCard } from "@/components/admin/assinatura/upgrade-card";
 import { includedFrom } from "@/content/planos";
 import { getPlanOffer } from "@/lib/plans-server";
-import { HomeTile, type HomeTileTone } from "@/components/admin/inicio/home-tile";
 import { ReferralHomeCard } from "@/components/admin/inicio/referral-home-card";
 import { NixHomeCard } from "@/components/admin/inicio/nix-home-card";
-import { nixAccess, nixActionsEnabled, nixLevelOf, nixVoiceEnabled } from "@/lib/nix/access";
-import { Button } from "@/components/ui/button";
+import { HomeNotice } from "@/components/admin/inicio/home-notice";
+import { QuickActions, type QuickAction } from "@/components/admin/inicio/quick-actions";
+import { NeedsYou, type NeedItem } from "@/components/admin/inicio/needs-you";
+import { TodayAgenda } from "@/components/admin/inicio/today-agenda";
+import { nixAccess, nixLevelOf } from "@/lib/nix/access";
 import { PanelCard } from "@/components/ui/panel-card";
-import type { BookingStatus } from "@/lib/types";
-import type { LucideIcon } from "lucide-react";
+import type { RescheduleProps } from "@/components/admin/agenda/booking-actions";
+import type { AdminContext } from "@/lib/admin";
+
+type Role = AdminContext["role"];
 
 export const dynamic = "force-dynamic";
 
 // ---------------------------------------------------------------------
-// PARTE 1 — Quadros (cada um só para quem tem permissão)
+// PARTE 1 — O que entra em cada bloco (etapa 5 da reorganização, 19/12)
 // ---------------------------------------------------------------------
-type Tile = {
-  id: string;
-  href: string;
-  icon: LucideIcon;
-  title: string;
-  value: string;
-  hint: string;
-  tone?: HomeTileTone;
-  textValue?: boolean;
-};
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 /** "Ana, Bia e +2" */
 const shortList = (names: string[], max = 2) =>
   names.length <= max
     ? names.join(names.length === 2 ? " e " : "")
     : `${names.slice(0, max).join(", ")} e +${names.length - max}`;
+const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
-// 4c (14/12): sem os quadros Plano, Próximo bloqueio/feriado e Falta configurar (pedido do Leonardo)
-function buildTiles(d: HomeData): Tile[] {
-  const tiles: Tile[] = [];
+/** Ações rápidas: cada papel vê só as suas (as telas conferem de novo) */
+function quickActions(d: HomeData, role: Role, pro: boolean): QuickAction[] {
+  const wholeTeam = role === "owner" || role === "reception" || role === "viewer";
+  const list: QuickAction[] = [{ id: "novo-agendamento", href: "/admin/agenda?novo=1", icon: CalendarPlus, label: "Novo agendamento", short: "Agendar" }];
+  if (role === "owner" || role === "reception") list.push({ id: "novo-cliente", href: "/admin/clientes?novo=1", icon: UserPlus, label: "Novo cliente" });
+  if (wholeTeam && d.payments)
+    list.push({ id: "receber", href: "/admin/agenda?pagamentos=1", icon: Wallet, label: "Receber pagamento", short: "Receber", badge: d.payments.count });
+  if (d.remindersTomorrow !== null)
+    list.push({ id: "lembretes", href: "/admin/lembretes", icon: Send, label: "Lembretes de amanhã", short: "Lembretes", badge: d.remindersTomorrow });
+  if (pro) list.push({ id: "bloquear", href: "/admin/bloqueios", icon: Ban, label: "Bloquear horário", short: "Bloquear" });
+  return list;
+}
 
-  // Hoje
-  const t = d.todayTile;
-  tiles.push(
-    t.pendingConfirm > 0
-      ? {
-          id: "hoje",
-          href: "/admin/agenda?status=pending",
-          icon: CalendarCheck,
-          title: "Hoje",
-          value: String(t.count),
-          hint: `${plural(t.count, "atendimento", "atendimentos")} · ${t.pendingConfirm} a confirmar`,
-          tone: "alerta",
-        }
-      : {
-          id: "hoje",
-          href: "/admin/agenda",
-          icon: CalendarCheck,
-          title: "Hoje",
-          value: String(t.count),
-          hint: t.count === 0 ? "nenhum atendimento hoje" : `${plural(t.count, "atendimento", "atendimentos")} · ${t.done} concluído${t.done === 1 ? "" : "s"}`,
-          tone: t.count === 0 ? "calmo" : "normal",
-        }
-  );
-
-  // Pagamentos pendentes
-  if (d.payments) {
-    tiles.push(
-      d.payments.count > 0
-        ? {
-            id: "pagamentos",
-            href: "/admin/agenda?pagamentos=1",
-            icon: Wallet,
-            title: "Pagamentos pendentes",
-            value: String(d.payments.count),
-            hint: `${brl(d.payments.total)} a receber`,
-            tone: "alerta",
-          }
-        : {
-            id: "pagamentos",
-            href: "/admin/agenda?pagamentos=1",
-            icon: Wallet,
-            title: "Pagamentos pendentes",
-            value: "Tudo em dia",
-            hint: "nenhum pagamento a registrar",
-            tone: "calmo",
-            textValue: true,
-          }
-    );
-  }
-
-  // Caixa do mês (dono)
-  if (d.cash) {
-    tiles.push({
-      id: "caixa",
-      href: "/admin/financeiro",
-      icon: TrendingUp,
-      title: "Caixa do mês",
-      value: brl(d.cash.income),
-      hint: d.cash.income || d.cash.expense ? `Saldo ${brl(d.cash.income - d.cash.expense)}` : "nenhuma entrada ainda",
-      tone: d.cash.income || d.cash.expense ? "normal" : "calmo",
-      textValue: true,
+/** “Precisa de você”: só o que tem pendência (sem nada = “Tudo em dia”) */
+function needItems(d: HomeData): NeedItem[] {
+  const items: NeedItem[] = [];
+  if (d.pendingConfirm > 0)
+    items.push({ id: "confirmar", href: "/admin/agenda?status=pending", icon: CalendarCheck, count: d.pendingConfirm, label: plural(d.pendingConfirm, "pedido a confirmar", "pedidos a confirmar") });
+  if (d.payments && d.payments.count > 0)
+    items.push({
+      id: "pagamentos",
+      href: "/admin/agenda?pagamentos=1",
+      icon: Wallet,
+      count: d.payments.count,
+      label: plural(d.payments.count, "pagamento a registrar", "pagamentos a registrar"),
+      hint: `${brl(d.payments.total)} a receber`,
     });
-  }
-
-  // Meus ganhos (profissional)
-  if (d.earnings) {
-    const pct = String(d.earnings.commission).replace(".", ",");
-    tiles.push({
-      id: "ganhos",
-      href: "/admin/ganhos",
-      icon: HandCoins,
-      title: "Meus ganhos",
-      value: brl(d.earnings.value),
-      hint: d.earnings.commission
-        ? `${plural(d.earnings.count, "concluído", "concluídos")} no mês · ${pct}%`
-        : "percentual não definido",
-      tone: d.earnings.count ? "normal" : "calmo",
-      textValue: true,
+  if (d.remindersTomorrow)
+    items.push({ id: "lembretes", href: "/admin/lembretes", icon: Send, count: d.remindersTomorrow, label: plural(d.remindersTomorrow, "lembrete de amanhã para enviar", "lembretes de amanhã para enviar") });
+  if (d.returns && d.returns.due > 0)
+    items.push({ id: "retornos", href: "/admin/lembretes?dia=retornos", icon: RotateCcw, count: d.returns.due, label: plural(d.returns.due, "cliente na hora de voltar", "clientes na hora de voltar") });
+  const birthdaysToday = (d.birthdays ?? []).filter((c) => c.inDays === 0);
+  if (birthdaysToday.length)
+    items.push({
+      id: "aniversarios",
+      href: birthdaysToday.length === 1 ? `/admin/clientes/${birthdaysToday[0].id}` : "/admin/clientes",
+      icon: Cake,
+      count: birthdaysToday.length,
+      label: plural(birthdaysToday.length, "aniversariante hoje", "aniversariantes hoje"),
+      hint: shortList(birthdaysToday.map((c) => firstName(c.name))),
     });
-  }
+  if (d.whatsapp?.status === "disconnected")
+    items.push({ id: "whatsapp", href: "/admin/configuracoes/whatsapp", icon: MessageCircle, label: "WhatsApp desconectado", hint: "toque para conectar de novo" });
+  if (d.incompletePets > 0)
+    items.push({ id: "pets", href: "/admin/clientes/pets-incompletos", icon: PawPrint, count: d.incompletePets, label: plural(d.incompletePets, "pet com cadastro incompleto", "pets com cadastro incompleto") });
+  if (d.autoConfirmed > 0)
+    items.push({
+      id: "online",
+      href: "/admin/agenda",
+      icon: Sparkles,
+      count: d.autoConfirmed,
+      label: plural(d.autoConfirmed, "agendamento online novo", "agendamentos online novos"),
+      hint: "confirmados sozinhos nas últimas 24 h",
+      tone: "info",
+    });
+  return items;
+}
 
-  // WhatsApp automático (dono)
-  if (d.whatsapp) {
-    const w = d.whatsapp;
-    tiles.push(
-      w.status === "disconnected"
-        ? {
-            id: "whatsapp",
-            href: "/admin/configuracoes/whatsapp",
-            icon: MessageCircle,
-            title: "WhatsApp",
-            value: "Desconectado",
-            hint: "toque para conectar de novo",
-            tone: "alerta",
-            textValue: true,
-          }
-        : w.status === "connected"
-          ? {
-              id: "whatsapp",
-              href: "/admin/configuracoes/whatsapp",
-              icon: MessageCircle,
-              title: "WhatsApp",
-              value: "Conectado",
-              hint: w.autoEnabled ? `${plural(w.sentToday, "mensagem enviada", "mensagens enviadas")} hoje` : "envio automático desligado",
-              textValue: true,
-            }
-          : {
-              id: "whatsapp",
-              href: "/admin/configuracoes/whatsapp",
-              icon: MessageCircle,
-              title: "WhatsApp",
-              value: "Não conectado",
-              hint: "conecte pelo QR code",
-              textValue: true,
-            }
-    );
+/** Hora atual (HH:MM) no fuso do espaço: escolhe o atendimento “da vez” */
+function nowInZone(tz: string) {
+  try {
+    return new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
+  } catch {
+    return new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
   }
-
-  // Aniversários (dono e recepção)
-  if (d.birthdays) {
-    const list = d.birthdays;
-    const names = list.map((c) => `${firstName(c.name)}${c.inDays === 0 ? " (hoje)" : ""}`);
-    tiles.push(
-      list.length > 0
-        ? {
-            id: "aniversarios",
-            href: list.length === 1 ? `/admin/clientes/${list[0].id}` : "/admin/clientes",
-            icon: Cake,
-            title: "Aniversários",
-            value: String(list.length),
-            hint: shortList(names),
-          }
-        : {
-            id: "aniversarios",
-            href: "/admin/clientes",
-            icon: Cake,
-            title: "Aniversários",
-            value: "Nenhum",
-            hint: "nos próximos 7 dias",
-            tone: "calmo",
-            textValue: true,
-          }
-    );
-  }
-
-  // Retornos (dono e recepção, planos pagos)
-  if (d.returns) {
-    const { due, soon } = d.returns;
-    tiles.push(
-      due > 0
-        ? {
-            id: "retornos",
-            href: "/admin/lembretes?dia=retornos",
-            icon: RotateCcw,
-            title: "Retornos",
-            value: String(due),
-            hint: `na hora de voltar${soon ? ` · +${soon} em 7 dias` : ""}`,
-          }
-        : {
-            id: "retornos",
-            href: "/admin/lembretes?dia=retornos",
-            icon: RotateCcw,
-            title: "Retornos",
-            value: "Tudo em dia",
-            hint: soon ? `${soon} nos próximos 7 dias` : "ninguém na fila",
-            tone: "calmo",
-            textValue: true,
-          }
-    );
-  }
-
-  return tiles;
 }
 
 // ---------------------------------------------------------------------
@@ -247,39 +131,57 @@ export default async function Dashboard({ searchParams }: Props) {
   // plano (cache do layout) e consultas do Início na mesma rodada
   const d = await loadHome({ role, professionalId }, business as never, getPlanContext(business.id));
   const plan = d.plan;
+  const pro = allows(plan, "profissional");
+  const jar = cookies();
 
-  // Configuração inicial: matriz (e a demo, só para ver); "Ocultar" fica no cookie deste navegador
-  const onboardingPref = readOnboardingPref(cookies().get(ONBOARDING_COOKIE)?.value);
+  // --- Um aviso por vez: configuração inicial > upgrade > confirmação automática > Indique e ganhe
+  const onboardingPref = readOnboardingPref(jar.get(ONBOARDING_COOKIE)?.value);
   const showsOnboarding = (role === "viewer" || (isOwner && !plan.internal)) && onboardingPref !== "hidden";
-  const onboarding = showsOnboarding ? d.onboarding : null;
+  const onboarding = showsOnboarding && d.onboarding && d.onboarding.doneCount < d.onboarding.total ? d.onboarding : null;
   const welcome = searchParams["bem-vindo"] === "1";
+  const snoozed = (id: string) => !!jar.get(`${HOME_NOTICE_COOKIE}${id}`);
 
-  // Confirmação automática: aviso para contas antigas
-  const biz = business as unknown as { online_confirm_mode?: string; online_confirm_reviewed_at?: string | null };
-  const showConfirmIntro = isOwner && allows(plan, "profissional") && biz.online_confirm_mode === "manual" && !biz.online_confirm_reviewed_at;
+  const biz = business as unknown as { online_confirm_mode?: string; online_confirm_reviewed_at?: string | null; referral_code?: string | null };
+  // 81: Grátis/Básico — o que o Profissional e o Equipe acrescentam
+  const showUpgrade = isOwner && !plan.internal && !pro;
+  // confirmação automática: aviso para contas antigas
+  const showConfirmIntro = isOwner && pro && biz.online_confirm_mode === "manual" && !biz.online_confirm_reviewed_at;
+  // Indique e ganhe (56): só a matriz, em todos os planos
+  const referralCode = isOwner ? biz.referral_code : null;
+  const notice = onboarding
+    ? "onboarding"
+    : ([
+        showUpgrade && "upgrade",
+        showConfirmIntro && "confirmacao",
+        referralCode && "indique",
+      ].find((id): id is string => !!id && !snoozed(id)) ?? null);
+  const upgradeInc = notice === "upgrade" ? includedFrom(await getPlanOffer(business.id)) : {};
 
-  // Indique e ganhe (56): só a matriz, em todos os planos (inclusive Grátis, teste e só consulta).
-  // Sem código (não deveria existir: coluna not null) o card não aparece; nada é gerado aqui.
-  const referralCode = isOwner ? (business as unknown as { referral_code?: string | null }).referral_code : null;
-
-  const tiles = buildTiles(d);
-
-  // 81: card de upgrade no Grátis e no Básico (o que o Profissional e o Equipe acrescentam)
-  const showUpgrade = isOwner && !plan.internal && !allows(plan, "profissional");
-  const upgradeInc = showUpgrade ? includedFrom(await getPlanOffer(business.id)) : {};
   const greeting = role === "staff" && d.meName ? firstName(d.meName) : business.name;
-  // 4c: card da Nix (matriz e recepção): Consultora/Assistente com atalhos; Grátis e Básico, descansando
+  // card pequeno da Nix (matriz e recepção): nível pelo plano + “Falar com a Nix”
   const nix = nixAccess(ctx, plan);
   const nixLevel = nixLevelOf(nix);
 
+  // Agenda de hoje: os botões e diálogos da Agenda (Confirmar, Concluir, Pagamento)
+  const reschedule: RescheduleProps = {
+    professionals: [],
+    canChooseProfessional: role === "owner" || role === "reception",
+    canFit: pro,
+    canReopen: role === "owner" || role === "reception",
+    canOverlay: (role === "owner" || role === "reception" || role === "staff") && pro,
+    today: d.today,
+  };
+
   return (
-    <main className="mx-auto max-w-6xl space-y-8 p-4 md:space-y-10 md:p-8">
+    <main className="mx-auto max-w-6xl space-y-6 p-4 md:space-y-8 md:p-8">
       <header className="text-center">
         <p className="text-sm text-muted-foreground first-letter:uppercase">{longDate(d.today)}</p>
         <h1 className="mt-1 text-3xl md:text-4xl">Olá, {greeting} <Ajuda id="inicio" className="-ml-2" /></h1>
       </header>
 
-      {onboarding && onboarding.doneCount < onboarding.total && (
+      <QuickActions items={quickActions(d, role, pro)} />
+
+      {notice === "onboarding" && onboarding && (
         <OnboardingCard
           items={onboarding.items}
           doneCount={onboarding.doneCount}
@@ -290,92 +192,84 @@ export default async function Dashboard({ searchParams }: Props) {
           ownerName={(business as { owner_name?: string | null }).owner_name}
         />
       )}
-
-      {/* 81: Grátis/Básico — o que o Profissional e o Equipe acrescentam + teste do Equipe (1 vez) */}
-      {showUpgrade && <UpgradeCard plan={plan} inc={upgradeInc} isOwner={isOwner} where="inicio" />}
-
-      {showConfirmIntro && <ConfirmIntroCard />}
-
-      {d.autoConfirmed > 0 && (
-        <Link
-          href="/admin/agenda"
-          className="flex items-center justify-between gap-4 rounded-2xl border border-green-200 bg-green-50 p-4 text-green-900 transition-colors hover:bg-green-100"
-          data-testid="linha-confirmados-automaticamente"
-        >
-          <span>
-            <strong>{d.autoConfirmed}</strong>{" "}
-            {d.autoConfirmed === 1
-              ? "novo agendamento online confirmado automaticamente (24 h)"
-              : "novos agendamentos online confirmados automaticamente (24 h)"}
-          </span>
-          <span className="text-sm font-semibold underline">Ver agenda</span>
-        </Link>
+      {notice === "upgrade" && (
+        <HomeNotice id="upgrade">
+          <UpgradeCard plan={plan} inc={upgradeInc} isOwner={isOwner} where="inicio" />
+        </HomeNotice>
+      )}
+      {notice === "confirmacao" && (
+        <HomeNotice id="confirmacao">
+          <ConfirmIntroCard />
+        </HomeNotice>
+      )}
+      {notice === "indique" && referralCode && (
+        <HomeNotice id="indique">
+          <ReferralHomeCard code={referralCode} />
+        </HomeNotice>
       )}
 
-      {/* 4c: a Nix em destaque, acima dos quadros */}
-      {/* Grátis e Básico: a Nix aparece descansando (ao toque, avisa que precisa mudar de plano) */}
-      {nix.kind !== "oculto" && (
-        <NixHomeCard
-          nivel={nixLevel ?? "descansando"}
-          voz={nixVoiceEnabled(nix)}
-          acoes={nixActionsEnabled(business, role, nix)}
-          matriz={isOwner}
-        />
-      )}
-
-      {/* Quadros: no computador (lg+) todos numa linha só, encolhendo para caber */}
-      <section aria-label="Resumo" className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-flow-col lg:auto-cols-[minmax(0,1fr)] lg:grid-cols-none lg:gap-2 xl:gap-3" data-testid="quadros-inicio">
-        {tiles.map((t) => (
-          <HomeTile key={t.id} {...t} />
-        ))}
-      </section>
-
-      {referralCode && <ReferralHomeCard code={referralCode} />}
+      <NeedsYou items={needItems(d)} />
 
       {/* grid-cols-1 = minmax(0, 1fr): no celular a coluna não cresce com nome/serviço comprido (rolagem lateral) */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_300px]">
-        {/* Agenda de hoje */}
-        <PanelCard
-          title="Agenda de hoje"
-          icon={CalendarDays}
-          bodyClassName="p-0"
-          data-testid="card-agenda-hoje"
-          actions={
-            <Button asChild variant="band" size="sm">
-              <Link href="/admin/agenda" data-testid="btn-abrir-agenda">
-                Abrir agenda
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
+        <TodayAgenda
+          bookings={d.bookings}
+          nowTime={nowInZone(business.timezone || "America/Sao_Paulo")}
+          businessName={business.name}
+          slug={business.slug}
+          fullAccess={plan.tier === "completo"}
+          reschedule={reschedule}
+        />
+
+        <aside className="min-w-0 space-y-4" aria-label="Resumo">
+          {d.cash && (
+            <PanelCard title="Caixa de hoje" icon={Wallet} bodyClassName="p-4" data-testid="card-caixa-hoje">
+              <dl className="grid grid-cols-3 gap-2 text-center">
+                <div>
+                  <dt className="text-xs text-muted-foreground">Entrou</dt>
+                  <dd className="mt-0.5 truncate font-heading text-base text-green-800">{brl(d.cash.income)}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">Saiu</dt>
+                  <dd className="mt-0.5 truncate font-heading text-base text-red-800">{brl(d.cash.expense)}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">Saldo</dt>
+                  <dd className="mt-0.5 truncate font-heading text-base">{brl(d.cash.income - d.cash.expense)}</dd>
+                </div>
+              </dl>
+              <Link
+                href="/admin/caixa"
+                className="tap-target mt-2 inline-flex items-center text-sm font-semibold text-primary underline-offset-4 hover:underline"
+                data-testid="link-abrir-caixa"
+              >
+                Abrir o caixa
               </Link>
-            </Button>
-          }
-        >
-
-          {d.bookings.length === 0 ? (
-            <p className="p-8 text-center text-muted-foreground">
-              Nenhum atendimento hoje. Compartilhe o link da vitrine para receber agendamentos.
-            </p>
-          ) : (
-            <ul className="divide-y">
-              {d.bookings.map((b) => (
-                <li key={b.id} className="flex items-center gap-4 p-4 md:px-5" data-testid={`agenda-hoje-${b.id}`}>
-                  <div className="w-14 shrink-0 text-center">
-                    <p className="font-semibold">{b.start_time.slice(0, 5)}</p>
-                    <p className="text-xs text-muted-foreground">{b.end_time.slice(0, 5)}</p>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{attendeeName(b)}</p>
-                    {tutorLine(b) && <p className="truncate text-xs text-muted-foreground">{tutorLine(b)}</p>}
-                    <p className="truncate text-sm text-muted-foreground">
-                      {b.service_name} com {b.professional_name}
-                    </p>
-                  </div>
-                  <StatusBadge status={b.status as BookingStatus} startedTime={b.started_time} />
-                </li>
-              ))}
-            </ul>
+            </PanelCard>
           )}
-        </PanelCard>
 
-        <VitrineLinkCard slug={business.slug} cardOnly={!allows(plan, "profissional")} linkOff={!plan.linkOn} />
+          {d.earnings && (
+            <PanelCard title="Meus ganhos do mês" icon={HandCoins} bodyClassName="p-4" data-testid="card-meus-ganhos">
+              <p className="font-heading text-2xl">{brl(d.earnings.value)}</p>
+              <p className="text-sm text-muted-foreground">
+                {d.earnings.commission
+                  ? `${d.earnings.count} ${plural(d.earnings.count, "concluído", "concluídos")} · ${String(d.earnings.commission).replace(".", ",")}%`
+                  : "percentual não definido"}
+              </p>
+              <Link
+                href="/admin/ganhos"
+                className="tap-target mt-1 inline-flex items-center text-sm font-semibold text-primary underline-offset-4 hover:underline"
+                data-testid="link-meus-ganhos"
+              >
+                Ver detalhes
+              </Link>
+            </PanelCard>
+          )}
+
+          {nix.kind !== "oculto" && <NixHomeCard nivel={nixLevel ?? "descansando"} matriz={isOwner} />}
+
+          <VitrineLinkCard slug={business.slug} cardOnly={!pro} linkOff={!plan.linkOn} compact />
+        </aside>
       </div>
     </main>
   );

@@ -164,34 +164,17 @@ export const NIX_PROMO = {
   ] as const,
   teste: `Nos ${FREE_DAYS} dias grátis, a Nix Consultora chega com o Profissional (${PRO_DAYS} dias) e a Nix Assistente com o Equipe (${TRIAL_DAYS} dias), trabalhando por você com até ${NIX_TRIAL_DAILY_USES} pedidos por dia.`,
   cadastro: `Quando o plano Equipe for liberado (no ${TEAM_FROM_DAY}º dia, ou antes, se você antecipar), a Nix Assistente trabalha por você nos ${TRIAL_DAYS} dias, com até ${NIX_TRIAL_DAILY_USES} pedidos por dia: agenda, confirma e organiza, até por voz. Antes, no Profissional, a Nix Consultora responde sobre a sua agenda.`,
+  /** card do Início (pequeno desde 19/12: nível + “Falar com a Nix”; perguntas, atalhos e voz ficam na conversa) */
   inicio: {
-    titulo: "Nix, sua assistente",
-    consultora: "Pergunte quem você atende hoje, os horários livres ou o que está pendente.",
-    assistente: "Peça para agendar, remarcar, confirmar ou concluir. Escrevendo ou falando.",
-    bloqueado: "A Nix tira dúvidas e consulta a agenda no Profissional e faz as tarefas por você no Equipe.",
     falar: "Falar com a Nix",
-    conhecer: "Conhecer os planos",
     // Grátis e Básico: a Nix aparece descansando; ao toque, avisa que precisa mudar de plano
     descansandoTitulo: "A Nix está descansando",
-    descansandoTexto: "Toque para saber como acordar a Nix.",
     acordar: "Acordar a Nix",
     descansandoFala:
       "Oi! Estou descansando. Para eu trabalhar com você, mude para o Profissional, onde eu consulto a sua agenda, ou para o Equipe, onde eu também faço as tarefas.",
     descansandoFalaRecepcao:
       "Oi! Estou descansando. Eu volto a trabalhar quando o espaço passar para o Profissional ou o Equipe.",
     verPlanos: "Ver planos",
-    /** Consultora: perguntas rápidas (abrem a conversa e já perguntam; contam como 1 uso) */
-    perguntasTitulo: "Pergunte rápido",
-    perguntas: ["Quem eu atendo hoje?", "Tem horário livre amanhã?", "Quem está com pagamento pendente?"],
-    /** Assistente: atalhos que só começam o pedido (nada acontece sem o cartão de confirmação) */
-    atalhosTitulo: "Peça para a Nix",
-    atalhos: [
-      { label: "Agendar", texto: "Agende para " },
-      { label: "Remarcar", texto: "Remarque o atendimento de " },
-      { label: "Confirmar", texto: "Confirme o agendamento de " },
-      { label: "Concluir", texto: "Conclua o atendimento de " },
-    ],
-    falarVoz: "Falar",
   },
 } as const;
 

@@ -54,7 +54,7 @@ function planosTexto(plans: Pick<Plan, "kind" | "billing_cycle" | "base_price" |
 }
 
 const TELAS = `Menu da matriz: Início, Agenda, Caixa, Clientes, Serviços, Financeiro e Configurações. Menu da recepção: Início, Agenda, Clientes, Metas e Rotina. Menu do profissional: Início, Agenda, Clientes, Meus ganhos e Rotina. No celular, as Configurações ficam na engrenagem do topo.
-- Início: resumo do dia, avisos e atalhos.
+- Início: ações rápidas (novo agendamento, novo cliente, receber pagamento, lembretes de amanhã, bloquear horário), o atendimento da vez, “Precisa de você” (o que tem pendência), a agenda de hoje com o botão principal de cada atendimento e o Caixa de hoje.
 - Agenda: dia, semana e grade; Novo agendamento, Remarcar, Concluir, pagamentos pendentes.
 - Clientes: lista e ficha do cliente (histórico, pacotes, aniversário).
 - Serviços (só a matriz): serviços, combos, pacotes, custo do serviço.

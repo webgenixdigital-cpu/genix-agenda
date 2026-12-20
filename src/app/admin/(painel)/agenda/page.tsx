@@ -27,6 +27,8 @@ type Props = {
     calendario?: string;
     /** "1" = lista de Pagamentos pendentes (49) */
     pagamentos?: string;
+    /** "1" = abre o Novo agendamento (atalho do Início, etapa 5) */
+    novo?: string;
   };
 };
 
@@ -251,7 +253,7 @@ export default async function AgendaPage({ searchParams }: Props) {
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-2">
-          <NewBookingDialog defaultDate={date} services={services} professionals={pros} fitAccess={allows(plan, "profissional")} packagesAccess={allows(plan, "profissional")} canSellPackages={wholeTeam} canOverlay={role === "owner" || role === "reception" || role === "staff"} />
+          <NewBookingDialog defaultDate={date} services={services} professionals={pros} fitAccess={allows(plan, "profissional")} packagesAccess={allows(plan, "profissional")} canSellPackages={wholeTeam} canOverlay={role === "owner" || role === "reception" || role === "staff"} autoOpen={searchParams.novo === "1"} />
           <Link
             href={calendarHref}
             className="inline-flex h-11 items-center gap-2 rounded-md border bg-card px-4 text-sm font-semibold hover:bg-secondary md:hidden"

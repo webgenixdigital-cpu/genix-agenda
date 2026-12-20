@@ -59,7 +59,8 @@ const TELAS = `Menu da matriz: Início, Agenda, Caixa, Clientes, Serviços, Fina
 - Clientes: lista e ficha do cliente (histórico, pacotes, aniversário).
 - Serviços (só a matriz): serviços, combos, pacotes, custo do serviço.
 - Caixa (/admin/caixa, só a matriz): entradas e saídas, abre em Hoje; Novo lançamento, período, formas de pagamento.
-- Financeiro (/admin/financeiro, só a matriz): resumo do mês, margem dos atendimentos, gráfico de 6 meses e cards de Preço certo (/admin/financeiro/preco, quanto cobrar e quanto sobra), Caixa, Faturamento, Contador e Metas (Financeiro › Metas).
+- Financeiro (/admin/financeiro, só a matriz): resumo do mês, gráfico de 6 meses e cards de Preço certo, Caixa, Faturamento, Contador e Metas (Financeiro › Metas).
+- Preço certo (/admin/financeiro/preco, só a matriz): 1) quanto sobrou no mês (margem dos atendimentos), 2) lucro por serviço com selo (prejuízo, margem baixa, saudável; “Informar custo” no que não tem custo), 3) base do cálculo em 4 passos + calculadora “Quanto cobrar?”/“Quanto eu lucro?” (a parte 3 é do Profissional em diante).
 - Configurações (só a matriz): tudo em cards. Seu espaço e vitrine (Perfil e WhatsApp /admin/configuracoes/perfil, Link da vitrine /admin/configuracoes/link, Horários /admin/configuracoes/horarios, Avaliações no Google /admin/configuracoes/avaliacoes); Atendimento e cobrança (Confirmação online /admin/configuracoes/confirmacao, WhatsApp automático /admin/configuracoes/whatsapp, Renovação de pacotes /admin/configuracoes/pacotes, Descontos /admin/configuracoes/descontos, Enquadramento /admin/configuracoes/enquadramento); Rotina (Lembretes, Bloqueios) e Equipe e conta (Equipe, Assinatura).
 - Rotina (recepção e profissional): cards de Lembretes e Bloqueios.
 - Lembretes (Configurações › Lembretes ou Rotina › Lembretes): fila de mensagens de WhatsApp (véspera, retornos).

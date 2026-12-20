@@ -5,10 +5,8 @@ import { ArrowDownRight, ArrowUpRight, BarChart3, Calculator, FileText, Landmark
 import { Ajuda } from "@/components/ajuda";
 import { createClient } from "@/lib/supabase/server";
 import { requireRoles } from "@/lib/admin";
-import { allows, getPlanContext } from "@/lib/plan";
+import { getPlanContext } from "@/lib/plan";
 import { lockLabelFor } from "@/lib/plan-features";
-import { loadMarginSummary } from "@/lib/margin-data";
-import { MarginCard, MarginUnavailable } from "@/components/admin/financeiro/margin-card";
 import { LockedFeature } from "@/components/admin/locked-feature";
 import { FunctionCard, FunctionGrid } from "@/components/admin/function-card";
 import { todayInZone } from "@/lib/dates";
@@ -23,7 +21,7 @@ export const dynamic = "force-dynamic";
 
 type Props = { searchParams: Record<string, string | string[] | undefined> };
 
-// Financeiro (reorganização, etapa 4): cards das funções + o mês. O caixa do dia saiu para /admin/caixa;
+// Financeiro (reorganização, etapa 4): cards das funções + o mês (a margem dos atendimentos fica no Preço certo, 4b). O caixa do dia saiu para /admin/caixa;
 // links antigos com filtro do caixa (?de=&ate=&tipo=&limite=) vão para lá com os mesmos parâmetros.
 const CASH_PARAMS = ["de", "ate", "tipo", "limite"];
 
@@ -46,12 +44,10 @@ export default async function FinanceiroPage({ searchParams }: Props) {
   const today = todayInZone(tz);
   const month = presetRange("mes", today);
   const day = { de: today, ate: today, tipo: null };
-  const [todaySummary, monthSummary, monthly, margin] = await Promise.all([
+  const [todaySummary, monthSummary, monthly] = await Promise.all([
     loadCashSummary(supabase, business.id, day),
     loadCashSummary(supabase, business.id, { ...month, tipo: null }),
     loadCashMonthly(supabase, business.id, today),
-    // 69: margem pelo valor cobrado dos atendimentos concluídos no mês
-    loadMarginSummary(supabase, business.id, month.de, month.ate),
   ]);
   const chart =
     monthly?.map((m) => ({
@@ -60,7 +56,6 @@ export default async function FinanceiroPage({ searchParams }: Props) {
       saidas: Math.round(m.expense),
     })) ?? null;
 
-  const pro = allows(plan, "profissional");
   const todayBalance = todaySummary.income - todaySummary.expense;
   const balance = monthSummary.income - monthSummary.expense;
   const monthName = format(parseISO(`${today}T12:00:00`), "MMMM", { locale: ptBR });
@@ -78,7 +73,6 @@ export default async function FinanceiroPage({ searchParams }: Props) {
           icon={Calculator}
           title="Preço certo"
           hint="Quanto cobrar, quanto custa e quanto sobra em cada serviço"
-          lockedLabel={pro ? undefined : "Profissional"}
           featured
         />
         <FunctionCard
@@ -133,7 +127,6 @@ export default async function FinanceiroPage({ searchParams }: Props) {
             </p>
           </div>
         </div>
-        {margin === "erro" ? <MarginUnavailable /> : <MarginCard data={margin} calculatorAllowed={pro} />}
         {chart && (
           <PanelCard title="Últimos 6 meses" icon={BarChart3} bodyClassName="p-5">
             <RevenueChart data={chart} />

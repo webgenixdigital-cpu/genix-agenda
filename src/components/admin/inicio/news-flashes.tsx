@@ -47,7 +47,16 @@ function saveDismissed(ids: string[]) {
   document.cookie = `${NOVIDADES_COOKIE}=${encodeURIComponent(ids.join(","))}; path=/admin; max-age=5184000; samesite=lax${secure}`;
 }
 
-export function NewsFlashes({ cards, dismissed }: { cards: NovidadeCard[]; dismissed: string[] }) {
+export function NewsFlashes({
+  cards,
+  dismissed,
+  coluna = false,
+}: {
+  cards: NovidadeCard[];
+  dismissed: string[];
+  /** true = dentro da coluna lateral do Início (320 px no computador): 1 card por linha a partir de lg */
+  coluna?: boolean;
+}) {
   const [hidden, setHidden] = useState<string[]>([]);
   const [all, setAll] = useState(false);
 
@@ -78,7 +87,7 @@ export function NewsFlashes({ cards, dismissed }: { cards: NovidadeCard[]; dismi
         ) : undefined
       }
     >
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className={cn("grid grid-cols-1 gap-3 sm:grid-cols-2", coluna ? "lg:grid-cols-1" : "lg:grid-cols-3")}>
         {[...shown, ...fixed].map((c) => (
           <FlashCard key={c.id} card={c} onDismiss={c.fixo ? undefined : () => dismiss(c.id)} />
         ))}

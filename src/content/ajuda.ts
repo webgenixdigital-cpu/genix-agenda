@@ -386,6 +386,26 @@ const AJUDA_TEXTOS = {
       "Se cancelar e assinar de novo, o desconto vale só até a data final original. Se a primeira fatura nunca foi paga, o desconto é desfeito e você pode usar de novo.",
     ],
   },
+  rotina: {
+    titulo: "Rotina",
+    serve:
+      "Junta as tarefas que se repetem no dia a dia: os lembretes de amanhã e de hoje, os bloqueios de horário e, no banho e tosa, o leva e traz.",
+    passos: [
+      "Toque no card para abrir a tela. Para voltar, use “‹ Rotina” no topo.",
+      "Os lembretes de amanhã também aparecem nas ações rápidas do Início, com quantos faltam enviar.",
+    ],
+    atencao: ["Card com cadeado é de outro plano: ele abre e mostra o que o recurso faz e qual plano libera."],
+  },
+  "perfil-espaco": {
+    titulo: "Perfil e WhatsApp",
+    serve:
+      "São os dados que o cliente vê na sua vitrine e no diretório: nome, segmento, frase de destaque, “Sobre o espaço”, endereço, Instagram e o WhatsApp do espaço.",
+    passos: [
+      "Preencha o que faltar e toque em Salvar.",
+      "O WhatsApp do espaço é o número do botão de contato da vitrine. A mensagem que o cliente envia ao tocar nele também é definida aqui.",
+    ],
+    atencao: ["Endereço e cidade ajudam o cliente a achar você no diretório e no Google."],
+  },
   configuracoes: {
     titulo: "Configurações",
     serve:

@@ -652,6 +652,11 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   principal (`TodayAgenda`: `BookingActions mode="primary"` dentro de um `BookingDialogsProvider` próprio; Iniciar no
   “Agora”) e, ao lado, Caixa de hoje (matriz/demo) ou Meus ganhos (profissional), a Nix pequena e o link da vitrine
   compacto (`VitrineLinkCard compact`; QR em Configurações → Link). Dados em `loadHome` (`lib/dashboard-data.ts`, uma rodada).
+  **Velocidade (etapa 6):** toda rota do painel tem `loading.tsx` com um esqueleto de
+  `components/admin/page-skeletons.tsx` (`HomeSkeleton`, `ListSkeleton`, `HubSkeleton`, `DetailSkeleton`, `CashSkeleton`,
+  `ProfileSkeleton`; o `Link` do Next pré-carrega esse esqueleto). Tela nova do painel = `loading.tsx` com um deles.
+  Gráfico do Financeiro por `RevenueChartLazy` (recharts só baixa quando o gráfico chega perto da tela); Remarcar e
+  Registrar pagamento do `BookingDialogsProvider` por `next/dynamic` (baixam ao abrir o 1º diálogo).
   Telas internas do Financeiro e seções de Configurações usam `BackLink` (`components/admin/back-link.tsx`). Quem grava no caixa revalida `/admin/financeiro` **e** `/admin/caixa`. Tela de um grupo marca o item do grupo e ganha “‹ grupo” (`HubBackLink` no layout). Os endereços não mudaram. Abaixo de 1024 px: barra fixa de baixo com até 6 itens, sem rolagem lateral (`BottomNav` em `admin-sidebar.tsx`; o conteúdo tem `pb` para ela e o botão da Nix fica acima); Configurações vai para a engrenagem do topo e Vitrine/Sair para o menu “⋮” (`MobileTopActions`). A partir de 1024 px, menu lateral recolhível.
 - **Lista desenhada no servidor + estado no navegador:** no Next 14 a `key` posta num componente de servidor (ex.: `BookingCard`)
   **não chega** aos componentes de navegador dentro dele: o React guarda o estado pela POSIÇÃO na lista. Diálogo aberto
@@ -698,8 +703,8 @@ supabase-templates/          modelos de e-mail do Supabase
 4. **Confirmação automática:** 3 opções prontas (tudo automático / só clientes recorrentes / tudo manual), com motivo visível.
 5. **Otimização e responsividade:**
    - `next/image` no lugar de `<img>` + upload de fotos no Supabase Storage (redimensionadas, WebP/AVIF);
-   - carregar sob demanda bibliotecas pesadas (recharts no Financeiro ~297 kB, calendário, diálogos);
-   - cache/ISR nas páginas públicas que hoje são `force-dynamic`; `loading.tsx` com skeletons no painel;
+   - carregar sob demanda bibliotecas pesadas (recharts e diálogos do Início: feito na etapa 6; falta o calendário da Agenda);
+   - cache/ISR nas páginas públicas que hoje são `force-dynamic` (`loading.tsx` no painel: feito na etapa 6);
    - testes E2E (Playwright) em iPhone/Safari, Android, tablet e desktop; meta alta no Lighthouse;
    - avaliar atualização do Next.js depois que os testes E2E existirem.
 6. Depois: WhatsApp API oficial (cota no Completo), comanda/comissões, lista de espera, sinal via Pix,

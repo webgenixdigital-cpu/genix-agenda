@@ -13,6 +13,7 @@
 // agendamento e só fecha quando o usuário fecha.
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import { BadgePercent, Car, CheckCheck, Loader2, Plus, RefreshCw } from "lucide-react";
 import { TRANSPORT_LABEL, attendeeText } from "@/lib/pets";
 import { toast } from "sonner";
@@ -31,16 +32,18 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { brl } from "@/lib/format";
-import { RescheduleDialog } from "@/components/admin/agenda/reschedule-dialog";
 import { EditBookingDialog, bookingTotals, itemGroups, useBookingEditInfo } from "@/components/admin/agenda/edit-booking-dialog";
 import { DiscountEditor } from "@/components/admin/agenda/discount-editor";
 import { TransportDiscountEditor } from "@/components/admin/agenda/transport-discount-editor";
 import { ReopenDialog } from "@/components/admin/agenda/reopen-booking-button";
-import { RegisterPaymentDialog } from "@/components/admin/register-payment-dialog";
 import { PAYMENT_METHODS, PaymentSplit, newRow, splitParts, splitSummary, type SplitRow } from "@/components/admin/payment-split";
 import type { PaymentMethod } from "@/app/admin/(painel)/agenda/actions";
 import { todayISO } from "@/lib/dates";
 import type { AgendaBooking, RescheduleProps } from "@/components/admin/agenda/booking-actions";
+
+// Remarcar (calendário) e Registrar pagamento só baixam na 1ª vez que abrem (etapa 6: Início e Agenda mais leves)
+const RescheduleDialog = dynamic(() => import("@/components/admin/agenda/reschedule-dialog").then((m) => m.RescheduleDialog), { ssr: false });
+const RegisterPaymentDialog = dynamic(() => import("@/components/admin/register-payment-dialog").then((m) => m.RegisterPaymentDialog), { ssr: false });
 
 export type BookingDialogKind = "complete" | "edit" | "reschedule" | "cancel" | "cancel-series" | "reopen" | "payment";
 

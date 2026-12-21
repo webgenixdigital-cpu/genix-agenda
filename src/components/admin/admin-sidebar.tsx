@@ -174,9 +174,9 @@ function NavContent({
 }
 
 const BAR_ITEM =
-  "relative flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 text-[11px] font-medium leading-none transition-colors";
+  "relative flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-0.5 text-[11px] font-medium leading-none transition-colors";
 
-// Celular e tablet (< 1024 px): barra fixa embaixo com até 5 funções, sem rolagem lateral.
+// Celular e tablet (< 1024 px): barra fixa embaixo com até 6 funções (matriz), sem rolagem lateral.
 // Configurações (matriz) vai para a engrenagem do topo; Vitrine e Sair, para o menu “⋮” do topo.
 function BottomNav({ lockedHrefs = [], role = "owner" }: Props) {
   const pathname = usePathname();
@@ -209,7 +209,7 @@ function BottomNav({ lockedHrefs = [], role = "owner" }: Props) {
                   <Icon className="h-5 w-5" />
                   {locked && <Lock aria-hidden className="absolute -right-0.5 -top-0.5 h-3 w-3 text-muted-foreground" />}
                 </span>
-                <span className="max-w-full truncate">{label}</span>
+                <span className="max-w-full truncate tracking-tight">{label}</span>
               </Link>
             );
           })}

@@ -2,7 +2,7 @@
 // dentro de um grupo (Configurações, Financeiro, Rotina). Os endereços das telas não mudam.
 // Usado pelo menu lateral, pela barra de baixo e pelo “‹ voltar” do grupo (HubBackLink).
 import {
-  CalendarDays, HandCoins, LayoutDashboard, ListChecks, Scissors, Settings, Target, UserRound, Wallet,
+  CalendarDays, HandCoins, LayoutDashboard, ListChecks, PiggyBank, Scissors, Settings, Target, UserRound, Wallet,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -25,11 +25,13 @@ export type NavItem = {
 export const NAV: NavItem[] = [
   { href: "/admin", label: "Início", icon: LayoutDashboard, roles: ALL },
   { href: "/admin/agenda", label: "Agenda", icon: CalendarDays, roles: ALL },
+  // etapa 4: o caixa do dia fica a um toque (era a 1ª aba do Financeiro)
+  { href: "/admin/caixa", label: "Caixa", icon: Wallet, roles: OWNER },
   { href: "/admin/clientes", label: "Clientes", icon: UserRound, roles: ALL },
   { href: "/admin/servicos", label: "Serviços", icon: Scissors, roles: OWNER },
   { href: "/admin/ganhos", label: "Meus ganhos", icon: HandCoins, roles: ["staff"] },
   { href: "/admin/metas", label: "Metas", icon: Target, roles: ["reception"], lock: "planos Profissional e Equipe" },
-  { href: "/admin/financeiro", label: "Financeiro", icon: Wallet, roles: OWNER },
+  { href: "/admin/financeiro", label: "Financeiro", icon: PiggyBank, roles: OWNER },
   { href: "/admin/rotina", label: "Rotina", icon: ListChecks, roles: TEAM },
   { href: "/admin/configuracoes", label: "Configurações", icon: Settings, roles: OWNER, bar: false },
 ];

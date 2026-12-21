@@ -39,7 +39,7 @@ export function ConfirmIntroCard() {
           Agora não
         </Button>
         <Button asChild className="h-11" data-testid="btn-configurar-confirmacao">
-          <Link href="/admin/configuracoes#confirmacao">Configurar</Link>
+          <Link href="/admin/configuracoes/confirmacao">Configurar</Link>
         </Button>
       </div>
     </section>

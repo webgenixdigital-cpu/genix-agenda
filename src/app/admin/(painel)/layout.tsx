@@ -144,7 +144,7 @@ export default async function PainelLayout({ children }: { children: React.React
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900 md:px-8" data-testid="aviso-whatsapp-desconectado">
               <WifiOff className="h-4 w-4 shrink-0" />
               <span className="font-medium">WhatsApp desconectado — lembretes automáticos pausados.</span>
-              <Link href="/admin/configuracoes#whatsapp" className="inline-flex min-h-11 items-center font-semibold underline" data-testid="link-whatsapp-reconectar">
+              <Link href="/admin/configuracoes/whatsapp" className="inline-flex min-h-11 items-center font-semibold underline" data-testid="link-whatsapp-reconectar">
                 Reconectar
               </Link>
             </div>

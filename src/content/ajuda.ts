@@ -17,17 +17,28 @@ const AJUDA_TEXTOS = {
   inicio: {
     titulo: "Início",
     serve:
-      "É o resumo do seu dia em quadros: atendimentos de hoje, pagamentos a registrar, aniversários, retornos, próximo feriado e o que ainda falta configurar. Cada pessoa da equipe vê só os quadros que pode abrir.",
+      "É o resumo do seu dia: atalhos para o que se faz todo dia, o atendimento da vez, o que está esperando por você e a agenda de hoje. Cada pessoa da equipe vê só o que pode abrir.",
     passos: [
-      "Toque em qualquer quadro para ir direto à tela dele (Agenda, Clientes, Lembretes, Bloqueios, Configurações...).",
-      "Quadro em amarelo pede atenção: pedido a confirmar, pagamento pendente, WhatsApp desconectado ou informação faltando.",
-      "Quadro apagado, com “Tudo em dia”, quer dizer que não há nada a fazer ali.",
-      "Em “Novidades da semana” aparecem as mudanças recentes do sistema que valem para o seu tipo de espaço, o seu plano e o seu acesso. Toque no X para dispensar uma novidade (ela não volta neste aparelho).",
-      "Mais abaixo fica a agenda de hoje e o link da sua vitrine.",
+      "Use as ações rápidas do topo para agendar, cadastrar cliente, receber pagamento, mandar os lembretes de amanhã ou bloquear um horário.",
+      "No quadro do atendimento da vez, o botão muda sozinho: Confirmar, Iniciar ou Concluir.",
+      "“Precisa de você” mostra só o que tem pendência. Toque na linha para resolver.",
+      "Na agenda de hoje, cada atendimento já tem o botão principal (Confirmar, Concluir ou Pagamento).",
+      "Avisos aparecem um por vez. “Ver depois” guarda o aviso por 7 dias neste aparelho.",
+      "Na coluna ao lado, “Novidades da semana” mostra as mudanças recentes do sistema que valem para o seu tipo de espaço, o seu plano e o seu acesso. Toque no X para dispensar uma novidade (ela não volta neste aparelho).",
     ],
     atencao: [
-      "O quadro de feriados mostra só os nacionais. Feriados da sua cidade ou do seu estado você cadastra em Bloqueios.",
+      "Os botões fazem o mesmo que na Agenda: confirmar, concluir e registrar pagamento lançam no caixa do mesmo jeito.",
     ],
+  },
+  "inicio-precisa": {
+    titulo: "Precisa de você",
+    serve:
+      "Junta numa lista curta tudo que está esperando uma ação: pedidos a confirmar, pagamentos a registrar, lembretes de amanhã ainda não enviados, retornos, aniversários de hoje, WhatsApp desconectado e pets com cadastro incompleto.",
+    passos: [
+      "Toque na linha para abrir a tela certa e resolver.",
+      "Quando não há nada pendente, aparece só “Tudo em dia”.",
+    ],
+    atencao: ["Cada pessoa vê só o que pode resolver. A recepção não vê o caixa; o profissional vê só a própria agenda."],
   },
   agenda: {
     titulo: "Agenda",
@@ -279,11 +290,22 @@ const AJUDA_TEXTOS = {
     ],
     atencao: ["O sistema só organiza os valores. Contrato e impostos ficam com você e o seu contador.", planNote("parceiro")],
   },
+  financeiro: {
+    titulo: "Financeiro",
+    serve:
+      "Reúne a visão do mês (entradas, saídas, saldo e margem dos atendimentos) e os cards das funções: Preço certo, Caixa, Faturamento, Contador e Metas.",
+    passos: [
+      "Confira o resumo do mês logo abaixo dos cards.",
+      "Toque num card para abrir a função. Para voltar, use “‹ Financeiro” no topo da tela.",
+      "O caixa do dia também fica no menu, no item Caixa.",
+    ],
+    atencao: ["Card com cadeado é de outro plano: ele abre e mostra o que o recurso faz e qual plano libera.", planNote("financeiro")],
+  },
   "financeiro-caixa": {
     titulo: "Caixa",
-    serve: "Mostra tudo o que entrou e saiu: atendimentos concluídos, pacotes vendidos e lançamentos que você faz.",
+    serve: "Mostra tudo o que entrou e saiu: atendimentos concluídos, pacotes vendidos e lançamentos que você faz. Abre sempre no dia de hoje.",
     passos: [
-      "Escolha o período no topo.",
+      "Para ver outro período, escolha no topo (ontem, semana, mês ou um período seu).",
       "Toque em “Novo lançamento” para registrar uma entrada ou despesa avulsa.",
       "Veja os totais por forma de pagamento.",
     ],
@@ -368,12 +390,15 @@ const AJUDA_TEXTOS = {
   configuracoes: {
     titulo: "Configurações",
     serve:
-      "Reúne o que não é do dia a dia: Lembretes, Bloqueios, Equipe e Assinatura em cards, e as seções do seu espaço (vitrine, horários, confirmação, mensagens e descontos).",
+      "Reúne o que não é do dia a dia, em cards: o seu espaço e a vitrine (perfil, link, horários, avaliações), o atendimento e a cobrança (confirmação, WhatsApp automático, pacotes, descontos, enquadramento), a Rotina (Lembretes e Bloqueios) e a Equipe e a Assinatura.",
     passos: [
-      "Toque no card da função que quer abrir; para voltar, use “‹ Configurações” no topo da tela.",
-      "Nas seções do seu espaço, abra a que quer mudar, altere e toque em Salvar dentro dela.",
+      "Cada card mostra como está hoje (ex.: os horários, se o WhatsApp está conectado). Toque nele para abrir.",
+      "Mude o que precisar e toque em Salvar. Para voltar, use “‹ Configurações” no topo da tela.",
     ],
-    atencao: ["No celular, as Configurações ficam na engrenagem do topo da tela."],
+    atencao: [
+      "Card com cadeado é de outro plano: ele abre e mostra o que o recurso faz e qual plano libera.",
+      "No celular, as Configurações ficam na engrenagem do topo da tela.",
+    ],
   },
 
   // ------------------------------------------------------------------ configurações e WhatsApp
@@ -1021,16 +1046,32 @@ const AJUDA_TEXTOS = {
     passos: [],
   },
   "preco-calculadora": {
-    titulo: "Calculadora de preço",
-    serve: "Ajuda a descobrir quanto cobrar por um serviço ou quanto você lucra com o preço de hoje.",
+    titulo: "Preço certo",
+    serve:
+      "Mostra quanto sobrou no mês, quanto sobra em cada serviço e ajuda a descobrir quanto cobrar, com o custo real de cada atendimento.",
     passos: [
-      "Preencha uma vez o enquadramento, os custos fixos do mês, as horas trabalhadas e as taxas. Toque em “Salvar configurações”.",
-      "Escolha um serviço cadastrado (vêm a duração e o custo) ou digite.",
-      "“Quanto cobrar?”: diga a margem que você quer e veja o preço sugerido.",
-      "“Quanto eu lucro?”: digite só o preço e veja o custo real e o lucro.",
+      "1. Quanto sobrou este mês: a margem dos atendimentos concluídos (valor cobrado menos o custo do material).",
+      "2. Quanto sobra em cada serviço: cada serviço com um selo (prejuízo, margem baixa ou saudável). Sem custo, toque em “Informar custo”.",
+      "3. Quanto cobrar: preencha uma vez o enquadramento, os custos fixos, as horas e as taxas e toque em “Salvar configurações”. Depois escolha um serviço e veja o preço sugerido ou o lucro com o preço de hoje.",
       "Gostou do custo? Toque em “Usar este custo no serviço” para gravar no cadastro.",
     ],
-    atencao: ["Este cálculo é uma estimativa. Para impostos, confirme com seu contador.", planNote("calculadora")],
+    atencao: [
+      "Este cálculo é uma estimativa. Para impostos, confirme com seu contador.",
+      `A margem e a lista por serviço valem a partir do Básico. ${planNote("calculadora")}`,
+    ],
+  },
+  "preco-lucro-servico": {
+    titulo: "Lucro por serviço",
+    serve: "Mostra quanto sobra de cada serviço ativo, com um selo de cor para achar rápido o que precisa de atenção.",
+    passos: [
+      "Vermelho (prejuízo): o serviço custa mais do que você cobra.",
+      "Amarelo (margem baixa): sobra menos de 15% do preço.",
+      "Verde (saudável): sobra 15% ou mais.",
+      "“Informar custo”: o serviço ainda não tem o custo do material; abra e preencha.",
+    ],
+    atencao: [
+      "Sem a base do cálculo salva, a conta é a margem bruta (preço menos material). Com a base, entram também o custo fixo pelo tempo, impostos, a taxa média da maquininha e a comissão.",
+    ],
   },
   "preco-enquadramento": {
     titulo: "Enquadramento",

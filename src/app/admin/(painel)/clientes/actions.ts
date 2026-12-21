@@ -340,6 +340,7 @@ export async function setPackageTransport(
   revalidatePath("/admin/agenda");
   revalidatePath("/admin/leva-e-traz");
   revalidatePath("/admin/financeiro");
+  revalidatePath("/admin/caixa");
   return { ok: true, sessions: r.sessions, kept: r.kept };
 }
 
@@ -371,6 +372,7 @@ export async function sellPackage(
 
   revalidatePath(`/admin/clientes/${customerId}`);
   revalidatePath("/admin/financeiro");
+  revalidatePath("/admin/caixa");
   return { ok: true };
 }
 
@@ -480,6 +482,7 @@ export async function sellPackageVisits(
 
   revalidatePath(`/admin/clientes/${customerId}`);
   revalidatePath("/admin/financeiro");
+  revalidatePath("/admin/caixa");
   revalidatePath("/admin/agenda");
   revalidatePath("/admin");
   return { ok: true, created: Number(r.created ?? 0), skipped: Number(r.skipped ?? 0) };

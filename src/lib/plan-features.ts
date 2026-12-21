@@ -14,6 +14,7 @@ const minOf = (key: FeatureKey) => FEATURES[key].min as MinPlan;
 /** Itens do menu com cadeado, conforme o plano */
 const MENU_FEATURES: [string, FeatureKey][] = [
   ["/admin/bloqueios", "bloqueios"],
+  ["/admin/caixa", "financeiro"],
   ["/admin/financeiro", "financeiro"],
   ["/admin/lembretes", "lembretes"],
   ["/admin/metas", "metas"],

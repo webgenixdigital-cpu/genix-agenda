@@ -89,7 +89,7 @@ async function saveStatus(db: Db, businessId: string, connected: boolean, phone?
 }
 
 function refresh() {
-  revalidatePath("/admin/configuracoes");
+  revalidatePath("/admin/configuracoes", "layout");
   revalidatePath("/admin", "layout"); // aviso de desconexão no painel
 }
 

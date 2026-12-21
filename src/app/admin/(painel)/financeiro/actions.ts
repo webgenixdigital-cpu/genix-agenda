@@ -17,6 +17,7 @@ export type CashInput = {
 
 function refresh() {
   revalidatePath("/admin/financeiro");
+  revalidatePath("/admin/caixa");
   revalidatePath("/admin");
 }
 
@@ -96,5 +97,6 @@ export async function savePricingSettings(input: PricingSettingsInput): Promise<
   }
   revalidatePath("/admin/financeiro/preco");
   revalidatePath("/admin/financeiro");
+  revalidatePath("/admin/caixa");
   return { ok: true };
 }

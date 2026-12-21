@@ -2,6 +2,7 @@
 
 import { Ajuda } from "@/components/ajuda";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { dropQueryParam } from "@/lib/url-param";
 import { ReadOnlyLink, usePlanFlags } from "@/components/admin/plan-flags";
 import { useNicheFlags } from "@/components/admin/niche-flags";
 import { AddressFields } from "@/components/admin/clientes/address-fields";
@@ -89,6 +90,8 @@ type Props = {
   onOpenChange?: (open: boolean) => void;
   /** pré-preenchimento ao abrir (clique num horário vazio da grade) */
   initial?: { date: string; time: string; professionalId?: string | null };
+  /** etapa 5: abre sozinho (atalho “Novo agendamento” do Início, `?novo=1`) */
+  autoOpen?: boolean;
 };
 
 type Preview = { dates: SeriesDate[]; packageFit: number | null; packageExpires: string | null };
@@ -124,6 +127,7 @@ export function NewBookingDialog({
   open: openProp,
   onOpenChange,
   initial,
+  autoOpen = false,
 }: Props) {
   const controlled = openProp !== undefined;
   const { readOnly } = usePlanFlags();   // 59: Grátis vencido = só consulta
@@ -620,6 +624,14 @@ export function NewBookingDialog({
     fill();
     setOpen(true);
   }
+
+  // atalho do Início: abre uma vez e limpa o `?novo=1` (voltar ou atualizar não reabre)
+  useEffect(() => {
+    if (!autoOpen || controlled || readOnly) return;
+    openDialog();
+    dropQueryParam("novo");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoOpen]);
 
   // modo controlado: preenche a cada abertura
   useEffect(() => {

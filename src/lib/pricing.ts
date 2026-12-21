@@ -108,3 +108,35 @@ export const FIXED_COST_ITEMS: { key: string; label: string; cashCategory?: stri
   { key: "prolabore", label: "Seu pró-labore" },
   { key: "outros", label: "Outros", cashCategory: "outros" },
 ];
+
+/** Base da calculadora salva (pricing_settings) usada no lucro por serviço */
+export type PricingBase = {
+  tax_pct: number;
+  fixed_monthly: number;
+  hours_month: number | null;
+  fees: Fees;
+  commission_pct: number;
+};
+
+/**
+ * Lucro de um serviço na tela Preço certo (etapa 4b). Sem custo direto = null (o serviço pede “Informar custo”).
+ * Com a base salva (Profissional+): lucro real (custo fixo pelo tempo, impostos, taxa média e comissão).
+ * Sem a base: margem bruta (preço − custo direto).
+ */
+export function serviceProfit(
+  s: { price: number; duration_min: number; cost: number | null },
+  base: PricingBase | null
+): { profit: number; profitPct: number | null; light: Light; real: boolean } | null {
+  if (s.cost == null) return null;
+  const r = base
+    ? realProfit({
+        price: s.price,
+        cd: s.cost,
+        cf: fixedPerService(base.fixed_monthly, num(base.hours_month), s.duration_min),
+        imp: base.tax_pct,
+        tx: feeFor(base.fees, "media"),
+        com: base.commission_pct,
+      })
+    : realProfit({ price: s.price, cd: s.cost, cf: 0, imp: 0, tx: 0, com: 0 });
+  return { profit: r.profit, profitPct: r.profitPct, light: trafficLight(r.profitPct), real: !!base };
+}

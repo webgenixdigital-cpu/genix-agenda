@@ -10,6 +10,7 @@ import {
 } from "@/lib/billing";
 import { applyReferralRewards, cancelReferralByPayment, onReferredPaid } from "@/lib/referral";
 import { expectedPaymentValue } from "@/lib/referral-credit";
+import { ADDON_CREDIT_REF } from "@/lib/addons";
 
 export const dynamic = "force-dynamic";
 
@@ -211,7 +212,92 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "retry" }, { status: 500 });
     }
   }
+  // Recarga da Nix atendente (103): cobrança avulsa addon_credit:<id>. Paga = soma ao saldo;
+  // estornada/removida = o que não foi usado sai. Quem decide se a Nix acorda é o banco.
+  if (!subscriptionId && body.payment?.externalReference?.startsWith(ADDON_CREDIT_REF)) {
+    const creditId = body.payment.externalReference.slice(ADDON_CREDIT_REF.length);
+    const { data: credit } = await admin
+      .from("addon_credits")
+      .select("id, business_id, asaas_payment_id")
+      .eq("id", creditId)
+      .maybeSingle();
+    if (!credit) return finish("recarga não encontrada");
+    // o aviso pode chegar antes da action gravar o id do pagamento
+    if (!credit.asaas_payment_id) {
+      await admin.from("addon_credits").update({ asaas_payment_id: body.payment.id }).eq("id", credit.id);
+    }
+    if (PAID.includes(body.event)) {
+      const { data: ok } = await admin.rpc("addon_credit_paid", { p_payment: body.payment.id });
+      return finish(ok ? "recarga da Nix atendente paga" : "recarga já registrada", credit.business_id);
+    }
+    if (REVERSED.includes(body.event)) {
+      const { data: ok } = await admin.rpc("addon_credit_refund", { p_payment: body.payment.id });
+      return finish(ok ? `recarga da Nix atendente estornada (${body.event})` : "recarga sem efeito", credit.business_id);
+    }
+    return finish(`recarga: ignorado ${body.event}`, credit.business_id);
+  }
   if (!subscriptionId) return finish("ignorado: sem assinatura vinculada");
+
+  // Assinatura própria do adicional Nix atendente (103): separada do plano.
+  const { data: addon } = await admin
+    .from("business_addons")
+    .select("business_id, addon, status, cycle_ends_at")
+    .eq("asaas_subscription_id", subscriptionId)
+    .maybeSingle();
+  if (addon) {
+    try {
+      const bid = addon.business_id as string;
+      if (PAID.includes(body.event)) {
+        const s = await asaas<AsaasSubscription>(`/subscriptions/${subscriptionId}`);
+        const due = s.nextDueDate ?? body.payment?.dueDate;
+        if (!due) return finish("adicional pago sem próximo vencimento (conferir no /genix)", bid);
+        // vale até o próximo vencimento, 23:59 (SP); se o Asaas ainda não avançou, 1 mês depois
+        let end = new Date(`${due}T23:59:59-03:00`);
+        if (end <= new Date()) end = new Date(end.getTime() + 30 * 86400000);
+        await admin.rpc("addon_cycle_open", {
+          p_business: bid,
+          p_addon: addon.addon,
+          p_cycle_ends_at: end.toISOString(),
+          p_subscription: subscriptionId,
+        });
+        return finish(`adicional ${addon.addon}: ciclo pago até ${end.toISOString().slice(0, 10)}`, bid);
+      }
+      if (body.event === "PAYMENT_OVERDUE" || CUTS_ACCESS.includes(body.event)) {
+        if (addon.status === "ativo") {
+          await admin
+            .from("business_addons")
+            .update({ status: "inadimplente", updated_at: new Date().toISOString() })
+            .eq("business_id", bid)
+            .eq("addon", addon.addon);
+          return finish(`adicional ${addon.addon}: inadimplente (${body.event})`, bid);
+        }
+        return finish(`adicional ${addon.addon}: ${body.event} sem efeito (${addon.status})`, bid);
+      }
+      if (body.event === "SUBSCRIPTION_DELETED" || body.event === "SUBSCRIPTION_INACTIVATED") {
+        if (addon.status === "cancelado" || addon.status === "encerrado" || addon.status === "cortesia") {
+          return finish(`adicional ${addon.addon}: já ${addon.status}`, bid);
+        }
+        const keeps =
+          addon.status === "ativo" && !!addon.cycle_ends_at && new Date(addon.cycle_ends_at as string) > new Date();
+        await admin
+          .from("business_addons")
+          .update({
+            status: keeps ? "cancelado" : "encerrado",
+            cancel_at: keeps ? addon.cycle_ends_at : new Date().toISOString(),
+            asaas_subscription_id: null,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("business_id", bid)
+          .eq("addon", addon.addon);
+        return finish(`adicional ${addon.addon}: ${keeps ? "cancelado (vale até o fim do mês pago)" : "encerrado"}`, bid);
+      }
+      return finish(`adicional ${addon.addon}: ignorado ${body.event}`, bid);
+    } catch (e) {
+      await admin.from("asaas_webhook_events").delete().eq("id", eventId); // Asaas tenta de novo
+      console.error("Webhook Asaas (adicional) falhou", e);
+      return NextResponse.json({ error: "retry" }, { status: 500 });
+    }
+  }
 
   // Assinatura do Genix Agenda correspondente
   const { data: sub } = await admin

@@ -24,6 +24,7 @@ const AJUDA_TEXTOS = {
       "“Precisa de você” mostra só o que tem pendência. Toque na linha para resolver.",
       "Na agenda de hoje, cada atendimento já tem o botão principal (Confirmar, Concluir ou Pagamento).",
       "Avisos aparecem um por vez. “Ver depois” guarda o aviso por 7 dias neste aparelho.",
+      "Na coluna ao lado, “Novidades da semana” mostra as mudanças recentes do sistema que valem para o seu tipo de espaço, o seu plano e o seu acesso. Toque no X para dispensar uma novidade (ela não volta neste aparelho).",
     ],
     atencao: [
       "Os botões fazem o mesmo que na Agenda: confirmar, concluir e registrar pagamento lançam no caixa do mesmo jeito.",

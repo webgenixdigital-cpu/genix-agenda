@@ -32,7 +32,12 @@ import { HomeNotice } from "@/components/admin/inicio/home-notice";
 import { QuickActions, type QuickAction } from "@/components/admin/inicio/quick-actions";
 import { NeedsYou, type NeedItem } from "@/components/admin/inicio/needs-you";
 import { TodayAgenda } from "@/components/admin/inicio/today-agenda";
-import { nixAccess, nixLevelOf } from "@/lib/nix/access";
+import { nixAccess, nixActionsEnabled, nixLevelOf, nixVoiceEnabled } from "@/lib/nix/access";
+import { NewsFlashes } from "@/components/admin/inicio/news-flashes";
+import { NOVIDADES } from "@/content/novidades";
+import { NOVIDADES_COOKIE, readDismissed, selectNovidades } from "@/lib/novidades";
+import { PET_NICHE_ID } from "@/lib/pets";
+import { createClient } from "@/lib/supabase/server";
 import { PanelCard } from "@/components/ui/panel-card";
 import type { RescheduleProps } from "@/components/admin/agenda/booking-actions";
 import type { AdminContext } from "@/lib/admin";
@@ -162,6 +167,42 @@ export default async function Dashboard({ searchParams }: Props) {
   const nix = nixAccess(ctx, plan);
   const nixLevel = nixLevelOf(nix);
 
+  // Novidades da semana: filtradas por nicho (pet × outros), plano e papel; convite da Nix fixo no fim
+  const isPet = business.subcategory === PET_NICHE_ID;
+  const ownerLike = isOwner || role === "viewer";
+  const supabase = createClient();
+  const [incompletePets, waAuto] = await Promise.all([
+    isPet && role !== "staff"
+      ? supabase.from("pets").select("id", { count: "exact", head: true })
+          .eq("business_id", business.id).eq("active", true).or("size.is.null,coat_type.is.null")
+          .then((r) => r.count ?? 0)
+      : 0,
+    role !== "staff"
+      ? supabase.from("whatsapp_settings").select("auto_enabled").eq("business_id", business.id).maybeSingle()
+          .then((r) => !!(r.data as { auto_enabled?: boolean } | null)?.auto_enabled)
+      : false,
+  ]);
+  const knownIds = new Set(NOVIDADES.map((n) => n.id));
+  const dismissed = Array.from(readDismissed(cookies().get(NOVIDADES_COOKIE)?.value)).filter((id) => knownIds.has(id));
+  const novidades = selectNovidades(
+    {
+      today: d.today,
+      pet: isPet,
+      papel: ownerLike ? "matriz" : role === "reception" ? "recepcao" : "profissional",
+      plano: plan.accessKind,
+      whatsappAuto: waAuto,
+      googleReviewSet: !!(business as unknown as { google_review_url?: string | null }).google_review_url,
+      petsIncompletos: incompletePets,
+      nix: {
+        nivel: nixLevel,
+        bloqueada: nix.kind === "bloqueado",
+        acoes: nixActionsEnabled(business, role, nix),
+        voz: nixVoiceEnabled(nix),
+      },
+    },
+    new Set(dismissed)
+  );
+
   // Agenda de hoje: os botões e diálogos da Agenda (Confirmar, Concluir, Pagamento)
   const reschedule: RescheduleProps = {
     professionals: [],
@@ -267,6 +308,9 @@ export default async function Dashboard({ searchParams }: Props) {
           )}
 
           {nix.kind !== "oculto" && <NixHomeCard nivel={nixLevel ?? "descansando"} matriz={isOwner} />}
+
+          {/* Novidades da semana: por nicho, plano e papel; convite da Nix fixo no último card */}
+          <NewsFlashes cards={novidades} dismissed={dismissed} coluna />
 
           <VitrineLinkCard slug={business.slug} cardOnly={!pro} linkOff={!plan.linkOn} compact />
         </aside>

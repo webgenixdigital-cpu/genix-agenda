@@ -116,6 +116,7 @@ export async function loadSettings() {
       id: "perfil",
       group: "espaco",
       icon: Store,
+      help: "perfil-espaco",
       title: "Perfil e WhatsApp",
       summary: [b.name, [b.city, b.state].filter(Boolean).join("/")].filter(Boolean).join(" · "),
       description: "Informações exibidas na vitrine e no diretório.",

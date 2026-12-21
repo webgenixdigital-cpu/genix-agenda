@@ -609,6 +609,17 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     vencimento; vencida/estorno → `inadimplente` (dormente); assinatura removida → cancelado/encerrado; recarga paga →
     `addon_credit_paid`, estornada → `addon_credit_refund`. Card `NixAtendenteCard` na Assinatura (só com
     `NIX_ATENDENTE_ENABLED=1`), ajuda `nix-atendente`, textos `NIX_ATENDENTE_TEXT` (`content/nix.ts`; nunca citar o limite).
+    **Vitrine (etapa 3, migration 104):** botão `NixVitrine` (`components/vitrine/nix-vitrine.tsx`) só quando
+    `nixVitrineOn` (`lib/nix/vitrine.ts`: `NIX_ENABLED` + chave + `nix_atendente_state = 'ativo'`; dormente = sem botão).
+    Server actions sem login em `v/[slug]/nix-actions.ts`: `startNixVitrine` (Turnstile → `nix_vitrine_start`, IP só em
+    hash sha256 com sal `NIX_VITRINE_SALT`/secret do Turnstile; saudação fixa, sem IA) e `askNixVitrine` (resposta inteira,
+    três pontinhos; `nix_vitrine_check` → Claude → `nix_vitrine_add`). `lib/nix/vitrine.ts` relê os dados **públicos** do
+    espaço pelo `business_id` da conversa (serviços `S1..`, profissionais `P1..`, expediente, endereço) e tem 2 ferramentas:
+    `horarios_livres` (`nix_available_slots`, hoje a +60 dias) e `montar_pedido` (confere o horário; 1 cartão por conversa).
+    O cartão “Seu pedido” dispara `NIX_BOOK_EVENT` e o `BookingWizard` abre direto em “Seus dados” (`nixChat` →
+    `createPublicBooking` → `p_nix_chat`; erro `CONVERSA_INVALIDA`). No cartão de visita o wizard é montado só para a Nix
+    (`nixOnly`). 104: `guard_online_booking_plan` deixa entrar `via_nix` quando a Nix atendente não está desligada (Básico).
+    Turnstile do servidor em `lib/turnstile.ts`. Textos `NIX_VITRINE_TEXT`; Privacidade cita a Nix da vitrine.
     Análise e etapas: https://claude.ai/artifact/HrRNg8jAYjMNvNp6WFQYsg
 - **Metas (58, Profissional e Equipe):** `business_goals` (faturamento, atendimentos, ticket médio, clientes novos; período
   até 366 dias; `professional_id` só no Equipe). Tela `/admin/metas` (fora do Financeiro): matriz e recepção criam/editam,

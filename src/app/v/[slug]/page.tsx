@@ -9,6 +9,8 @@ import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { BookTrigger } from "@/components/vitrine/book-trigger";
 import { BookingWizard } from "@/components/vitrine/booking-wizard";
+import { NixVitrine } from "@/components/vitrine/nix-vitrine";
+import { nixVitrineOn } from "@/lib/nix/vitrine";
 import type { PetPriceCell } from "@/lib/pet-price";
 import { CardCartProvider, CardServiceToggle } from "@/components/vitrine/card-cart";
 import { Button } from "@/components/ui/button";
@@ -201,6 +203,9 @@ export default async function VitrinePage({ params }: Props) {
   const today = todayWeekday();
   const todayHours = hours.find((h) => h.weekday === today);
   const onlineServices = services.filter(online);
+  // 103: Nix atendente (adicional ativo ou cortesia). No cartão de visita ela é a única porta de pedido online.
+  const nixOn = await nixVitrineOn(b.id);
+  const wizardServices = nixOn && cardOnly ? services.filter((s) => s.bookable_online) : onlineServices;
 
   const combos = services.filter((s) => s.kind === "combo");
 
@@ -534,12 +539,13 @@ export default async function VitrinePage({ params }: Props) {
         </p>
       )}
 
-      {!cardOnly && (
+      {(!cardOnly || nixOn) && (
       <BookingWizard
         slug={b.slug}
         businessName={b.name}
         whatsapp={b.whatsapp}
-        services={onlineServices}
+        services={wizardServices}
+        nixOnly={cardOnly}
         professionals={professionals.filter((p) => !blocked.includes(p.id))}
         hours={hours}
         onlineClosed={onlineClosed}
@@ -547,6 +553,8 @@ export default async function VitrinePage({ params }: Props) {
         petCells={b.subcategory === PET_NICHE_ID ? petCells : undefined}
       />
       )}
+
+      {nixOn && <NixVitrine slug={b.slug} businessName={b.name} />}
 
       {/* WhatsApp flutuante (no cartão, quem desenha é o CardCartProvider) */}
       {!cardOnly && wa && (

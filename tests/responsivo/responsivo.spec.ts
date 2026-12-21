@@ -522,11 +522,16 @@ const PANEL_ROUTES: [string, (m: Meta) => string | null][] = [
   ["Metas", () => "/admin/metas"],
   ["Serviços (+ Combos, Pacotes)", () => "/admin/servicos"],
   ["Equipe", () => "/admin/profissionais"],
-  ["Financeiro · Caixa (mês anterior)", () => `/admin/financeiro?de=${prevMonth}-01&ate=${prevMonthEnd}`],
+  ["Caixa · Hoje", () => "/admin/caixa"],
+  ["Caixa (mês anterior)", () => `/admin/caixa?de=${prevMonth}-01&ate=${prevMonthEnd}`],
+  ["Financeiro (cards + mês)", () => "/admin/financeiro"],
+  ["Financeiro · Preço certo", () => "/admin/financeiro/preco"],
   ["Financeiro · Faturamento", () => "/admin/financeiro/faturamento"],
   ["Financeiro · Contador", () => "/admin/financeiro/contador"],
   ["Assinatura", () => "/admin/assinatura"],
   ["Configurações", () => "/admin/configuracoes"],
+  ["Configurações · Perfil", () => "/admin/configuracoes/perfil"],
+  ["Configurações · Horários", () => "/admin/configuracoes/horarios"],
   ["Meus ganhos", () => `/admin/ganhos?mes=${prevMonth}`],
   ["/genix", () => "/genix"],
 ];
@@ -597,7 +602,7 @@ const DIALOGS: DialogCase[] = [
   { name: "Cliente (editar; o “novo” é o mesmo diálogo e a demo não tem o botão)", url: (m) => m.ficha, open: (p) => p.getByTestId("btn-editar-cliente").click() },
   { name: "Ficha técnica", url: (m) => m.ficha, open: (p) => p.getByTestId("btn-editar-ficha").click() },
   { name: "Profissional", url: () => "/admin/profissionais", open: (p) => p.getByTestId("btn-novo-profissional").click() },
-  { name: "Lançamento do caixa", url: () => "/admin/financeiro", open: (p) => p.getByTestId("btn-novo-lancamento").click() },
+  { name: "Lançamento do caixa", url: () => "/admin/caixa", open: (p) => p.getByTestId("btn-novo-lancamento").click() },
 ];
 
 for (const [i, dc] of Array.from(DIALOGS.entries())) {

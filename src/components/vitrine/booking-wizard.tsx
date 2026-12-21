@@ -6,7 +6,7 @@ import { format, addDays, startOfDay } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { ArrowLeft, CalendarDays, Check, Loader2, MessageCircle, UserRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { BOOK_EVENT } from "@/components/vitrine/book-trigger";
+import { BOOK_EVENT, NIX_BOOK_EVENT, type NixBookDetail } from "@/components/vitrine/book-trigger";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -40,6 +40,8 @@ type Props = {
   petMode?: boolean;
   /** 90: valores por porte e pelagem de cada serviço (para mostrar o valor do porte escolhido) */
   petCells?: Record<string, PetPriceCell[]>;
+  /** 103: cartão de visita com a Nix atendente: abre só pelo pedido da Nix (os botões da página vão ao WhatsApp) */
+  nixOnly?: boolean;
 };
 
 type Slot = { slot_time: string; professional_ids: string[] };
@@ -77,7 +79,7 @@ declare global {
 // ---------------------------------------------------------------------
 // PARTE 2 — Componente
 // ---------------------------------------------------------------------
-export function BookingWizard({ slug, businessName, whatsapp, services, professionals, hours, onlineClosed = false, petMode = false, petCells }: Props) {
+export function BookingWizard({ slug, businessName, whatsapp, services, professionals, hours, onlineClosed = false, petMode = false, petCells, nixOnly = false }: Props) {
   const supabase = useMemo(() => createClient(), []);
 
   const [open, setOpen] = useState(false);
@@ -103,6 +105,8 @@ export function BookingWizard({ slug, businessName, whatsapp, services, professi
   const [done, setDone] = useState<Confirmation | null>(null);
   const [limitHit, setLimitHit] = useState(false);
   const [token, setToken] = useState("");
+  // 103: pedido montado pela Nix (conversa da vitrine): horário já escolhido, sempre aguardando
+  const [nixChat, setNixChat] = useState<string | null>(null);
 
   const service = services.find((s) => s.id === serviceId) ?? null;
   const closedDays = hours.filter((h) => h.closed).map((h) => h.weekday);
@@ -111,6 +115,7 @@ export function BookingWizard({ slug, businessName, whatsapp, services, professi
   // Abre pelo evento disparado pelos botões "Agendar"
   useEffect(() => {
     const handler = (e: Event) => {
+      if (nixOnly) return;
       const id = (e as CustomEvent<{ serviceId?: string }>).detail?.serviceId;
       reset();
       if (id) {
@@ -119,9 +124,26 @@ export function BookingWizard({ slug, businessName, whatsapp, services, professi
       }
       setOpen(true);
     };
+    // 103: cartão da Nix → direto em “Seus dados”, com serviço, profissional, data e horário
+    const nixHandler = (e: Event) => {
+      const d = (e as CustomEvent<NixBookDetail>).detail;
+      if (!d?.chatId || !d.serviceId || !d.date || !d.time) return;
+      reset();
+      setNixChat(d.chatId);
+      setServiceId(d.serviceId);
+      setProId(d.professionalId ?? ANY);
+      setDate(new Date(`${d.date}T12:00:00`));
+      setTime(d.time);
+      setStep(3);
+      setOpen(true);
+    };
     window.addEventListener(BOOK_EVENT, handler);
-    return () => window.removeEventListener(BOOK_EVENT, handler);
-  }, []);
+    window.addEventListener(NIX_BOOK_EVENT, nixHandler);
+    return () => {
+      window.removeEventListener(BOOK_EVENT, handler);
+      window.removeEventListener(NIX_BOOK_EVENT, nixHandler);
+    };
+  }, [nixOnly]);
 
   // Carrega quais serviços cada profissional atende (uma vez)
   useEffect(() => {
@@ -145,7 +167,7 @@ export function BookingWizard({ slug, businessName, whatsapp, services, professi
 
   // Busca horários livres sempre que muda data/serviço/profissional
   useEffect(() => {
-    if (!date || !serviceId) return;
+    if (!date || !serviceId || nixChat) return; // pedido da Nix: o horário já veio escolhido
     let cancel = false;
     setLoadingSlots(true);
     setTime(null);
@@ -164,7 +186,7 @@ export function BookingWizard({ slug, businessName, whatsapp, services, professi
     return () => {
       cancel = true;
     };
-  }, [date, serviceId, proId, slug, supabase]);
+  }, [date, serviceId, proId, slug, supabase, nixChat]);
 
   function reset() {
     setStep(0);
@@ -178,6 +200,7 @@ export function BookingWizard({ slug, businessName, whatsapp, services, professi
     setLimitHit(false);
     setToken("");
     setPetName("");
+    setNixChat(null);
   }
 
   async function submit() {
@@ -197,6 +220,7 @@ export function BookingWizard({ slug, businessName, whatsapp, services, professi
       professionalId: proId === ANY ? null : proId,
       token,
       ...(petMode ? { petName, petSize, petCoatType: petCoat } : {}),
+      ...(nixChat ? { nixChat } : {}),
     });
     setSending(false);
     if (!r) return;
@@ -207,6 +231,10 @@ export function BookingWizard({ slug, businessName, whatsapp, services, professi
       window.dispatchEvent(new Event(TURNSTILE_RESET));
       setError(r.error);
       if (r.code === "LIMITE_ESPACO" || r.code === "LIMITE_DIARIO") setLimitHit(true);
+      if (r.code === "HORARIO_INDISPONIVEL" && nixChat) {
+        setError("Esse horário acabou de ser reservado. Volte para a Nix e escolha outro horário.");
+        return;
+      }
       if (r.code === "HORARIO_INDISPONIVEL") {
         setStep(2);
         setDate(new Date(date)); // força recarregar os horários
@@ -237,7 +265,7 @@ export function BookingWizard({ slug, businessName, whatsapp, services, professi
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="max-h-[92svh] w-[calc(100%-1rem)] max-w-xl overflow-y-auto rounded-2xl p-4 sm:p-6 md:p-8">
-        {onlineClosed ? (
+        {onlineClosed && !nixChat ? (
           /* ---------- SEM AGENDAMENTO ONLINE (52) ---------- */
           <div className="text-center" data-testid="agendamento-online-indisponivel">
             <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-secondary text-primary">
@@ -306,7 +334,7 @@ export function BookingWizard({ slug, businessName, whatsapp, services, professi
           <>
             <DialogHeader className="text-left">
               <div className="flex items-center gap-2">
-                {step > 0 && (
+                {step > 0 && !nixChat && (
                   <button
                     onClick={() => setStep(step - 1)}
                     className="-ml-2 grid h-11 w-11 place-items-center rounded-full hover:bg-secondary"
@@ -317,7 +345,7 @@ export function BookingWizard({ slug, businessName, whatsapp, services, professi
                   </button>
                 )}
                 <p className="text-sm text-muted-foreground">
-                  Passo {step + 1} de 4
+                  {nixChat ? "Pedido montado com a Nix" : `Passo ${step + 1} de 4`}
                 </p>
               </div>
               <DialogTitle className="font-heading text-3xl">{STEPS[step]}</DialogTitle>
@@ -628,7 +656,7 @@ function ProOption(props: {
 // ---------------------------------------------------------------------
 const TURNSTILE_RESET = "genix:turnstile-reset";
 
-function TurnstileWidget({ onToken }: { onToken: (t: string) => void }) {
+export function TurnstileWidget({ onToken }: { onToken: (t: string) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
   const [ready, setReady] = useState(typeof window !== "undefined" && !!window.turnstile);

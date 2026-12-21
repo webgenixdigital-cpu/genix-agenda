@@ -65,6 +65,15 @@ export default function PrivacidadePage() {
             ação proposta, confirmada ou cancelada fica registrada, sem o texto da conversa.
           </li>
           <li>
+            Nix atendente na vitrine (Anthropic, modelo Claude, pela API comercial, sem uso das conversas para treinar
+            modelos): quando o espaço contrata o adicional, o visitante da página do espaço pode conversar com a Nix. Ela
+            recebe só as mensagens digitadas e os dados públicos da página (serviços, preços, profissionais, endereço,
+            horário de funcionamento e horários livres). A Nix não pede nome, WhatsApp nem outros dados pessoais: eles são
+            preenchidos pelo próprio visitante no formulário do pedido, que não passa pela Nix. Não guardamos o texto da
+            conversa; ficam só a data, a contagem de mensagens, o custo e, para limitar abusos, um código gerado a partir
+            do endereço IP (sem o IP em si).
+          </li>
+          <li>
             Transcrição do comando de voz da Nix (Google, modelo Gemini, pela API paga): no nível Assistente, quando a
             matriz ou a recepção grava um pedido por voz, o áudio é enviado para ser transcrito em texto e é descartado
             em seguida, sem ficar guardado no Genix Agenda. O texto transcrito segue para a Nix como uma pergunta

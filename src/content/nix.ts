@@ -245,3 +245,34 @@ export const NIX_ATENDENTE_TEXT = {
     generic: "Não foi possível concluir agora. Tente de novo em instantes.",
   },
 } as const;
+
+/** Nix atendente NA VITRINE (103, etapa 3): textos para o cliente final. Nunca citar limites internos. */
+export const NIX_VITRINE_TEXT = {
+  button: "Tirar dúvidas com a Nix",
+  title: "Nix, atendente virtual",
+  subtitle: (name: string) => `Tiro dúvidas sobre ${name}, mostro os horários livres e monto o seu pedido.`,
+  start: "Começar a conversa",
+  robot: "Confirme que você não é um robô para começar.",
+  hello: (name: string) =>
+    `Oi! Eu sou a Nix, atendente virtual de ${name}. Posso tirar dúvidas sobre serviços e preços, mostrar horários livres e montar o seu pedido. Como posso ajudar?`,
+  placeholder: "Escreva sua dúvida",
+  send: "Enviar",
+  thinking: "A Nix está escrevendo",
+  suggestions: ["Quais serviços vocês fazem?", "Tem horário amanhã?", "Qual o endereço?"],
+  privacy: "Não envie nome, telefone ou dados pessoais aqui. Eles vão só no formulário do pedido.",
+  cardTitle: "Seu pedido",
+  cardWaiting: "O espaço confirma o horário depois que você enviar.",
+  cardSend: "Enviar pedido",
+  cardWith: (n: string | null) => (n ? `com ${n}` : "com qualquer profissional"),
+  ended: "Esta conversa terminou. Para continuar, use os botões da página ou o WhatsApp do espaço.",
+  errors: {
+    off: "A Nix não está atendendo agora. Use os botões da página ou o WhatsApp do espaço.",
+    tooMany: "Muitas mensagens em pouco tempo. Espere alguns minutos e tente de novo.",
+    busy: "A Nix já atendeu muita gente hoje. Use os botões da página ou o WhatsApp do espaço.",
+    expired: "Esta conversa terminou. Para continuar, use os botões da página ou o WhatsApp do espaço.",
+    chatLimit: "Esta conversa chegou ao fim. Se ainda tiver dúvidas, fale com o espaço pelo WhatsApp.",
+    empty: "Escreva sua mensagem.",
+    tooLong: "Mensagem muito longa. Escreva em até 500 caracteres.",
+    generic: "A Nix não conseguiu responder agora. Tente de novo em instantes.",
+  },
+} as const;

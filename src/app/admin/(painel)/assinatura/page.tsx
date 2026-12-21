@@ -518,6 +518,7 @@ export default async function AssinaturaPage({ searchParams }: { searchParams: {
           canContract={canContractAddon(plan)}
           isBasic={plan.kind === "basico"}
           monthly={brl(nixPrice.monthly)}
+          perDay={brl(Math.round((nixPrice.monthly / 30) * 100) / 100)}
           topup={brl(nixPrice.topup)}
         />
       )}

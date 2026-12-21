@@ -201,6 +201,17 @@ export const NIX_ATENDENTE_TEXT = {
     "Ela só usa o que já está na sua vitrine: nunca vê seus clientes nem o seu caixa.",
   ],
   price: (v: string) => `${v} por mês, no cartão de crédito`,
+  promo: {
+    kicker: "Adicional · Nix atendente",
+    headline: "Seus clientes atendidos na hora, mesmo enquanto você trabalha.",
+    perDay: "por dia",
+    monthly: (v: string) => `${v} por mês, no cartão de crédito. Cancele quando quiser.`,
+    highlights: [
+      { title: "Atende 24 horas", text: "Responde dúvidas sobre serviços, preços e endereço na hora, até de madrugada." },
+      { title: "Só horários livres de verdade", text: "Consulta a sua agenda e oferece apenas o que está livre, sem conflito." },
+      { title: "Pedido pronto para você", text: "Monta o pedido com serviço, dia e horário e manda para você confirmar." },
+    ],
+  },
   basicNote: "No plano Básico seu link continua como cartão de visita; a Nix é quem recebe os pedidos.",
   needsPaidPlan: "Disponível para quem tem um plano pago (Básico, Profissional ou Equipe).",
   contract: "Contratar a Nix atendente",
@@ -217,6 +228,10 @@ export const NIX_ATENDENTE_TEXT = {
     `As conversas deste ciclo acabaram. Ela volta sozinha na renovação${renew ? ` (${dataBR(renew)})` : ""} ou agora, com uma recarga.`,
   recharge: (v: string) => `Recarga de ${v}`,
   rechargeCard: "Pagar no cartão",
+  rechargeCardConfirm: (v: string) =>
+    `Cobrar ${v} agora no cartão da sua assinatura da Nix atendente? Se não houver cartão salvo, abrimos a página de pagamento.`,
+  rechargePaid: (last4: string | null) => `Recarga paga${last4 ? ` no cartão final ${last4}` : ""}. A Nix já voltou a atender.`,
+  rechargeProcessing: "Recarga enviada ao cartão. Assim que for aprovada, a Nix volta a atender.",
   rechargePix: "Pagar no Pix",
   rechargePending: "Recarga aguardando pagamento",
   overdue: "Pagamento da Nix atendente em aberto",

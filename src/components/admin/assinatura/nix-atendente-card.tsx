@@ -3,7 +3,8 @@
 // Nix atendente (adicional da 103, etapa 2): contratar, pagar, recarga, cancelar e a chave.
 // O limite interno de conversas nunca aparece: no teto a Nix só “descansa”.
 import { useTransition } from "react";
-import { ExternalLink, Loader2, MessageCircleHeart } from "lucide-react";
+import Image from "next/image";
+import { CalendarCheck, Clock, ExternalLink, Loader2, MessageCircleHeart, Sparkles, Zap } from "lucide-react";
 import { toast } from "sonner";
 import {
   buyNixAtendenteRecharge,
@@ -29,8 +30,12 @@ export type NixAtendenteCardProps = {
   canContract: boolean;
   isBasic: boolean;
   monthly: string;
+  /** mensalidade ÷ 30 */
+  perDay: string;
   topup: string;
 };
+
+const HIGHLIGHT_ICONS = [Clock, Zap, CalendarCheck];
 
 type ActionResult = { ok: true; invoiceUrl?: string; message?: string } | { ok: false; error: string } | undefined;
 
@@ -70,7 +75,10 @@ export function NixAtendenteCard(p: NixAtendenteCardProps) {
           className="h-11"
           disabled={pending}
           data-testid="btn-nix-atendente-recarga-cartao"
-          onClick={() => run(() => buyNixAtendenteRecharge({ billingType: "CREDIT_CARD" }))}
+          onClick={async () => {
+            if (!(await ask(T.rechargeCardConfirm(p.topup), { title: T.recharge(p.topup), confirmLabel: T.rechargeCard, testId: "confirmar-nix-atendente-recarga-cartao" }))) return;
+            run(() => buyNixAtendenteRecharge({ billingType: "CREDIT_CARD" }));
+          }}
         >
           {spin ?? T.rechargeCard}
         </Button>
@@ -96,21 +104,51 @@ export function NixAtendenteCard(p: NixAtendenteCardProps) {
       data-testid="nix-atendente-card"
       id="nix-atendente"
     >
-      <p className="text-sm text-muted-foreground">{T.pitch}</p>
+      {!contractable && <p className="text-sm text-muted-foreground">{T.pitch}</p>}
 
       {/* Não contratada */}
+      {/* Não contratada: card de destaque com a Nix, custo por dia e 3 vantagens (pedido de 21/12) */}
       {contractable && (
-        <>
-          <ul className="list-disc space-y-1 pl-5 text-sm">
-            {T.bullets.map((b) => (
-              <li key={b}>{b}</li>
-            ))}
+        <div
+          className="relative overflow-hidden rounded-2xl bg-[#1C1917] bg-none p-5 text-[#F5D9B4] sm:p-6"
+          data-testid="nix-atendente-destaque"
+        >
+          <div className="grid items-center gap-5 sm:grid-cols-[1fr_auto]">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[#F2C078]">{T.promo.kicker}</p>
+              <p className="mt-1 font-heading text-2xl leading-tight text-white sm:text-3xl">{T.promo.headline}</p>
+              <p className="mt-3 flex flex-wrap items-baseline gap-x-2" data-testid="nix-atendente-preco-dia">
+                <span className="font-heading text-4xl font-bold text-[#F2C078]">{p.perDay}</span>
+                <span className="text-sm">{T.promo.perDay}</span>
+              </p>
+              <p className="text-xs text-[#F5D9B4]/80">{T.promo.monthly(p.monthly)}</p>
+            </div>
+            <Image
+              src="/nix/poses/agenda.webp"
+              alt="Nix, a atendente virtual"
+              width={180}
+              height={180}
+              className="order-first mx-auto h-36 w-36 object-contain drop-shadow-xl sm:order-none sm:h-44 sm:w-44"
+            />
+          </div>
+
+          <ul className="mt-5 grid gap-3 sm:grid-cols-3" data-testid="nix-atendente-vantagens">
+            {T.promo.highlights.map(({ title, text }, i) => {
+              const Icon = HIGHLIGHT_ICONS[i] ?? Sparkles;
+              return (
+                <li key={title} className="rounded-xl bg-white/10 p-3">
+                  <Icon className="h-5 w-5 text-[#F2C078]" aria-hidden />
+                  <p className="mt-1.5 font-semibold text-white">{title}</p>
+                  <p className="mt-0.5 text-sm text-[#F5D9B4]/90">{text}</p>
+                </li>
+              );
+            })}
           </ul>
-          <p className="text-sm font-medium">{T.price(p.monthly)}</p>
-          {p.isBasic && <p className="text-sm text-muted-foreground">{T.basicNote}</p>}
+
+          {p.isBasic && <p className="mt-4 text-sm text-[#F5D9B4]/90">{T.basicNote}</p>}
           {p.canContract ? (
             <Button
-              className="h-11"
+              className="mt-4 h-12 w-full bg-[#F2C078] text-base font-semibold text-[#1C1917] hover:bg-[#F2C078]/90 sm:w-auto sm:px-8"
               disabled={pending}
               data-testid="btn-nix-atendente-contratar"
               onClick={async () => {
@@ -121,11 +159,11 @@ export function NixAtendenteCard(p: NixAtendenteCardProps) {
               {spin ?? T.contract}
             </Button>
           ) : (
-            <p className="rounded-xl bg-secondary p-3 text-sm" data-testid="nix-atendente-precisa-plano">
+            <p className="mt-4 rounded-xl bg-white/10 p-3 text-sm" data-testid="nix-atendente-precisa-plano">
               {T.needsPaidPlan}
             </p>
           )}
-        </>
+        </div>
       )}
 
       {/* Aguardando a 1ª cobrança */}

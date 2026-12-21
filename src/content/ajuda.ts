@@ -189,6 +189,23 @@ const AJUDA_TEXTOS = {
       "Cada espaço tem um limite de pedidos por dia (Consultora 15, Assistente 40) e um limite de uso por mês. Acabou, a Nix volta no dia seguinte (ou no dia 1º); todas as funções continuam nas telas normalmente.",
     ],
   },
+  "nix-atendente": {
+    titulo: "Nix atendente",
+    serve:
+      "Coloca a Nix na sua vitrine para atender seus clientes: ela tira dúvidas sobre serviços e preços, mostra os horários livres e monta o pedido de agendamento, que chega para você confirmar.",
+    passos: [
+      "Toque em “Contratar a Nix atendente” e pague no cartão de crédito. A cobrança é mensal e separada do seu plano.",
+      "Assim que o pagamento é aprovado, a Nix começa a atender no seu link.",
+      "Os pedidos feitos com a Nix chegam sempre aguardando a sua confirmação, mesmo que a sua vitrine confirme sozinha.",
+      "Para tirar a Nix da vitrine sem cancelar, desligue a chave. Para parar de pagar, toque em “Cancelar a Nix atendente”.",
+    ],
+    atencao: [
+      "É um adicional para quem tem um plano pago (Básico, Profissional ou Equipe). No Básico, o link continua como cartão de visita e a Nix é quem recebe os pedidos.",
+      "Se a Nix ficar descansando, ela volta sozinha na renovação do mês ou na hora, com uma recarga (cartão ou Pix).",
+      "Ao cancelar, ela continua atendendo até o fim do mês já pago, sem novas cobranças.",
+      "A Nix usa só o que já está público na sua vitrine. Ela não vê seus clientes, a sua agenda completa nem o seu caixa. O nome e o WhatsApp do cliente são preenchidos por ele no formulário, fora da conversa.",
+    ],
+  },
   metas: {
     titulo: "Metas",
     serve:

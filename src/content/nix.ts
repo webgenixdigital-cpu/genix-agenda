@@ -183,3 +183,65 @@ export const NIX_OPEN_EVENT = "genix:nix-abrir";
 
 /** O que o card do Início pede ao abrir a Nix: perguntar já, deixar o pedido escrito ou gravar a voz */
 export type NixOpenDetail = { pergunta?: string; rascunho?: string; gravar?: boolean };
+
+/**
+ * Nix atendente (103): adicional que atende o cliente final na vitrine. Preço vem do banco
+ * (addon_offer); o teto interno de uso NUNCA aparece nos textos (decisão de 18/12).
+ */
+const dataBR = (iso: string) =>
+  new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" }).format(new Date(iso));
+
+export const NIX_ATENDENTE_TEXT = {
+  title: "Nix atendente",
+  pitch:
+    "A Nix atende seus clientes na sua vitrine: tira dúvidas sobre serviços e preços, mostra os horários livres e manda o pedido de agendamento para você confirmar no Início.",
+  bullets: [
+    "Funciona 24 horas, direto no seu link.",
+    "Todo pedido chega aguardando a sua confirmação.",
+    "Ela só usa o que já está na sua vitrine: nunca vê seus clientes nem o seu caixa.",
+  ],
+  price: (v: string) => `${v} por mês, no cartão de crédito`,
+  basicNote: "No plano Básico seu link continua como cartão de visita; a Nix é quem recebe os pedidos.",
+  needsPaidPlan: "Disponível para quem tem um plano pago (Básico, Profissional ou Equipe).",
+  contract: "Contratar a Nix atendente",
+  contractConfirm: (v: string) =>
+    `A cobrança de ${v} por mês vem no cartão, separada do seu plano. Você vai para a página de pagamento; assim que for aprovada, a Nix começa a atender na sua vitrine.`,
+  waiting: "Aguardando o pagamento",
+  waitingText: "Assim que o pagamento for aprovado, a Nix começa a atender na sua vitrine.",
+  openInvoice: "Abrir pagamento",
+  giveUp: "Desistir",
+  active: "Atendendo na sua vitrine",
+  renews: (iso: string) => `Renova em ${dataBR(iso)}.`,
+  sleeping: "A Nix está descansando",
+  sleepingText: (renew: string | null) =>
+    `As conversas deste ciclo acabaram. Ela volta sozinha na renovação${renew ? ` (${dataBR(renew)})` : ""} ou agora, com uma recarga.`,
+  recharge: (v: string) => `Recarga de ${v}`,
+  rechargeCard: "Pagar no cartão",
+  rechargePix: "Pagar no Pix",
+  rechargePending: "Recarga aguardando pagamento",
+  overdue: "Pagamento da Nix atendente em aberto",
+  overdueText: "Enquanto o pagamento não for aprovado, a Nix fica descansando na sua vitrine.",
+  cancelled: (iso: string) => `Cancelada. A Nix atende até ${dataBR(iso)}.`,
+  cancelledUntil: (iso: string) => `Cancelada. A Nix atende até ${dataBR(iso)} e não há novas cobranças.`,
+  cancelledNow: "Cancelada. Não há novas cobranças.",
+  courtesy: "Cortesia da Genix",
+  cancelNowConfirm: "Cancelar a Nix atendente? O pagamento em aberto deixa de ser cobrado e a Nix sai da sua vitrine.",
+  cancel: "Cancelar a Nix atendente",
+  cancelConfirm: "Cancelar a Nix atendente? Ela continua atendendo até o fim do mês já pago e não há novas cobranças.",
+  switchLabel: "A Nix atende na minha vitrine",
+  switchOff: "Desligada: a vitrine fica como antes, sem a Nix. A cobrança continua; para parar de pagar, cancele.",
+  errors: {
+    onlyOwner: "Somente o dono do espaço pode contratar ou cancelar a Nix atendente.",
+    unavailable: "A Nix atendente ainda não está disponível. Tente de novo em breve.",
+    needsPaidPlan: "A Nix atendente é para quem tem um plano pago (Básico, Profissional ou Equipe). Assine um plano primeiro.",
+    courtesy: "Este espaço tem a Nix atendente como cortesia da Genix.",
+    alreadyActive: "A Nix atendente já está contratada.",
+    alreadyPending: "Já existe um pagamento da Nix atendente aguardando. Abra o pagamento ou desista para começar de novo.",
+    stillValid: "A Nix atendente ainda vale até o fim do mês pago. Depois dessa data você pode contratar de novo.",
+    noCustomer: "Não encontramos os dados de cobrança do espaço. Fale com a Genix para contratar.",
+    noInvoice: "Não há pagamento em aberto da Nix atendente.",
+    notContracted: "A Nix atendente não está contratada neste espaço.",
+    chooseMethod: "Escolha cartão ou Pix.",
+    generic: "Não foi possível concluir agora. Tente de novo em instantes.",
+  },
+} as const;

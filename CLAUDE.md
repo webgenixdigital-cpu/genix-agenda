@@ -72,6 +72,7 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
 | `GEMINI_API_KEY` / `GEMINI_MODEL` | **só servidor** | sem uso no chat desde a 82; só a transcrição do comando de voz da Nix (4b; modelo padrão `gemini-3.6-flash`, `lib/nix/voice.ts`) |
 | `NIX_VOICE_ENABLED` | só servidor | `1` liga o comando de voz e o “Ouvir resposta” da Nix (4b, nível Assistente); precisa da `GEMINI_API_KEY`. Chave de volta: tirar e redeploy |
 | `NIX_VOICE_USD_IN` / `NIX_VOICE_USD_OUT` | só servidor | opcionais; preço de referência da transcrição (US$ por 1 milhão de tokens; padrão 1 e 3) para o teto do mês |
+| `NIX_ATENDENTE_ENABLED` | só servidor | `1` mostra o card “Nix atendente” na Assinatura e libera contratar/recarga (103, etapa 2). Ligar só quando a Nix estiver na vitrine (etapa 3). Desligar esconde a venda; quem já contratou continua sendo cobrado pelo Asaas |
 
 - Nunca prefixar segredos com `NEXT_PUBLIC_`. Nunca importar `lib/supabase/admin.ts` em componente `"use client"`.
 - No `.env.local`, a chave do Asaas começa com `$`: escrever `ASAAS_API_KEY=\$aact_...` (na Vercel, sem a barra).
@@ -600,6 +601,14 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     IP) → `nix_vitrine_add` (desconta do ciclo, depois das recargas). `create_public_booking(..., p_nix_chat)`: conversa
     do mesmo espaço, até 2 h, 1 pedido por conversa (`CONVERSA_INVALIDA`). Tudo só service role, exceto `addon_offer()`
     (preço público), `my_nix_atendente()` (matriz, uso em %) e `save_nix_atendente_enabled` (chave da matriz).
+    **Cobrança (etapa 2, sem migration):** server actions em `admin/(painel)/assinatura/addon-actions.ts` (só a matriz,
+    `canContractAddon` em `lib/addons.ts`): contratar = assinatura **própria** no Asaas (CREDIT_CARD, MONTHLY, vence hoje,
+    `externalReference` `addon:nix_atendente:<bid>`, mesmo cliente Asaas do plano) + linha `aguardando_pagamento`;
+    cancelar = DELETE no Asaas, ativa vira `cancelado` com `cancel_at` = fim do ciclo pago, senão `encerrado`; recarga =
+    avulsa cartão ou Pix (`addon_credit:<id>`, 1 aguardando por vez). Webhook: pago → `addon_cycle_open` até o próximo
+    vencimento; vencida/estorno → `inadimplente` (dormente); assinatura removida → cancelado/encerrado; recarga paga →
+    `addon_credit_paid`, estornada → `addon_credit_refund`. Card `NixAtendenteCard` na Assinatura (só com
+    `NIX_ATENDENTE_ENABLED=1`), ajuda `nix-atendente`, textos `NIX_ATENDENTE_TEXT` (`content/nix.ts`; nunca citar o limite).
     Análise e etapas: https://claude.ai/artifact/HrRNg8jAYjMNvNp6WFQYsg
 - **Metas (58, Profissional e Equipe):** `business_goals` (faturamento, atendimentos, ticket médio, clientes novos; período
   até 366 dias; `professional_id` só no Equipe). Tela `/admin/metas` (fora do Financeiro): matriz e recepção criam/editam,

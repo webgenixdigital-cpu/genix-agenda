@@ -21,6 +21,8 @@ import { CancelSubscriptionButton } from "@/components/admin/assinatura/cancel-b
 import { CancelPlanChangeButton, ChangePlanButton } from "@/components/admin/assinatura/change-plan";
 import { BillingSummary, type BillingChange } from "@/components/admin/assinatura/billing-summary";
 import { ReferralCard } from "@/components/admin/assinatura/referral-card";
+import { NixAtendenteCard } from "@/components/admin/assinatura/nix-atendente-card";
+import { addonPrice, canContractAddon, getNixAtendente, nixAtendenteSales } from "@/lib/addons";
 import type { ReferralItem, ReferralRewards } from "@/lib/referral-public";
 
 export const dynamic = "force-dynamic";
@@ -90,6 +92,11 @@ export default async function AssinaturaPage({ searchParams }: { searchParams: {
     // Indique e ganhe (56): só a matriz (a função devolve null para os outros papéis)
     role === "owner" ? supabase.rpc("my_referrals") : Promise.resolve({ data: null }),
   ]);
+  // Nix atendente (103): só a matriz, e só depois de liberada a venda (NIX_ATENDENTE_ENABLED)
+  const [nixAtendente, nixPrice] =
+    role === "owner" && nixAtendenteSales()
+      ? await Promise.all([getNixAtendente(business.id), addonPrice()])
+      : [null, null];
   const referrals = referralsRaw as
     | { code: string | null; rewards: Partial<Record<keyof ReferralRewards, number | string>>; items: ReferralItem[] }
     | null;
@@ -502,6 +509,17 @@ export default async function AssinaturaPage({ searchParams }: { searchParams: {
             <p className="text-sm text-muted-foreground">Os planos ainda não estão disponíveis para assinatura. Tente de novo em instantes.</p>
           )}
         </PanelCard>
+      )}
+
+      {/* Nix atendente (103): adicional próprio, cartão, mensal */}
+      {nixAtendente && nixPrice && (
+        <NixAtendenteCard
+          {...nixAtendente}
+          canContract={canContractAddon(plan)}
+          isBasic={plan.kind === "basico"}
+          monthly={brl(nixPrice.monthly)}
+          topup={brl(nixPrice.topup)}
+        />
       )}
 
       {/* Indique e ganhe (56): só a matriz */}

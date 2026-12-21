@@ -217,7 +217,7 @@ export default async function VitrinePage({ params }: Props) {
 
   const page = (
     <>
-      <SiteHeader origin={home} />
+      <SiteHeader origin={home} showDirectory={false} />
 
       <main className="pb-24 md:pb-0">
         {/* ---------- HERO ---------- */}

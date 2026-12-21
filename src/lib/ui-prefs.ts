@@ -19,3 +19,7 @@ export function setPrefCookie(name: string, value: string | null) {
       ? `${name}=; path=/admin; max-age=0; samesite=lax${secure}`
       : `${name}=${value}; path=/admin; max-age=31536000; samesite=lax${secure}`;
 }
+
+/** avisos do Início (etapa 5): “Ver depois” = cookie `genix_aviso_<id>` por alguns dias */
+export const HOME_NOTICE_COOKIE = "genix_aviso_";
+export const HOME_NOTICE_SNOOZE_DAYS = 7;

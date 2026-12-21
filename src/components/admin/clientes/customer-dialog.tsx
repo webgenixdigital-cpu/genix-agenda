@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { dropQueryParam } from "@/lib/url-param";
 import { ReadOnlyLink, usePlanFlags } from "@/components/admin/plan-flags";
 import { useRouter } from "next/navigation";
 import { Loader2, Pencil, Plus, ShieldAlert, Trash2 } from "lucide-react";
@@ -25,7 +26,8 @@ type Customer = {
 // ---------------------------------------------------------------------
 // PARTE 1 — Diálogo de cadastro / edição
 // ---------------------------------------------------------------------
-export function CustomerDialog({ customer }: { customer?: Customer }) {
+/** autoOpen (etapa 5): “Novo cliente” do Início abre direto (`/admin/clientes?novo=1`) */
+export function CustomerDialog({ customer, autoOpen = false }: { customer?: Customer; autoOpen?: boolean }) {
   const router = useRouter();
   const { readOnly } = usePlanFlags();   // 59: Grátis vencido = só consulta
   const [open, setOpen] = useState(false);
@@ -58,6 +60,13 @@ export function CustomerDialog({ customer }: { customer?: Customer }) {
     setError(null);
     setOpen(true);
   }
+
+  useEffect(() => {
+    if (!autoOpen || customer || readOnly) return;
+    openDialog();
+    dropQueryParam("novo");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoOpen]);
 
   function submit() {
     setError(null);

@@ -14,7 +14,7 @@ import { brl } from "@/lib/format";
 import { loadCashMonthly, loadCashSummary } from "@/lib/cash-data";
 import { presetRange } from "@/lib/cash-period";
 import { PanelCard } from "@/components/ui/panel-card";
-import { RevenueChart } from "@/components/admin/financeiro/revenue-chart";
+import { RevenueChartLazy } from "@/components/admin/financeiro/revenue-chart-lazy";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -129,7 +129,7 @@ export default async function FinanceiroPage({ searchParams }: Props) {
         </div>
         {chart && (
           <PanelCard title="Últimos 6 meses" icon={BarChart3} bodyClassName="p-5">
-            <RevenueChart data={chart} />
+            <RevenueChartLazy data={chart} />
           </PanelCard>
         )}
       </section>

@@ -294,22 +294,37 @@ export const NIX_ATENDENTE_TEXT = {
 /** Nix atendente NA VITRINE (103, etapa 3): textos para o cliente final. Nunca citar limites internos. */
 export const NIX_VITRINE_TEXT = {
   button: "Tirar dúvidas com a Nix",
-  title: "Nix, atendente virtual",
-  subtitle: (name: string) => `Tiro dúvidas sobre ${name}, mostro os horários livres e monto o seu pedido.`,
+  title: "Nix, atendente I.A.",
+  subtitle: (name: string) => `À sua disposição em ${name}: dúvidas, horários e pedidos.`,
+  /** recepção ao abrir a vitrine (pedido de 22/12): cordial, explica a ajuda e deixa a pessoa à vontade */
+  welcome: {
+    title: "Olá! Que bom receber você aqui.",
+    intro: (name: string) => `Sou a Nix, atendente I.A. de ${name}.`,
+    offer:
+      "Você pode fazer o seu pedido comigo: tiro suas dúvidas, mostro os horários livres e ajudo você a montar o pedido e enviar para aprovação.",
+    /** com agendamento online na página */
+    alone: "Se preferir fazer o pedido por conta própria, fique à vontade. Estarei aqui: se precisar, é só me chamar.",
+    /** cartão de visita (Básico): sem a Nix, o caminho é o WhatsApp do espaço */
+    aloneCard: "Se preferir falar direto com o espaço pelo WhatsApp, fique à vontade. Estarei aqui: se precisar, é só me chamar.",
+    accept: "Quero a ajuda da Nix",
+    decline: "Agora não, agradeço",
+    close: "Fechar a recepção da Nix",
+  },
+  buttonShort: "Posso ajudar?",
   start: "Começar a conversa",
-  robot: "Confirme que você não é um robô para começar.",
+  robot: "Que bom ter você aqui! Só preciso confirmar que você não é um robô, e já começamos.",
   hello: (name: string) =>
-    `Oi! Eu sou a Nix, atendente virtual de ${name}. Posso tirar dúvidas sobre serviços e preços, mostrar horários livres e montar o seu pedido. Como posso ajudar?`,
-  placeholder: "Escreva sua dúvida",
+    `Olá! É um prazer atender você. Sou a Nix, atendente I.A. de ${name}. Posso tirar suas dúvidas, mostrar os horários livres e montar o seu pedido para aprovação do espaço.\n\nPor onde gostaria de começar?`,
+  placeholder: "Escreva sua mensagem",
   send: "Enviar",
   thinking: "A Nix está escrevendo",
-  suggestions: ["Quais serviços vocês fazem?", "Tem horário amanhã?", "Qual o endereço?"],
+  suggestions: ["Quero fazer um pedido", "Quais serviços vocês fazem?", "Tem horário amanhã?", "Qual o endereço?"],
   privacy: "Não envie nome, telefone ou dados pessoais aqui. Eles vão só no formulário do pedido.",
   cardTitle: "Seu pedido",
-  cardWaiting: "O espaço confirma o horário depois que você enviar.",
+  cardWaiting: "Depois que você enviar, o espaço analisa e confirma o horário.",
   cardSend: "Enviar pedido",
   cardWith: (n: string | null) => (n ? `com ${n}` : "com qualquer profissional"),
-  ended: "Esta conversa terminou. Para continuar, use os botões da página ou o WhatsApp do espaço.",
+  ended: "Obrigada pela conversa! Para continuar, use os botões da página ou o WhatsApp do espaço.",
   errors: {
     off: "A Nix não está atendendo agora. Use os botões da página ou o WhatsApp do espaço.",
     tooMany: "Muitas mensagens em pouco tempo. Espere alguns minutos e tente de novo.",

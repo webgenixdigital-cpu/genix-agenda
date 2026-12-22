@@ -554,7 +554,7 @@ export default async function VitrinePage({ params }: Props) {
       />
       )}
 
-      {nixOn && <NixVitrine slug={b.slug} businessName={b.name} />}
+      {nixOn && <NixVitrine slug={b.slug} businessName={b.name} cardOnly={cardOnly} />}
 
       {/* WhatsApp flutuante (no cartão, quem desenha é o CardCartProvider) */}
       {!cardOnly && wa && (

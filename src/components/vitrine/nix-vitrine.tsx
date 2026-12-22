@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { CalendarCheck, Loader2, SendHorizontal } from "lucide-react";
+import { CalendarCheck, Loader2, MessageCircle, SendHorizontal, X } from "lucide-react";
 import { askNixVitrine, startNixVitrine } from "@/app/v/[slug]/nix-actions";
 import { NIX_BOOK_EVENT, type NixBookDetail } from "@/components/vitrine/book-trigger";
 import { TurnstileWidget } from "@/components/vitrine/booking-wizard";
@@ -20,8 +20,12 @@ import { cn } from "@/lib/utils";
 
 type Msg = { role: "user" | "assistant"; text: string; card?: VitrineCard; error?: boolean };
 
-export function NixVitrine({ slug, businessName }: { slug: string; businessName: string }) {
+/** a recepção espera a página aparecer antes de entrar */
+const WELCOME_DELAY_MS = 900;
+
+export function NixVitrine({ slug, businessName, cardOnly = false }: { slug: string; businessName: string; cardOnly?: boolean }) {
   const [open, setOpen] = useState(false);
+  const [welcome, setWelcome] = useState(false);
   const [token, setToken] = useState("");
   const [chatId, setChatId] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
@@ -33,6 +37,30 @@ export function NixVitrine({ slug, businessName }: { slug: string; businessName:
   const endRef = useRef<HTMLDivElement>(null);
 
   const onToken = useCallback((t: string) => setToken(t), []);
+
+  // Recepção ao abrir a vitrine: 1 vez por visita (aba); não entra por cima de outro diálogo
+  const welcomeKey = `genix_nix_recepcao_${slug}`;
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem(welcomeKey)) return;
+    } catch {
+      // navegador sem armazenamento: a recepção aparece em toda abertura
+    }
+    const t = setTimeout(() => {
+      if (!document.querySelector('[role="dialog"]')) setWelcome(true);
+    }, WELCOME_DELAY_MS);
+    return () => clearTimeout(t);
+  }, [welcomeKey]);
+
+  function closeWelcome(startChat = false) {
+    setWelcome(false);
+    try {
+      sessionStorage.setItem(welcomeKey, "1");
+    } catch {
+      // sem armazenamento: nada a lembrar
+    }
+    if (startChat) setOpen(true);
+  }
 
   // Turnstile resolvido → abre a conversa (sem custo de IA: a saudação é fixa)
   useEffect(() => {
@@ -93,19 +121,24 @@ export function NixVitrine({ slug, businessName }: { slug: string; businessName:
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="fixed bottom-24 right-4 z-40 flex items-center gap-2 rounded-full bg-[#1C1917] py-1.5 pl-1.5 pr-4 text-sm font-semibold text-[#F5D9B4] shadow-lg transition-transform active:scale-95"
-        aria-label={T.button}
-        data-testid="btn-nix-vitrine"
-      >
-        <span className="grid h-11 w-11 place-items-center overflow-hidden rounded-full bg-[#F5D9B4]">
-          <Image src="/nix/nix.webp" alt="" width={44} height={44} className="h-11 w-11 object-cover" />
-        </span>
-        <span className="hidden sm:inline">{T.button}</span>
-        <span className="sm:hidden">Nix</span>
-      </button>
+      {welcome && !open && <Welcome businessName={businessName} cardOnly={cardOnly} onClose={closeWelcome} />}
+
+      {/* com a recepção aberta, o botão sai: a Nix já está na tela */}
+      {!welcome && (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="fixed bottom-24 right-4 z-40 flex items-center gap-2 rounded-full bg-[#1C1917] py-1.5 pl-1.5 pr-4 text-sm font-semibold text-[#F5D9B4] shadow-lg transition-transform active:scale-95"
+          aria-label={T.button}
+          data-testid="btn-nix-vitrine"
+        >
+          <span className="grid h-11 w-11 place-items-center overflow-hidden rounded-full bg-[#F5D9B4]">
+            <Image src="/nix/nix.webp" alt="" width={44} height={44} className="h-11 w-11 object-cover" />
+          </span>
+          <span className="hidden sm:inline">{T.button}</span>
+          <span className="sm:hidden">{T.buttonShort}</span>
+        </button>
+      )}
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="flex max-h-[92svh] w-[calc(100%-1rem)] max-w-lg flex-col gap-0 overflow-hidden rounded-2xl p-0">
@@ -228,6 +261,59 @@ export function NixVitrine({ slug, businessName }: { slug: string; businessName:
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+/** Recepção (22/12): a Nix se apresenta ao abrir a vitrine. Não trava a página: dá para seguir sem responder. */
+function Welcome({ businessName, cardOnly, onClose }: { businessName: string; cardOnly: boolean; onClose: (startChat?: boolean) => void }) {
+  const W = T.welcome;
+  return (
+    <aside
+      aria-labelledby="nix-recepcao-titulo"
+      className="fixed inset-x-3 bottom-24 z-40 animate-in fade-in slide-in-from-bottom-10 duration-500 motion-reduce:animate-none sm:left-auto sm:right-4 sm:w-[400px]"
+      data-testid="nix-vitrine-recepcao"
+    >
+      <Image
+        src="/nix/poses/falando.webp"
+        alt=""
+        width={128}
+        height={128}
+        className="nix-float pointer-events-none relative z-10 mx-auto -mb-10 h-28 w-28 object-contain drop-shadow-xl sm:h-32 sm:w-32"
+      />
+      <div className="relative max-h-[calc(100svh-13rem)] overflow-y-auto rounded-2xl bg-[#1C1917] p-5 pt-12 text-[#F5D9B4] shadow-2xl ring-1 ring-[#F2C078]/40">
+        <button
+          type="button"
+          onClick={() => onClose()}
+          className="absolute right-1 top-1 grid h-11 w-11 place-items-center rounded-full hover:bg-white/10"
+          aria-label={W.close}
+          data-testid="btn-nix-recepcao-fechar"
+        >
+          <X className="h-5 w-5" aria-hidden />
+        </button>
+        <p id="nix-recepcao-titulo" className="text-center font-heading text-xl leading-tight text-white">
+          {W.title}
+        </p>
+        <p className="mt-2 break-words text-center text-[15px] font-semibold text-[#F2C078]">{W.intro(businessName)}</p>
+        <p className="mt-2 text-sm leading-relaxed">{W.offer}</p>
+        <p className="mt-2 text-sm leading-relaxed text-[#F5D9B4]/85">{cardOnly ? W.aloneCard : W.alone}</p>
+        <Button
+          type="button"
+          className="mt-4 h-12 w-full bg-[#F2C078] text-base font-semibold text-[#1C1917] hover:bg-[#F2C078]/90"
+          onClick={() => onClose(true)}
+          data-testid="btn-nix-recepcao-aceitar"
+        >
+          <MessageCircle className="mr-2 h-5 w-5" aria-hidden /> {W.accept}
+        </Button>
+        <button
+          type="button"
+          className="mt-1 h-11 w-full rounded-md text-sm font-medium underline-offset-4 hover:underline"
+          onClick={() => onClose()}
+          data-testid="btn-nix-recepcao-recusar"
+        >
+          {W.decline}
+        </button>
+      </div>
+    </aside>
   );
 }
 

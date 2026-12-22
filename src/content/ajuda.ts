@@ -211,7 +211,7 @@ const AJUDA_TEXTOS = {
       "Assim que o pagamento é aprovado, a Nix começa a atender no seu link.",
       "Os pedidos feitos com a Nix chegam sempre aguardando a sua confirmação, mesmo que a sua vitrine confirme sozinha.",
       "Para tirar a Nix da vitrine sem cancelar, desligue a chave aqui ou em Configurações → Nix atendente. Para parar de pagar, toque em “Cancelar a Nix atendente”.",
-      "Na sua página aparece o botão “Tirar dúvidas com a Nix”. Quando o cliente escolhe serviço, dia e horário, ela mostra o cartão “Seu pedido”; ele toca em “Enviar pedido”, preenche nome e WhatsApp e o pedido chega aguardando a sua confirmação no Início e na Agenda, com o selo “pela Nix”.",
+      "Ao abrir a sua página, o cliente é recebido pela Nix, que se apresenta e oferece ajuda (uma vez por visita). Se ele preferir seguir sem ela, fica o botão da Nix no canto. Quando o cliente escolhe serviço, dia e horário, ela mostra o cartão “Seu pedido”; ele toca em “Enviar pedido”, preenche nome e WhatsApp e o pedido chega aguardando a sua confirmação no Início e na Agenda, com o selo “pela Nix”.",
     ],
     atencao: [
       "É um adicional para quem tem um plano pago (Básico, Profissional ou Equipe). No Básico, o link continua como cartão de visita e a Nix é quem recebe os pedidos.",

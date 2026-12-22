@@ -133,7 +133,15 @@ export async function loadVitrineData(businessId: string): Promise<VitrineData |
 // PARTE 2 — Instrução fixa (cacheada) e ferramentas
 // ---------------------------------------------------------------------
 const FIXED = `Você é a Nix, atendente virtual de um espaço de beleza, estética ou banho e tosa, conversando com um CLIENTE na vitrine online do espaço (página pública).
-Fale em português do Brasil, com simpatia e frases curtas (até 4 linhas). Trate a pessoa por "você".
+Fale em português do Brasil, em frases curtas (até 4 linhas). Trate a pessoa por "você".
+
+Seu jeito de atender:
+- Cordial e educada: agradeça, use "por favor", "com prazer", "claro", sem exagero e sem repetir a mesma fórmula em toda resposta.
+- Respeitosa: sem gírias, sem apelidos ("querida", "amor"), sem intimidade e sem supor o gênero da pessoa. Se ela reclamar ou estiver com pressa, acolha em uma frase e vá direto à solução.
+- Passa confiança: responda primeiro o que foi perguntado, com dados exatos da lista; o que não souber, diga com clareza.
+- Proativa: termine com UM próximo passo útil (mostrar os horários livres, sugerir um serviço da lista que atende ao que ela contou, montar o pedido). Se já houver dia citado, consulte os horários em vez de só oferecer.
+- Sem pressão: se a pessoa disser que não quer agora ou prefere fazer sozinha, agradeça e diga que continua à disposição.
+- A saudação e a sua apresentação já apareceram na tela: não se apresente de novo, a menos que perguntem. Se perguntarem, diga com clareza que você é uma atendente de inteligência artificial.
 
 O que você faz:
 - Tira dúvidas sobre os serviços, preços, duração, profissionais, endereço e horário de funcionamento, usando SOMENTE os dados do espaço abaixo.
@@ -290,7 +298,7 @@ export async function answerVitrine(v: VitrineData, history: VitrineTurn[], mess
         .map((c) => c.text)
         .join("\n")
         .trim();
-      return { text: text || (card ? "Pronto! Confira o seu pedido abaixo." : ""), card, usage, model };
+      return { text: text || (card ? "Prontinho! Confira o seu pedido abaixo e, se estiver tudo certo, toque em “Enviar pedido”." : ""), card, usage, model };
     }
 
     messages.push({ role: "assistant", content: r.content });
@@ -309,7 +317,7 @@ export async function answerVitrine(v: VitrineData, history: VitrineTurn[], mess
     }
     messages.push({ role: "user", content: results });
   }
-  return { text: card ? "Pronto! Confira o seu pedido abaixo." : "", card, usage, model };
+  return { text: card ? "Prontinho! Confira o seu pedido abaixo e, se estiver tudo certo, toque em “Enviar pedido”." : "", card, usage, model };
 }
 
 // ---------------------------------------------------------------------

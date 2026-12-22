@@ -620,6 +620,10 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     `createPublicBooking` → `p_nix_chat`; erro `CONVERSA_INVALIDA`). No cartão de visita o wizard é montado só para a Nix
     (`nixOnly`). 104: `guard_online_booking_plan` deixa entrar `via_nix` quando a Nix atendente não está desligada (Básico).
     Turnstile do servidor em `lib/turnstile.ts`. Textos `NIX_VITRINE_TEXT`; Privacidade cita a Nix da vitrine.
+    **Recepção (22/12, pedido do Leonardo):** ao abrir a vitrine a Nix se apresenta (`Welcome` em `nix-vitrine.tsx`, textos em
+    `NIX_VITRINE_TEXT.welcome`), 1 vez por visita (`sessionStorage`), sem travar a página e sem gastar IA. Tom em toda a
+    conversa: cordial, respeitoso, educado, confiante e proativo, sem pressão (bloco “Seu jeito de atender” do prompt).
+    Nome do espaço sempre com “de” (o gênero não é conhecido).
     **Painel (etapa 4, migration 105):** Início ganha “Pedidos da vitrine” (`VitrineOrders`,
     `components/admin/inicio/vitrine-orders.tsx`; matriz, recepção e demo): agendamentos `online` ainda `pending` de hoje em
     diante, 5 mais próximos + “Ver todos”, com Confirmar e Recusar (`updateBookingStatus`; recusar = cancelar, e o aviso

@@ -5,7 +5,6 @@ import { LANDING_CLOSING, LANDING_FAQ, LANDING_FAQ_LAUNCH, LANDING_FOOTER, LANDI
 import { LEGAL } from "@/lib/legal";
 import { offerEndLabel, type LaunchOffer } from "@/lib/plans-public";
 import { MicroList } from "./hero";
-import { SpinQuestion } from "./spin-question";
 import { lpBtnGold, lpHeadTitle, lpKicker, lpSection, lpWrap } from "./styles";
 
 /**
@@ -44,21 +43,21 @@ export function LandingFaq({ offer = null }: { offer?: LaunchOffer | null }) {
   );
 }
 
-/** Fechamento (fundo escuro): pergunta final + chamada */
+/** Fechamento (fundo escuro): pergunta final + chamada, com a tela Início e a Nix */
 export function ClosingCta() {
   const c = LANDING_CLOSING;
   return (
-    <section className={`${lpSection} art-bg-dark text-center text-[#f3ece4]`}>
-      <div className={lpWrap}>
-        <SpinQuestion letter={c.letter} tag={c.tag} title={c.title} dark className="mb-8" />
-        <Link href={LANDING_NAV.signup.href} className={lpBtnGold} data-testid="btn-final-teste">
-          {c.cta}
-        </Link>
-        <MicroList items={c.micro} className="text-stone-300" checkClassName="text-[#F2C078]" />
-        <div className="mx-auto mt-10 flex max-w-[560px] flex-col items-center gap-3 sm:flex-row sm:text-left">
-          <Image src="/nix/poses/concluido.webp" alt="" width={360} height={391} className="nix-float h-28 w-auto shrink-0 object-contain" />
-          <p className="font-heading text-xl italic leading-snug text-[#F5D9B4]">{c.nix}</p>
+    <section className="overflow-hidden pt-16 art-bg-dark text-[#f3ece4] md:pt-24" data-testid="secao-fechamento">
+      <div className={`${lpWrap} grid items-center gap-10 text-center min-[761px]:grid-cols-[1.1fr_0.9fr] min-[761px]:text-left`}>
+        <div>
+          <h2 className="text-[length:clamp(32px,4.6vw,54px)] font-bold leading-[1.12] text-white">{c.title}</h2>
+          <p className="mb-7 mt-5 text-[19px] text-[#F5D9B4]">{c.nix}</p>
+          <Link href={LANDING_NAV.signup.href} className={lpBtnGold} data-testid="btn-final-teste">
+            {c.cta}
+          </Link>
+          <MicroList items={c.micro} className="text-stone-300 min-[761px]:justify-start" checkClassName="text-[#F2C078]" />
         </div>
+        <Image src="/landing/fecho.webp" alt={c.alt} width={1120} height={1520} sizes="(min-width: 761px) 460px, 380px" className="mx-auto h-auto w-full max-w-[380px] min-[761px]:max-w-none" />
       </div>
     </section>
   );

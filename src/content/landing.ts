@@ -1,12 +1,12 @@
 // =====================================================================
-// COPY DA LANDING PAGE ("/") — protótipo aprovado: docs/landing/prototipo-v6.html
+// COPY DA LANDING PAGE ("/") — protótipo com as telas do painel, aprovado em 22/12/2026
 // Todo texto da página mora aqui; os componentes em src/components/landing só desenham.
 // Sem classes do Tailwind neste arquivo (a pasta não entra no `content` do Tailwind).
 // Preços NÃO ficam aqui: vêm da tabela plans (getPublicPlans, migrations 28a/28b/52)
 // e o preço de lançamento de launch_offer() (getLaunchOffer, migration 53).
 // =====================================================================
 
-import { FREE_DAYS, NIX_TRIAL_DAILY_USES, PLAN_PROMISE, PRO_DAYS, REFERRAL_TEXT, TRIAL_DAYS, planTag } from "@/content/planos";
+import { FREE_DAYS, NIX_TRIAL_DAILY_USES, PLAN_PROMISE, PRO_DAYS, TRIAL_DAYS, planTag } from "@/content/planos";
 
 /** Trecho de título com palavra grifada em dourado: [antes, grifo, depois] */
 export type Marked = readonly [string, string, string];
@@ -20,7 +20,7 @@ export const LANDING_SEO = {
 export const LANDING_NAV = {
   ariaLabel: "Principal",
   links: [
-    { href: "#recursos", label: "Recursos", testid: "link-nav-recursos" },
+    { href: "#sistema", label: "Por dentro", testid: "link-nav-recursos" },
     { href: "#nix", label: "Nix", testid: "link-nav-nix", novo: true },
     { href: "#planos", label: "Planos", testid: "link-nav-planos" },
     { href: "#indique", label: "Indique e ganhe", testid: "link-nav-indique" },
@@ -35,15 +35,11 @@ export const LANDING_NAV = {
 const LANDING_MICRO = ["Sem cartão", `${FREE_DAYS} dias grátis`, "Básico, Profissional e Equipe"];
 
 export const LANDING_HERO = {
-  /** selo acima do título: leva à seção da Nix */
-  kicker: "Conheça a Nix, sua colaboradora na agenda",
   title: ["Sua agenda cheia, ", "sem viver no WhatsApp", "."] as const,
   lead: "Agenda, clientes e caixa em um só lugar, com a Nix trabalhando ao seu lado.",
   inputPlaceholder: "Seu e-mail ou WhatsApp",
   cta: `Teste ${FREE_DAYS} dias grátis`,
   micro: LANDING_MICRO,
-  /** linha abaixo das microgarantias */
-  nixTrial: `Nos ${FREE_DAYS} dias grátis, você passa pelos 3 planos. No Equipe, a Nix Assistente trabalha por você nos ${TRIAL_DAYS} dias, com até ${NIX_TRIAL_DAILY_USES} pedidos por dia.`,
   /** ilustração ao lado do título (nomes fictícios na agenda) */
   art: {
     alt: "Nix, a assistente da Genix Agenda, com a agenda da semana aberta, ao lado de uma cabeleireira, um barbeiro, uma esteticista e uma manicure",
@@ -52,59 +48,159 @@ export const LANDING_HERO = {
 
 export const LANDING_NICHES = ["Salões", "Barbearias", "Manicures", "Estética", "Sobrancelha e cílios", "Massoterapia", "Tatuagem", "Personal trainer"];
 
-export const LANDING_SPIN_TAG = "Pergunta";
+/** As telas do painel (22/12, protótipo aprovado): mockups em public/landing, com dados fictícios (Studio Aurora) */
+export const LANDING_TOUR = {
+  title: "É assim que o seu dia aparece na tela",
+  lead: "Estas são as telas do painel, no celular que você já usa. O que precisa de atenção vem primeiro e o resto fica a um toque.",
+  alt: "Três celulares com o painel do Genix Agenda: Lembretes, Início e Financeiro, com a Nix ao lado",
+};
 
-export const LANDING_PROBLEM = {
-  letter: "P",
-  title: ["Quantas vezes nesta semana você ", "reservou um horário", " para alguém que não apareceu?"] as Marked,
-  text: "Falta, WhatsApp à noite, buraco na agenda e contas misturadas: o dia a dia de quem atende sozinho ou com uma equipe pequena.",
-  pains: [
-    { title: "Cliente que não aparece", text: "Ela marcou, você reservou o horário e ela não veio, sem avisar." },
-    { title: "WhatsApp até meia-noite", text: "“Tem horário sábado?” Responder um por um rouba sua noite." },
-    { title: "Buracos na agenda", text: "Um cancelamento de última hora vira horário vazio que ninguém preenche." },
-    { title: "Quanto sobrou no mês?", text: "Caderno, planilha e Pix misturados. No fim do mês, você não sabe se lucrou." },
+/** Agenda em destaque (22/12, pedido do Leonardo): o dia, o calendário do mês e o dia aberto pelo calendário */
+export const LANDING_AGENDA = {
+  title: "A agenda que você abre o dia inteiro",
+  lead: "É a tela mais usada do sistema. Você bate o olho e sabe quem vem, quem já chegou e onde ainda cabe mais um.",
+  screensLabel: "Telas da Agenda",
+  screens: [
+    {
+      image: "/landing/agenda-dia.webp",
+      alt: "Agenda do dia no celular, com atendimentos concluído, em andamento, encaixe e pacote, cada um com sua cor",
+      title: "O dia, em ordem",
+      text: "Horário, cliente, serviço e valor em cada card. As cores mostram quem está em atendimento, quem é pacote e quem é encaixe.",
+    },
+    {
+      image: "/landing/agenda-mes.webp",
+      alt: "Calendário do mês no celular, com pontos coloridos e o número de atendimentos de cada dia, e a Nix apontando para um calendário",
+      title: "O mês, de uma vez",
+      text: "Cada dia mostra quantos atendimentos tem e em que situação estão. Folgas e feriados bloqueados ficam em cinza.",
+    },
+    {
+      image: "/landing/agenda-aberto.webp",
+      alt: "Dia 13 de janeiro aberto a partir do calendário, com a lista de atendimentos confirmados e o botão Novo agendamento",
+      title: "Qualquer dia, em um toque",
+      text: "Toque na data e veja a lista completa. Dali mesmo você agenda, conclui ou remarca.",
+    },
+  ],
+  plan: `Agenda e calendário: ${planTag("agenda")} · Encaixe, bloqueios e pacotes: ${planTag("encaixe")}`,
+};
+
+/** Dores: cada uma leva à tela que resolve */
+export const LANDING_PAINS = {
+  title: "Qual destas cenas aconteceu com você nesta semana?",
+  lead: "Toque na sua e veja a tela que resolve.",
+  items: [
+    { href: "#lembretes", title: "Cliente que não aparece", text: "Ela marcou, você reservou o horário e ela não veio, sem avisar.", link: "Ver Lembretes" },
+    { href: "#vitrine", title: "WhatsApp até meia-noite", text: "“Tem horário sábado?” Responder um por um rouba sua noite.", link: "Ver a vitrine" },
+    { href: "#dinheiro", title: "Pagamento que ficou para depois", text: "“Te pago na próxima.” E ninguém lembra quanto era nem de quando.", link: "Ver Em aberto" },
+    { href: "#preco-certo", title: "Quanto sobrou no mês?", text: "Caderno, planilha e Pix misturados. Você não sabe se lucrou.", link: "Ver Preço certo" },
   ],
 };
 
-export const LANDING_IMPLICATION = {
-  letter: "I",
-  title: ["Você já calculou ", "quanto dinheiro", " sai pela porta a cada falta?"] as Marked,
-  text: "Coloque os seus números e veja o que poucas faltas por semana custam em um ano.",
-  calc: {
-    missesLabel: "Faltas por semana",
-    priceLabel: "Valor médio do atendimento (R$)",
-    resultLabel: "Você deixa de ganhar por ano",
-    perMonth: "por mês",
-    defaultMisses: 2,
-    defaultPrice: 80,
-    weeksPerYear: 52,
+export const LANDING_CALC = {
+  title: "Quanto dinheiro sai pela porta a cada falta?",
+  missesLabel: "Faltas por semana",
+  priceLabel: "Valor médio do atendimento (R$)",
+  resultLabel: "Você deixa de ganhar por ano",
+  perMonth: "por mês",
+  defaultMisses: 2,
+  defaultPrice: 80,
+  weeksPerYear: 52,
+};
+
+/** Uma tela por função: pergunta-chave, texto, itens [destaque, explicação] e etiqueta do plano (planos.ts) */
+export const LANDING_SCREENS = {
+  inicio: {
+    id: "inicio",
+    image: "/landing/inicio.webp",
+    alt: "Tela Início no celular, com ações rápidas e o quadro Precisa de você, e a Nix apontando para um calendário",
+    q: "Por onde você começa o dia?",
+    title: "Abra o Início e saiba o que fazer agora",
+    text: "Em vez de procurar em conversas e cadernos, você vê uma lista curta do que está esperando por você.",
+    items: [
+      ["Precisa de você:", "pedidos a confirmar, pagamentos a registrar e lembretes de amanhã."],
+      ["Ações rápidas:", "agendar, cadastrar, receber ou lembrar com um toque."],
+      ["Em atendimento:", "quem está na cadeira e até que horas."],
+    ],
+    plan: planTag("agenda"),
+  },
+  lembretes: {
+    id: "lembretes",
+    image: "/landing/lembretes.webp",
+    alt: "Tela Lembretes no celular, com a fila de amanhã e a lista de clientes já lembrados, e a Nix com um sinal de confirmado",
+    q: "Quantos clientes faltaram este mês?",
+    title: "Lembre todo mundo de amanhã sem digitar nada",
+    text: "A mensagem já vem pronta, com nome, serviço e horário. Você só acompanha quem já foi lembrado.",
+    items: [
+      ["Fila da véspera:", "toque em Enviar lembrete e o WhatsApp abre com o texto pronto."],
+      ["WhatsApp automático:", "confirmação, véspera e aviso antes do horário saem do seu número, das 8h às 20h."],
+      ["Retornos:", "quem já está na hora de voltar aparece na mesma tela."],
+    ],
+    plan: `Fila: ${planTag("lembretes")} · Automático e retornos: ${planTag("whatsapp")}`,
+  },
+  vitrine: {
+    id: "vitrine",
+    image: "/landing/config.webp",
+    alt: "Tela Configurações no celular, com cards de perfil, link da vitrine, horários e Nix atendente, e a Nix falando ao lado",
+    q: "Quantos pedidos de horário chegam depois das 22h?",
+    title: "Deixe a vitrine atendendo do seu jeito",
+    text: "Você ajusta uma vez, em cards simples, e o cliente agenda sozinho a qualquer hora.",
+    items: [
+      ["Link da vitrine:", "um endereço com o nome do seu espaço, serviços, preços e só os horários livres."],
+      ["Confirmação online:", "tudo automático, só clientes recorrentes ou tudo manual."],
+      ["Avaliações no Google:", "envie o pedido de avaliação depois do atendimento."],
+      ["Nix atendente:", "responde seus clientes na vitrine e manda o pedido para você confirmar. É um adicional opcional."],
+    ],
+    plan: planTag("vitrine"),
+  },
+};
+export type LandingScreen = { id: string; image: string; alt: string; q: string; title: string; text: string; items: string[][]; plan: string };
+
+export const LANDING_MONEY = {
+  title: "Do pagamento esquecido ao saldo do mês",
+  open: {
+    image: "/landing/cliente.webp",
+    alt: "Ficha da cliente no celular, com o quadro Em aberto e o botão Receber R$ 240,00",
+    q: "Quem ainda está devendo?",
+    title: "A ficha mostra o que está em aberto",
+    text: "Atendimentos e pacotes não pagos ficam somados na ficha do cliente. Marque os itens, toque em Receber e o valor entra no caixa.",
+    plan: planTag("financeiro"),
+  },
+  finance: {
+    image: "/landing/financeiro.webp",
+    alt: "Tela Financeiro no celular, com os cards Preço certo, Caixa, Faturamento, Contador e Metas",
+    q: "Quanto entrou de verdade?",
+    title: "O Financeiro junta tudo num lugar só",
+    text: "Caixa do dia, entradas e saídas do mês, limite do seu enquadramento, metas e o relatório pronto para o contador.",
+    plan: `${planTag("financeiro")} · Metas: ${planTag("metas")}`,
   },
 };
 
-export const LANDING_NEED = {
-  letter: "N",
-  title: ["E se a sua agenda ", "se preenchesse e lembrasse", " o cliente sozinha?"] as Marked,
-  before: {
-    title: "Hoje",
-    items: ["Responder horários um por um", "Lembrar cliente manualmente", "Faltas sem aviso", "Financeiro no caderno"],
-  },
-  after: {
-    title: "Com a Genix Agenda",
-    items: [
-      "Cliente agenda sozinho pelo seu link",
-      "Lembrete automático no WhatsApp",
-      "Confirmação com um toque",
-      "Faturamento e relatório para o contador",
-    ],
-  },
+export const LANDING_PRICE = {
+  title: "Você cobra o preço certo ou o preço do vizinho?",
+  lead: "O Preço certo mostra quanto cobrar, quanto custa e quanto sobra em cada serviço.",
+  alt: "Duas telas do Preço certo: margem dos atendimentos e base do cálculo, com a Nix pensando entre elas",
+  steps: [
+    { title: "Veja quanto sobrou", text: "Receita dos atendimentos menos o custo do material. A margem do mês aparece em reais e em porcentagem.", plan: planTag("custo") },
+    { title: "Conte seus custos", text: "Aluguel, pró-labore e horas trabalhadas viram o custo de cada hora sua. Taxas da maquininha e comissão entram na conta.", plan: planTag("calculadora") },
+    { title: "Descubra o preço", text: "A calculadora sugere quanto cobrar e avisa qual serviço está saudável, com margem baixa ou dando prejuízo.", plan: planTag("calculadora") },
+  ],
+};
+
+export const LANDING_MORE = {
+  title: "E o que mais vem junto",
+  items: [
+    { title: "Encaixe sobreposto", text: "Atenda outro cliente enquanto a química age.", plan: planTag("encaixe") },
+    { title: "Recorrência", text: "O cliente fixo já sai com os próximos horários marcados.", plan: planTag("recorrencia") },
+    { title: "Pacotes e combos", text: "Venda sessões com preço fechado. O saldo baixa sozinho.", plan: planTag("pacotes") },
+    { title: "Ficha do cliente", text: "Histórico, aniversário e observações sempre à mão.", plan: planTag("agenda") },
+    { title: "Cartão de visita", text: "Seu link com serviços, preços e botão do WhatsApp.", plan: "Grátis e Básico" },
+    { title: "Equipe e comissões", text: "Acesso para cada profissional e a estimativa de ganhos de cada um.", plan: planTag("comissoes") },
+  ],
 };
 
 /** Conheça a Nix: como ela trabalha (4 passos) e a Nix de cada plano. Ilustração com nomes fictícios. */
 export const LANDING_NIX = {
-  kicker: "Conheça a Nix",
   title: "A Nix trabalha com você, do jeito do seu plano",
-  lead: "Ela é a colaboradora interna do sistema: consulta as informações quando você pergunta e, no Equipe, faz as tarefas da agenda. Escrevendo ou falando.",
-  stepsTitle: "Como ela trabalha",
+  lead: "Ela consulta as informações quando você pergunta e, no Equipe, faz as tarefas da agenda. Escrevendo ou falando.",
   steps: [
     { id: "ouvindo", pose: "ouvindo", label: "Ouvindo", text: "“Nix, encaixa a Júlia sexta às 15h para manicure.”", you: true },
     { id: "pensando", pose: "pensando", label: "Pensando", text: "Consultando a agenda… Sexta às 15h está livre com a Carla." },
@@ -112,121 +208,27 @@ export const LANDING_NIX = {
     { id: "concluida", pose: "concluido", label: "Concluída", text: "Pronto! Júlia agendada para sexta às 15h." },
   ],
   card: { title: "Novo agendamento", lines: ["Júlia · Manicure", "Sexta, 15:00 · Carla"], button: "Confirmar" },
-  plansTitle: "A Nix de cada plano",
   plans: [
     {
       id: "basico",
       pose: "pausada",
       plano: "Grátis e Básico",
       nome: "Nix descansando",
-      texto: "Ela fica descansando e acorda quando você passa para o Profissional ou o Equipe.",
-      itens: [] as string[],
+      texto: "Acorda quando você passa para o Profissional ou o Equipe.",
     },
     {
       id: "consultora",
       pose: "ajuda",
       plano: planTag("nix"),
       nome: "Nix Consultora",
-      texto: "Tira dúvidas de uso e consulta as informações do seu espaço, sem mudar nada.",
-      itens: ["“Quem eu atendo amanhã?”", "“Quais horários tenho livres na sexta?”", "“Quem está com pagamento pendente?”"],
+      texto: "Tira dúvidas e consulta as informações do seu espaço, sem mudar nada.",
     },
     {
       id: "assistente",
       pose: "agenda",
       plano: planTag("nixAssistente"),
       nome: "Nix Assistente",
-      texto: "Tudo da Consultora e, além disso, faz as tarefas da agenda na plataforma, também por comando de voz.",
-      itens: ["Agenda, remarca, confirma e cancela", "Conclui atendimentos e registra pagamentos", "Cadastra clientes e bloqueia horários", "Pedidos por voz e resposta falada"],
-    },
-  ],
-};
-
-/** Etiquetas de plano dos cards: vêm do catálogo (src/content/planos.ts, FEATURES) */
-
-export const LANDING_SOLUTION = {
-  kicker: "Como resolve",
-  /** 14/12: cada recurso tem uma pergunta-chave (selo verde no topo do card) */
-  questionLabel: "Pergunta-chave",
-  title: "Cada recurso existe para acabar com uma dor",
-  /** card da Nix (mesmo tamanho dos outros, primeiro da lista) */
-  nix: {
-    from: "Acaba com a informação perdida",
-    title: "Nix, sua colaboradora",
-    q: "E se a sua agenda trabalhasse junto com você?",
-    text: "Colaboradora interna: consulta as informações do sistema e, no Equipe, faz as ações por você.",
-    plan: planTag("nix"),
-    link: "Conhecer a Nix",
-  },
-  items: [
-    {
-      from: "Ajuda a reduzir as faltas",
-      title: "WhatsApp automático",
-      q: "Quantos clientes faltaram este mês?",
-      text: "Do seu número: confirmação do agendamento, lembrete na véspera, lembrete antes do horário e parabéns no aniversário. Com ritmo seguro, das 8h às 20h.",
-      plan: planTag("whatsapp"),
-    },
-    {
-      from: "Acaba com o WhatsApp à noite",
-      title: "Vitrine aberta 24h",
-      q: "Quantos pedidos de horário chegam depois das 22h?",
-      text: "Um link com serviços, fotos e só os horários livres. O cliente escolhe e agenda sozinho, a qualquer hora.",
-      plan: planTag("vitrine"),
-    },
-    {
-      from: "Seu link desde o primeiro dia",
-      title: "Cartão de visita",
-      q: "Seu cliente acha seus preços sem te chamar?",
-      text: "No Grátis e no Básico, seu link mostra serviços, preços, endereço, avaliações e o botão “Agendar pelo WhatsApp”.",
-      plan: planTag("cartao"),
-    },
-    {
-      from: "Acaba com o horário perdido",
-      title: "Encaixe e encaixe sobreposto",
-      q: "Quanto tempo fica parado na pausa da química?",
-      text: "Encaixe um cliente entre horários ou durante a pausa de outro atendimento, como no tempo de ação da química.",
-      plan: planTag("encaixe"),
-    },
-    {
-      from: "Acaba com o cliente fixo esquecido",
-      title: "Recorrência",
-      q: "Seu cliente fixo já sai com o próximo horário?",
-      text: "O cliente de toda semana ou de cada 15 dias já fica com os próximos horários marcados.",
-      plan: planTag("recorrencia"),
-    },
-    {
-      from: "Acaba com o cliente que some",
-      title: "Retornos",
-      q: "Quem não volta há mais de um mês?",
-      text: "Uma lista de quem está na hora de voltar, para você chamar com um toque.",
-      plan: planTag("retornos"),
-    },
-    {
-      from: "Aumenta o valor de cada visita",
-      title: "Pacotes, planos fechados e combos",
-      q: "Seu cliente já pagou as próximas visitas?",
-      text: "Venda 4 manicures + 2 pedicures com preço fechado, com datas livres ou já marcadas. O saldo baixa sozinho.",
-      plan: planTag("pacotes"),
-    },
-    {
-      from: "Acaba com as contas misturadas",
-      title: "Caixa organizado",
-      q: "Quanto sobrou de verdade no fim do mês?",
-      text: "Entradas e saídas por período, pagamentos pendentes, planilha para baixar e relatório para o contador.",
-      plan: planTag("financeiro"),
-    },
-    {
-      from: "Acaba com a ficha de papel",
-      title: "Ficha do cliente",
-      q: "Você lembra o que fez na última visita dela?",
-      text: "Histórico de atendimentos, aniversário e telefone de qualquer país, tudo num lugar só.",
-      plan: planTag("agenda"),
-    },
-    {
-      from: "Organiza a equipe",
-      title: "Equipe e comissões",
-      q: "Quanto cada profissional ganhou este mês?",
-      text: "Acesso para recepção e profissionais, % de comissão por profissional e a estimativa de ganhos de cada um.",
-      plan: planTag("comissoes"),
+      texto: "Agenda, remarca, conclui, registra pagamentos e cadastra clientes, também por voz.",
     },
   ],
 };
@@ -292,26 +294,14 @@ export const LANDING_PLANS = {
 
 /** Indique e ganhe (14/12: seção própria, depois dos planos). Regra em REFERRAL_TEXT (planos.ts, migration 61). */
 export const LANDING_REFERRAL = {
-  kicker: "Indique e ganhe",
   selo: "Quem você conhece que também vive no WhatsApp?",
-  title: ["Indique quem você conhece e ", "pague menos", " na sua mensalidade."] as Marked,
-  text: REFERRAL_TEXT.homeBody,
+  title: "Indique quem você conhece e pague menos na sua mensalidade",
+  text: "Sem limite de indicações. Os créditos se acumulam e você acompanha tudo no painel.",
   steps: [
     { n: "1", title: "Copie o seu link", text: "Ele fica no painel, em Assinatura, pronto para mandar pelo WhatsApp." },
     { n: "2", title: "O espaço cria a conta", text: `Começa com os ${FREE_DAYS} dias grátis, como você.` },
     { n: "3", title: "Você ganha crédito", text: "Quando ele pagar a 1ª mensalidade, sua próxima cobrança fica menor, ou sai 1 mês grátis." },
   ],
-  perks: ["Sem limite de indicações", "Os créditos se acumulam", "Você acompanha tudo no painel"],
-  /** exemplo do painel (a lista real fica na Assinatura) */
-  demo: {
-    title: "Suas indicações",
-    rows: [
-      { name: "Espaço indicado 1", status: "Pagou", prize: "Crédito na mensalidade" },
-      { name: "Espaço indicado 2", status: "Assinou", prize: "Aguardando o pagamento" },
-      { name: "Espaço indicado 3", status: "Cadastrou", prize: "No período grátis" },
-    ],
-    note: "Exemplo da lista que aparece no seu painel.",
-  },
   cta: "Começar e pegar meu link",
 } as const;
 
@@ -360,16 +350,15 @@ export const LANDING_FAQ = {
     },
     {
       q: "A Nix tem custo extra?",
-      a: `Não. A Nix Consultora já vem no Profissional e a Nix Assistente no Equipe, com um limite de uso por dia. Nos ${FREE_DAYS} dias grátis, a Consultora aparece nos ${PRO_DAYS} dias do Profissional, e a Assistente nos ${TRIAL_DAYS} dias do Equipe, com até ${NIX_TRIAL_DAILY_USES} pedidos por dia.`,
+      a: `A Nix Consultora já vem no Profissional e a Nix Assistente no Equipe, com um limite de uso por dia. Nos ${FREE_DAYS} dias grátis, a Consultora aparece nos ${PRO_DAYS} dias do Profissional, e a Assistente nos ${TRIAL_DAYS} dias do Equipe, com até ${NIX_TRIAL_DAILY_USES} pedidos por dia. A Nix atendente, que responde seus clientes na vitrine, é um adicional opcional.`,
     },
     { q: "Posso cancelar quando quiser?", a: "Sim, sem multa." },
   ],
 };
 
 export const LANDING_CLOSING = {
-  letter: "?",
-  tag: "Última pergunta",
-  title: ["Quanto tempo você quer ", "continuar perdendo", " com faltas e mensagens?"] as Marked,
+  title: "Quanto tempo você quer continuar perdendo com faltas e mensagens?",
+  alt: "Celular com a tela Início e a Nix comemorando",
   cta: "Começar grátis",
   micro: LANDING_MICRO,
   nix: "Sua agenda organizada. E a Nix do seu lado quando você precisar.",

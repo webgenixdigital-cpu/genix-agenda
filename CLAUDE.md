@@ -584,6 +584,13 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     você” e o teste. 4 perguntas no FAQ e a Nix no fechamento. Textos em `content/landing.ts` (`LANDING_HERO.art`,
     `LANDING_NIX`). Poses em `public/nix/poses/*.webp` (originais nos arquivos do projeto). Sem comparação com
     concorrentes nem “única no mercado” (decisão do Leonardo).
+    **Landing com as telas do painel (22/12, protótipo aprovado pelo Leonardo; substitui o SPIN e os cards de recurso):**
+    ordem: hero (sem selo nem linha do teste) → faixa de nichos → `SystemTour` (3 celulares) → `PainsSection` (4 dores que
+    levam à tela que resolve + calculadora de faltas) → `AgendaSection` (dia, mês e dia aberto, em destaque) → `ScreenSection` Início e Lembretes → `MoneySection` (Em aberto e
+    Financeiro) → `PriceSection` (Preço certo) → `ScreenSection` vitrine → `MoreSection` → Nix (`#nix`, compacta) →
+    depoimentos, planos, `#indique`, FAQ e fechamento. Textos em `content/landing.ts`. Mockups em `public/landing/*.webp`:
+    telas **redesenhadas com dados fictícios (“Studio Aurora”)**; nunca usar captura de espaço real. Mudou a tela do painel?
+    Refazer o mockup (fonte em `landing/fonte-mockups/` nos arquivos do projeto).
     **Planos e Indique (14/12, 3ª versão):** cartões de preço da `/` e da `/para` sem o cartão do Grátis: o período
     grátis aparece no cartão do Básico (`BASIC_CARD_FREE`, selo verde). “Indique e ganhe” virou seção própria `#indique`
     depois dos planos (`referral-section.tsx`, `LANDING_REFERRAL`, link no menu). Cada card de recurso tem uma
@@ -723,8 +730,8 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
 ## 8. Mapa rápido
 
 ```
-src/app/                     páginas públicas: / (landing SPIN do produto: copy em src/content/landing.ts,
-                             componentes em src/components/landing; protótipo em docs/landing),
+src/app/                     páginas públicas: / (landing com as telas do painel: copy em src/content/landing.ts,
+                             componentes em src/components/landing; mockups em public/landing),
                              /espacos (diretório para clientes: ?q, ?nicho, ?seg), /explorar/[nicho], /para/[nicho],
                              /v/[slug], /v/[slug]/avaliar/[id], /cadastro, /esqueci-senha, /redefinir-senha, /termos,
                              /privacidade · sitemap.ts e robots.ts (buscadores) · /profissional → 301 para "/" (redirects no next.config.mjs)

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { LANDING_IMPLICATION } from "@/content/landing";
+import { LANDING_CALC } from "@/content/landing";
 
 /** R$ sem centavos, como no protótipo ("R$ 8.320") */
 const brl0 = (n: number) =>
@@ -11,8 +11,8 @@ const inputCls =
   "h-[52px] w-full rounded-[14px] border-0 bg-white px-4 text-lg text-foreground outline-none focus-visible:ring-2 focus-visible:ring-[#F2C078]";
 
 /** Calculadora de faltas: faltas/semana × valor médio × 52 = perda por ano (e por mês) */
-export function LossCalculator() {
-  const c = LANDING_IMPLICATION.calc;
+export function LossCalculator({ title }: { title: string }) {
+  const c = LANDING_CALC;
   const [misses, setMisses] = useState(String(c.defaultMisses));
   const [price, setPrice] = useState(String(c.defaultPrice));
 
@@ -20,7 +20,9 @@ export function LossCalculator() {
   const year = num(misses) * num(price) * c.weeksPerYear;
 
   return (
-    <div className="lp-reveal mx-auto grid max-w-[880px] items-end gap-8 rounded-[28px] bg-[#2a2420] p-8 text-center md:grid-cols-[1fr_1fr_1.2fr] md:p-12 md:text-left">
+    <div className="lp-reveal mt-12 grid items-center gap-x-12 gap-y-6 rounded-[26px] art-bg-dark p-6 text-[#f3ece4] min-[761px]:grid-cols-2 md:p-11" data-testid="calculadora-faltas">
+      <div className="grid gap-5">
+      <h3 className="text-[length:clamp(24px,3vw,32px)] font-bold leading-tight text-white">{title}</h3>
       <div>
         <label htmlFor="calc-faltas" className="mb-2 block text-sm text-stone-300">{c.missesLabel}</label>
         <input
@@ -49,9 +51,10 @@ export function LossCalculator() {
           data-testid="input-calc-valor"
         />
       </div>
+      </div>
       <div aria-live="polite">
         <p className="mb-2 text-sm text-stone-300">{c.resultLabel}</p>
-        <p className="break-words font-heading text-[length:clamp(36px,5vw,52px)] leading-none text-[#F2C078]" data-testid="calc-perda-ano">
+        <p className="break-words font-heading text-[length:clamp(46px,7vw,76px)] leading-none text-[#F2C078]" data-testid="calc-perda-ano">
           {brl0(year)}
         </p>
         <p className="mt-2 text-sm text-stone-300">

@@ -1,7 +1,7 @@
 import { getImageProps } from "next/image";
 import { LANDING_HERO } from "@/content/landing";
 import { HeroSignupForm } from "./hero-signup-form";
-import { lpKicker, lpWrap } from "./styles";
+import { lpWrap } from "./styles";
 
 /** Lista com ✓ das microgarantias (hero e fechamento) */
 export function MicroList({ items, className = "", checkClassName = "text-primary" }: { items: string[]; className?: string; checkClassName?: string }) {
@@ -54,14 +54,6 @@ export function Hero() {
 
       <div className={`${lpWrap} relative z-10`}>
         <div className="text-center min-[900px]:w-[46%] min-[900px]:text-left">
-          <a
-            href="#nix"
-            className={`${lpKicker} !mb-5 inline-flex min-h-11 items-center gap-2 rounded-full border border-[#F2C078]/40 bg-[#F2C078]/10 px-4 text-sm !normal-case !tracking-normal !text-[#F2C078] hover:bg-[#F2C078]/20`}
-            data-testid="link-hero-nix"
-          >
-            <span className="size-2 shrink-0 rounded-full bg-[#F2C078]" aria-hidden />
-            {h.kicker}
-          </a>
           <h1 className="font-bold text-[length:clamp(36px,4.4vw,60px)] leading-[1.12] tracking-[-0.01em] text-white">
             {h.title[0]}
             <em className="text-[#F2C078]">{h.title[1]}</em>
@@ -70,7 +62,6 @@ export function Hero() {
           <p className="mx-auto mb-7 mt-5 max-w-[24em] text-[19px] leading-relaxed text-[#e2d6c9] min-[900px]:mx-0">{h.lead}</p>
           <HeroSignupForm />
           <MicroList items={h.micro} className="text-[#cbbfb3] min-[900px]:justify-start" checkClassName="text-[#F2C078]" />
-          <p className="mx-auto mt-4 max-w-[34em] text-sm font-medium text-[#F5D9B4] min-[900px]:mx-0" data-testid="hero-nix-teste">{h.nixTrial}</p>
         </div>
       </div>
 

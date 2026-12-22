@@ -28,6 +28,9 @@ function friendly(e: unknown) {
 
 function refresh() {
   revalidatePath("/admin/assinatura");
+  // chave e aviso de “descansando” também aparecem nas Configurações e no Início
+  revalidatePath("/admin/configuracoes", "layout");
+  revalidatePath("/admin");
 }
 
 /** matriz + venda liberada; devolve o contexto ou o erro */

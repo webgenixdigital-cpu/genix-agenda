@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
+import { NixAtendenteManager, type NixAtendenteOverview } from "@/components/genix/nix-atendente-manager";
 import { NixUsageManager, type NixOverview } from "@/components/genix/nix-usage-manager";
 import { createClient } from "@/lib/supabase/server";
 import { NicheManager, type AdminNiche } from "@/components/genix/niche-manager";
@@ -93,7 +94,10 @@ export default async function GenixAdminPage({ searchParams }: Props) {
   // ocultar dos buscadores (30); erro = migration ainda não aplicada
   const search = aba === "buscadores" ? await supabase.rpc("genix_search_overview") : null;
   // gasto da Nix no mês (82/93); função inexistente = migration não aplicada; outro erro aparece na tela
-  const nixUsage = aba === "nix" ? await supabase.rpc("genix_nix_overview") : null;
+  const [nixUsage, nixVitrine] =
+    aba === "nix"
+      ? await Promise.all([supabase.rpc("genix_nix_overview"), supabase.rpc("genix_nix_atendente_overview")])
+      : [null, null];
 
   const usageMap = new Map(((usage ?? []) as { niche_id: string; businesses: number }[]).map((u) => [u.niche_id, u.businesses]));
 
@@ -161,11 +165,18 @@ export default async function GenixAdminPage({ searchParams }: Props) {
         ) : aba === "buscadores" ? (
           <SearchVisibilityManager rows={(search?.data ?? []) as SearchOverview[]} missing={!!search?.error} />
         ) : aba === "nix" ? (
-          <NixUsageManager
-            rows={(nixUsage?.data ?? []) as NixOverview[]}
-            missing={nixUsage?.error?.code === "PGRST202" || nixUsage?.error?.code === "42883"}
-            error={nixUsage?.error?.message ?? null}
-          />
+          <div className="space-y-6">
+            <NixUsageManager
+              rows={(nixUsage?.data ?? []) as NixOverview[]}
+              missing={nixUsage?.error?.code === "PGRST202" || nixUsage?.error?.code === "42883"}
+              error={nixUsage?.error?.message ?? null}
+            />
+            <NixAtendenteManager
+              rows={(nixVitrine?.data ?? []) as NixAtendenteOverview[]}
+              missing={nixVitrine?.error?.code === "PGRST202" || nixVitrine?.error?.code === "42883"}
+              error={nixVitrine?.error?.message ?? null}
+            />
+          </div>
         ) : aba === "limites" ? (
           <RevenueLimitsManager limits={limits} today={todayISO()} />
         ) : aba === "whatsapp" ? (

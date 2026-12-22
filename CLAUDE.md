@@ -620,6 +620,15 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     `createPublicBooking` → `p_nix_chat`; erro `CONVERSA_INVALIDA`). No cartão de visita o wizard é montado só para a Nix
     (`nixOnly`). 104: `guard_online_booking_plan` deixa entrar `via_nix` quando a Nix atendente não está desligada (Básico).
     Turnstile do servidor em `lib/turnstile.ts`. Textos `NIX_VITRINE_TEXT`; Privacidade cita a Nix da vitrine.
+    **Painel (etapa 4, migration 105):** Início ganha “Pedidos da vitrine” (`VitrineOrders`,
+    `components/admin/inicio/vitrine-orders.tsx`; matriz, recepção e demo): agendamentos `online` ainda `pending` de hoje em
+    diante, 5 mais próximos + “Ver todos”, com Confirmar e Recusar (`updateBookingStatus`; recusar = cancelar, e o aviso
+    traz o wa.me pronto de `declinedRequestMessage`, nada sai sozinho). “Precisa de você” mostra “A Nix atendente está
+    descansando” só para a matriz (`nixAsleep`). Selo `NixBadge` (“pela Nix”, `bookings.via_nix`) no card da Agenda, no
+    detalhe da Semana e no Início. Chave em `/admin/configuracoes/nix-atendente` (`NixAtendenteForm`; só a matriz, some sem a
+    venda ligada para quem nunca contratou); contratar, recarga e pagamento seguem na Assinatura. /genix → Nix:
+    `genix_nix_atendente_overview()` (105, só leitura, só administrador da plataforma) = conversas, pedidos e custo do mês,
+    ciclo e recarga por espaço, separado do custo da Nix do painel.
     Análise e etapas: https://claude.ai/artifact/HrRNg8jAYjMNvNp6WFQYsg
 - **Metas (58, Profissional e Equipe):** `business_goals` (faturamento, atendimentos, ticket médio, clientes novos; período
   até 366 dias; `professional_id` só no Equipe). Tela `/admin/metas` (fora do Financeiro): matriz e recepção criam/editam,
@@ -689,7 +698,7 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   `/admin/agenda?novo=1`, Novo cliente `/admin/clientes?novo=1` — o diálogo abre sozinho com `autoOpen` e limpa o
   parâmetro —, Receber pagamento, Lembretes de amanhã, Bloquear horário), **um aviso por vez** (configuração inicial >
   upgrade > confirmação automática > Indique e ganhe; “Ver depois” = cookie `genix_aviso_<id>` por 7 dias, `HomeNotice`),
-  “Precisa de você” (`NeedsYou`, só o que tem pendência; vazio = “Tudo em dia”), “Agora” + Agenda de hoje com a ação
+  “Precisa de você” (`NeedsYou`, só o que tem pendência; vazio = “Tudo em dia”), “Pedidos da vitrine” (só quando há pedido esperando), “Agora” + Agenda de hoje com a ação
   principal (`TodayAgenda`: `BookingActions mode="primary"` dentro de um `BookingDialogsProvider` próprio; Iniciar no
   “Agora”) e, ao lado, Caixa de hoje (matriz/demo) ou Meus ganhos (profissional), a Nix pequena e o link da vitrine
   compacto (`VitrineLinkCard compact`; QR em Configurações → Link). Dados em `loadHome` (`lib/dashboard-data.ts`, uma rodada).

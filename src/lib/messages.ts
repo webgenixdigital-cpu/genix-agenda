@@ -49,6 +49,17 @@ export function customerMessage(b: B, businessName: string, reviewUrl?: string) 
       );
   }
 }
+/** Pedido da vitrine recusado no Início: o espaço avisa com um toque (nunca chegou a ser confirmado) */
+export function declinedRequestMessage(
+  b: { customer_name: string; service_name: string; booking_date: string; start_time: string },
+  businessName: string
+) {
+  return (
+    `Olá, ${b.customer_name.split(" ")[0]}! Recebemos seu pedido de ${b.service_name} para ${longDate(b.booking_date)}, às ${b.start_time.slice(0, 5)}, ` +
+    `mas não conseguimos atender nesse horário.\n\nQuer escolher outro dia ou horário? É só responder aqui.\n${businessName}`
+  );
+}
+
 /** Convite de retorno ("hora de voltar"), com link da vitrine para reagendar */
 export function returnMessage(name: string, service: string, lastDate: string, businessName: string, bookingUrl: string) {
   const first = name.split(" ")[0];

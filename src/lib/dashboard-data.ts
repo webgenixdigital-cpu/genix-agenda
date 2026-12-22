@@ -11,6 +11,7 @@ import type { AgendaBooking } from "@/components/admin/agenda/booking-actions";
 import { defaultProviderName } from "@/lib/whatsapp/provider";
 import type { AdminContext } from "@/lib/admin";
 import type { PlanContext } from "@/lib/plan";
+import { getNixAtendente, nixAtendenteSales } from "@/lib/addons";
 import { planAllows } from "@/lib/plan-features";
 
 type BusinessLike = {
@@ -29,6 +30,9 @@ export type TodayBooking = AgendaBooking;
 
 export type BirthdayItem = { id: string; name: string; birth_date: string; inDays: number };
 export type WhatsappTile = { status: "unknown" | "connected" | "disconnected" };
+
+/** pedidos da vitrine mostrados no Início; o resto fica em “Ver todos” */
+const VITRINE_ORDERS_SHOWN = 5;
 
 const none = Promise.resolve(null);
 
@@ -54,6 +58,8 @@ export async function loadHome(
   const bid = business.id;
   // 64: banho e tosa traz o pet dos atendimentos de hoje (outros nichos: consulta igual)
   const isPet = business.subcategory === PET_NICHE_ID;
+
+  const homeColumns = `id, booking_date, start_time, end_time, customer_name, customer_phone, customer_phone_country, customer_notes, service_name, professional_name, professional_id, service_id, price, status, source, customer_package_id, series_id, auto_confirm_reason, via_nix, items_count, payment_status, amount_paid, overlay, service_started_at${isPet ? ", transport, pet_id, visit_id, pet:pets(name)" : ""}`;
 
   const ownerLike = role === "owner" || role === "viewer";
   const wholeTeam = ownerLike || role === "reception";
@@ -81,6 +87,8 @@ export async function loadHome(
     counts,
     remindersTomorrow,
     incompletePets,
+    vitrineOrders,
+    nixAtendente,
   ] = await Promise.all([
     planPromise,
     professionalId
@@ -88,9 +96,7 @@ export async function loadHome(
       : none,
     supabase
       .from("bookings")
-      .select(
-        `id, booking_date, start_time, end_time, customer_name, customer_phone, customer_phone_country, customer_notes, service_name, professional_name, professional_id, service_id, price, status, source, customer_package_id, series_id, auto_confirm_reason, items_count, payment_status, amount_paid, overlay, service_started_at${isPet ? ", transport, pet_id, visit_id, pet:pets(name)" : ""}`
-      )
+      .select(homeColumns)
       .eq("business_id", bid)
       .eq("booking_date", today)
       .neq("status", "cancelled")
@@ -142,6 +148,21 @@ export async function loadHome(
     isPet && role !== "staff"
       ? supabase.from("pets").select("id", { count: "exact", head: true }).eq("business_id", bid).eq("active", true).or("size.is.null,coat_type.is.null")
       : none,
+    // Pedidos da vitrine (Nix atendente, etapa 4): online ainda sem resposta, o mais próximo primeiro
+    wholeTeam
+      ? supabase
+          .from("bookings")
+          .select(homeColumns, { count: "exact" })
+          .eq("business_id", bid)
+          .eq("source", "online")
+          .eq("status", "pending")
+          .gte("booking_date", today)
+          .order("booking_date")
+          .order("start_time")
+          .limit(VITRINE_ORDERS_SHOWN)
+      : none,
+    // Nix atendente descansando (saldo do ciclo ou pagamento): só a matriz, com a venda ligada
+    role === "owner" && nixAtendenteSales() ? getNixAtendente(bid) : none,
   ]);
 
   // Grátis: sem caixa (Básico em diante); retornos e WhatsApp automático só do Profissional
@@ -153,15 +174,16 @@ export async function loadHome(
 
   // --- Hoje
   const hhmm = new Intl.DateTimeFormat("pt-BR", { timeZone: tz, hour: "2-digit", minute: "2-digit" });
-  const bookings = ((bookingsToday.data ?? []) as unknown as (TodayBooking & { pet?: { name: string } | null })[]).map(
-    ({ pet, ...b }) => ({
+  type Row = TodayBooking & { pet?: { name: string } | null };
+  const toBookings = (rows: unknown) =>
+    ((rows ?? []) as Row[]).map(({ pet, ...b }) => ({
       ...b,
       price: Number(b.price),
       ...(isPet ? { pet_name: pet?.name ?? null } : {}),
       // 83: “Em atendimento desde 14:05”
       started_time: b.status === "confirmed" && b.service_started_at ? hhmm.format(new Date(b.service_started_at)) : null,
-    })
-  ) as TodayBooking[];
+    })) as TodayBooking[];
+  const bookings = toBookings(bookingsToday.data);
 
   // --- Caixa de hoje
   const cash = paid ? (cashToday?.data ?? null) : null;
@@ -215,6 +237,14 @@ export async function loadHome(
     meName: (me?.data as { name?: string } | null)?.name ?? null,
     bookings,
     pendingConfirm: pendingConfirm.count ?? 0,
+    vitrineOrders: { list: toBookings(vitrineOrders?.data), total: vitrineOrders?.count ?? 0 },
+    /** Nix atendente parada: “pagamento” = mensalidade vencida; “saldo” = volta com recarga ou renovação */
+    nixAsleep:
+      nixAtendente?.enabled && nixAtendente.state === "dormente"
+        ? nixAtendente.status === "inadimplente"
+          ? ("pagamento" as const)
+          : ("saldo" as const)
+        : null,
     autoConfirmed: autoConfirmed?.count ?? 0,
     payments: pending ? { count: pending.length, total: pending.reduce((a, p) => a + p.amount, 0) } : null,
     whatsapp,

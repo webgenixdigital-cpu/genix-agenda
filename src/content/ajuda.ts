@@ -30,10 +30,23 @@ const AJUDA_TEXTOS = {
       "Os botões fazem o mesmo que na Agenda: confirmar, concluir e registrar pagamento lançam no caixa do mesmo jeito.",
     ],
   },
+  "pedidos-vitrine": {
+    titulo: "Pedidos da vitrine",
+    serve: "Mostra os agendamentos que chegaram pelo seu link e ainda esperam a sua resposta, do mais próximo para o mais distante.",
+    passos: [
+      "Confira cliente, serviço, dia e horário.",
+      "Toque em “Confirmar” para aceitar. Se o seu WhatsApp automático envia confirmação, ela sai como sempre.",
+      "Toque em “Recusar” para liberar o horário. Depois aparece “Avisar no WhatsApp”, com a mensagem pronta para o cliente.",
+    ],
+    atencao: [
+      "O selo “pela Nix” marca os pedidos montados pela Nix atendente. Eles sempre esperam a sua confirmação.",
+      "Enquanto o pedido espera, o horário fica reservado na agenda.",
+    ],
+  },
   "inicio-precisa": {
     titulo: "Precisa de você",
     serve:
-      "Junta numa lista curta tudo que está esperando uma ação: pedidos a confirmar, pagamentos a registrar, lembretes de amanhã ainda não enviados, retornos, aniversários de hoje, WhatsApp desconectado e pets com cadastro incompleto.",
+      "Junta numa lista curta tudo que está esperando uma ação: pedidos a confirmar, pagamentos a registrar, lembretes de amanhã ainda não enviados, retornos, aniversários de hoje, WhatsApp desconectado, Nix atendente descansando e pets com cadastro incompleto.",
     passos: [
       "Toque na linha para abrir a tela certa e resolver.",
       "Quando não há nada pendente, aparece só “Tudo em dia”.",
@@ -197,8 +210,8 @@ const AJUDA_TEXTOS = {
       "Toque em “Contratar a Nix atendente” e pague no cartão de crédito. A cobrança é mensal e separada do seu plano.",
       "Assim que o pagamento é aprovado, a Nix começa a atender no seu link.",
       "Os pedidos feitos com a Nix chegam sempre aguardando a sua confirmação, mesmo que a sua vitrine confirme sozinha.",
-      "Para tirar a Nix da vitrine sem cancelar, desligue a chave. Para parar de pagar, toque em “Cancelar a Nix atendente”.",
-      "Na sua página aparece o botão “Tirar dúvidas com a Nix”. Quando o cliente escolhe serviço, dia e horário, ela mostra o cartão “Seu pedido”; ele toca em “Enviar pedido”, preenche nome e WhatsApp e o pedido chega aguardando a sua confirmação na Agenda.",
+      "Para tirar a Nix da vitrine sem cancelar, desligue a chave aqui ou em Configurações → Nix atendente. Para parar de pagar, toque em “Cancelar a Nix atendente”.",
+      "Na sua página aparece o botão “Tirar dúvidas com a Nix”. Quando o cliente escolhe serviço, dia e horário, ela mostra o cartão “Seu pedido”; ele toca em “Enviar pedido”, preenche nome e WhatsApp e o pedido chega aguardando a sua confirmação no Início e na Agenda, com o selo “pela Nix”.",
     ],
     atencao: [
       "É um adicional para quem tem um plano pago (Básico, Profissional ou Equipe). No Básico, o link continua como cartão de visita e a Nix é quem recebe os pedidos.",

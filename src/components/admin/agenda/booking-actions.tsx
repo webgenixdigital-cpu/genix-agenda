@@ -41,6 +41,8 @@ export type AgendaBooking = {
   series_id?: string | null;
   /** motivo da confirmação automática (vitrine) */
   auto_confirm_reason?: string | null;
+  /** 103: pedido montado pela Nix atendente na vitrine (selo “pela Nix”) */
+  via_nix?: boolean;
   professional_id: string;
   service_id: string | null;
   /** quantos serviços (original + adicionais); mais de 1 mostra o total nas mensagens */

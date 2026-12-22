@@ -15,6 +15,7 @@ import {
   ADDON_CREDIT_REF, ADDON_REF, addonCatalog, addonRow, canContractAddon, NIX_ATENDENTE, nixAtendenteSales,
 } from "@/lib/addons";
 import { NIX_ATENDENTE_TEXT as T } from "@/content/nix";
+import { clientIp } from "@/lib/turnstile";
 
 type Result = { ok: true; invoiceUrl?: string; message?: string } | { ok: false; error: string };
 
@@ -45,6 +46,24 @@ async function asaasCustomerOf(businessId: string): Promise<string | null> {
     .eq("business_id", businessId)
     .maybeSingle();
   return (data?.asaas_customer_id as string | null) ?? null;
+}
+
+/**
+ * Cartão já usado na assinatura da Nix atendente: token da cobrança paga mais recente (o Asaas
+ * devolve `creditCard.creditCardToken` quando o cartão foi tokenizado). Sem token = null (vai para a fatura).
+ */
+async function savedCardOf(subscriptionId: string | null): Promise<{ token: string; last4: string | null } | null> {
+  if (!subscriptionId) return null;
+  for (const status of ["CONFIRMED", "RECEIVED"]) {
+    const r = await asaas<{ data: AsaasPayment[] }>(`/subscriptions/${subscriptionId}/payments?status=${status}&limit=10`);
+    const paid = (r.data ?? []).sort((a, b) => (a.dueDate < b.dueDate ? 1 : -1));
+    for (const p of paid) {
+      const full = p.creditCard ? p : await asaas<AsaasPayment>(`/payments/${p.id}`);
+      const token = full.creditCard?.creditCardToken;
+      if (token) return { token, last4: full.creditCard?.creditCardNumber ?? null };
+    }
+  }
+  return null;
 }
 
 /** fatura em aberto (pendente ou vencida) mais recente de uma assinatura do Asaas */
@@ -202,7 +221,12 @@ export async function buyNixAtendenteRecharge(input: { billingType: "CREDIT_CARD
   }
 
   const admin = createAdminClient();
-  // 1 recarga aguardando por vez: reabre a mesma fatura
+  // cartão: cobra na hora no cartão da assinatura da Nix (pedido de 21/12); sem cartão salvo, fatura
+  const saved = input.billingType === "CREDIT_CARD"
+    ? await savedCardOf(row.asaas_subscription_id).catch(() => null)
+    : null;
+
+  // 1 recarga aguardando por vez: reabre a mesma fatura (no cartão salvo, a fatura antiga sai)
   const { data: open } = await admin
     .from("addon_credits")
     .select("id, asaas_payment_id")
@@ -212,7 +236,10 @@ export async function buyNixAtendenteRecharge(input: { billingType: "CREDIT_CARD
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (open?.asaas_payment_id) {
+  if (open?.asaas_payment_id && saved) {
+    await asaas(`/payments/${open.asaas_payment_id}`, { method: "DELETE" }).catch(() => undefined);
+    await admin.from("addon_credits").update({ status: "cancelado" }).eq("id", open.id).eq("status", "aguardando_pagamento");
+  } else if (open?.asaas_payment_id) {
     try {
       const p = await asaas<AsaasPayment>(`/payments/${open.asaas_payment_id}`);
       if (p.invoiceUrl && (p.status === "PENDING" || p.status === "OVERDUE")) return { ok: true, invoiceUrl: p.invoiceUrl };
@@ -239,18 +266,36 @@ export async function buyNixAtendenteRecharge(input: { billingType: "CREDIT_CARD
     .single();
   if (error || !credit) return { ok: false, error: T.errors.generic };
 
+  const base = {
+    customer,
+    value: Number(catalog.topup_price),
+    dueDate: todayISO(),
+    description: `Genix Agenda ${catalog.name} - recarga - ${biz.name}`,
+    externalReference: `${ADDON_CREDIT_REF}${credit.id}`,
+  };
+
+  if (saved) {
+    try {
+      const p = await asaas<AsaasPayment>("/payments", {
+        method: "POST",
+        body: { ...base, billingType: "CREDIT_CARD", creditCardToken: saved.token, remoteIp: clientIp() },
+      });
+      await admin.from("addon_credits").update({ asaas_payment_id: p.id }).eq("id", credit.id);
+      // aprovada: o webhook (PAYMENT_CONFIRMED) soma a recarga; aqui já marca para a tela não esperar
+      if (p.status === "CONFIRMED" || p.status === "RECEIVED") {
+        await admin.rpc("addon_credit_paid", { p_payment: p.id });
+        refresh();
+        return { ok: true, message: T.rechargePaid(saved.last4) };
+      }
+      refresh();
+      return p.invoiceUrl ? { ok: true, invoiceUrl: p.invoiceUrl } : { ok: true, message: T.rechargeProcessing };
+    } catch {
+      // recusado: segue para a fatura (o cliente escolhe outro cartão lá)
+    }
+  }
+
   try {
-    const p = await asaas<AsaasPayment>("/payments", {
-      method: "POST",
-      body: {
-        customer,
-        billingType: input.billingType,
-        value: Number(catalog.topup_price),
-        dueDate: todayISO(),
-        description: `Genix Agenda ${catalog.name} - recarga - ${biz.name}`,
-        externalReference: `${ADDON_CREDIT_REF}${credit.id}`,
-      },
-    });
+    const p = await asaas<AsaasPayment>("/payments", { method: "POST", body: { ...base, billingType: input.billingType } });
     await admin.from("addon_credits").update({ asaas_payment_id: p.id }).eq("id", credit.id);
     refresh();
     return { ok: true, invoiceUrl: p.invoiceUrl };

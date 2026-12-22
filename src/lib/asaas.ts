@@ -59,4 +59,6 @@ export type AsaasPayment = {
   invoiceUrl: string;
   subscription?: string;
   value?: number;
+  /** cobrança paga no cartão: token (quando o Asaas devolve) e final do cartão */
+  creditCard?: { creditCardToken?: string | null; creditCardNumber?: string | null; creditCardBrand?: string | null } | null;
 };

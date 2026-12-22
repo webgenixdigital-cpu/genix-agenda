@@ -605,7 +605,7 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     `canContractAddon` em `lib/addons.ts`): contratar = assinatura **própria** no Asaas (CREDIT_CARD, MONTHLY, vence hoje,
     `externalReference` `addon:nix_atendente:<bid>`, mesmo cliente Asaas do plano) + linha `aguardando_pagamento`;
     cancelar = DELETE no Asaas, ativa vira `cancelado` com `cancel_at` = fim do ciclo pago, senão `encerrado`; recarga =
-    avulsa cartão ou Pix (`addon_credit:<id>`, 1 aguardando por vez). Webhook: pago → `addon_cycle_open` até o próximo
+    avulsa cartão ou Pix (`addon_credit:<id>`, 1 aguardando por vez; no cartão, cobra na hora pelo `creditCardToken` da última mensalidade paga da assinatura da Nix, com confirmação; sem token ou recusado = fatura). Card de venda em destaque (21/12): Nix em evidência, custo por dia (mensal ÷ 30) e 3 vantagens (`NIX_ATENDENTE_TEXT.promo`). Webhook: pago → `addon_cycle_open` até o próximo
     vencimento; vencida/estorno → `inadimplente` (dormente); assinatura removida → cancelado/encerrado; recarga paga →
     `addon_credit_paid`, estornada → `addon_credit_refund`. Card `NixAtendenteCard` na Assinatura (só com
     `NIX_ATENDENTE_ENABLED=1`), ajuda `nix-atendente`, textos `NIX_ATENDENTE_TEXT` (`content/nix.ts`; nunca citar o limite).

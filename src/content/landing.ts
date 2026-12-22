@@ -55,6 +55,34 @@ export const LANDING_TOUR = {
   alt: "Três celulares com o painel do Genix Agenda: Lembretes, Início e Financeiro, com a Nix ao lado",
 };
 
+/** Agenda em destaque (22/12, pedido do Leonardo): o dia, o calendário do mês e o dia aberto pelo calendário */
+export const LANDING_AGENDA = {
+  title: "A agenda que você abre o dia inteiro",
+  lead: "É a tela mais usada do sistema. Você bate o olho e sabe quem vem, quem já chegou e onde ainda cabe mais um.",
+  screensLabel: "Telas da Agenda",
+  screens: [
+    {
+      image: "/landing/agenda-dia.webp",
+      alt: "Agenda do dia no celular, com atendimentos concluído, em andamento, encaixe e pacote, cada um com sua cor",
+      title: "O dia, em ordem",
+      text: "Horário, cliente, serviço e valor em cada card. As cores mostram quem está em atendimento, quem é pacote e quem é encaixe.",
+    },
+    {
+      image: "/landing/agenda-mes.webp",
+      alt: "Calendário do mês no celular, com pontos coloridos e o número de atendimentos de cada dia, e a Nix apontando para um calendário",
+      title: "O mês, de uma vez",
+      text: "Cada dia mostra quantos atendimentos tem e em que situação estão. Folgas e feriados bloqueados ficam em cinza.",
+    },
+    {
+      image: "/landing/agenda-aberto.webp",
+      alt: "Dia 13 de janeiro aberto a partir do calendário, com a lista de atendimentos confirmados e o botão Novo agendamento",
+      title: "Qualquer dia, em um toque",
+      text: "Toque na data e veja a lista completa. Dali mesmo você agenda, conclui ou remarca.",
+    },
+  ],
+  plan: `Agenda e calendário: ${planTag("agenda")} · Encaixe, bloqueios e pacotes: ${planTag("encaixe")}`,
+};
+
 /** Dores: cada uma leva à tela que resolve */
 export const LANDING_PAINS = {
   title: "Qual destas cenas aconteceu com você nesta semana?",

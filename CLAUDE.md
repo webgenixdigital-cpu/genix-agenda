@@ -586,7 +586,7 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     concorrentes nem “única no mercado” (decisão do Leonardo).
     **Landing com as telas do painel (22/12, protótipo aprovado pelo Leonardo; substitui o SPIN e os cards de recurso):**
     ordem: hero (sem selo nem linha do teste) → faixa de nichos → `SystemTour` (3 celulares) → `PainsSection` (4 dores que
-    levam à tela que resolve + calculadora de faltas) → `ScreenSection` Início e Lembretes → `MoneySection` (Em aberto e
+    levam à tela que resolve + calculadora de faltas) → `AgendaSection` (dia, mês e dia aberto, em destaque) → `ScreenSection` Início e Lembretes → `MoneySection` (Em aberto e
     Financeiro) → `PriceSection` (Preço certo) → `ScreenSection` vitrine → `MoreSection` → Nix (`#nix`, compacta) →
     depoimentos, planos, `#indique`, FAQ e fechamento. Textos em `content/landing.ts`. Mockups em `public/landing/*.webp`:
     telas **redesenhadas com dados fictícios (“Studio Aurora”)**; nunca usar captura de espaço real. Mudou a tela do painel?

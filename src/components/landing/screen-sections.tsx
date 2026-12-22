@@ -1,12 +1,53 @@
 import Image from "next/image";
 import { Check } from "lucide-react";
-import { LANDING_MONEY, LANDING_MORE, LANDING_PRICE, type LandingScreen } from "@/content/landing";
+import { LANDING_AGENDA, LANDING_MONEY, LANDING_MORE, LANDING_PRICE, type LandingScreen } from "@/content/landing";
 import { cn } from "@/lib/utils";
 import { SectionHead } from "./section-head";
 import { lpPlanTag, lpSection, lpSeloGreen, lpWrap } from "./styles";
 
 // Telas do painel na landing (22/12): cada mockup fica ao lado da função que mostra.
 // Imagens em public/landing (fundo transparente, dados fictícios); fonte dos mockups nos arquivos do projeto.
+
+/** Agenda em destaque: 3 telas lado a lado; no celular, deslizam dentro da própria faixa (a página não rola de lado) */
+export function AgendaSection() {
+  const a = LANDING_AGENDA;
+  return (
+    <section
+      id="agenda"
+      className={cn(lpSection, "scroll-mt-[72px] bg-gradient-to-br from-[#f6d3a0] via-[#fbe6c8] to-[#d5e8d6]")}
+      data-testid="secao-agenda"
+    >
+      <div className={lpWrap}>
+        <SectionHead title={a.title} text={a.lead} />
+        <div
+          role="region"
+          aria-label={a.screensLabel}
+          tabIndex={0}
+          className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring min-[761px]:mx-0 min-[761px]:grid min-[761px]:grid-cols-3 min-[761px]:gap-6 min-[761px]:overflow-visible min-[761px]:px-0 lg:gap-10"
+          data-testid="telas-agenda"
+        >
+          {a.screens.map((s) => (
+            <div key={s.image} className="w-[78%] max-w-[340px] shrink-0 snap-center min-[761px]:w-auto min-[761px]:max-w-none">
+              <Image
+                src={s.image}
+                alt={s.alt}
+                width={920}
+                height={1760}
+                sizes="(min-width: 1120px) 330px, (min-width: 761px) 31vw, 340px"
+                className="h-auto w-full"
+              />
+              <h3 className="mt-3 text-[23px] font-bold leading-tight">{s.title}</h3>
+              <p className="mt-2 text-[#57534e]">{s.text}</p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-6 text-center">
+          <span className={cn(lpPlanTag, "bg-white/75")}>{a.plan}</span>
+        </p>
+      </div>
+    </section>
+  );
+}
 
 /** Uma tela por seção: mockup de um lado, texto do outro. `flip` = mockup à direita; `alt` = fundo alternado */
 export function ScreenSection({ screen: s, flip, alt }: { screen: LandingScreen; flip?: boolean; alt?: boolean }) {

@@ -9,7 +9,7 @@ import { Hero } from "@/components/landing/hero";
 import { NicheStrip } from "@/components/landing/niche-strip";
 import { NixSection } from "@/components/landing/nix-section";
 import { RevealObserver } from "@/components/landing/reveal-observer";
-import { MoneySection, MoreSection, PriceSection, ScreenSection } from "@/components/landing/screen-sections";
+import { AgendaSection, MoneySection, MoreSection, PriceSection, ScreenSection } from "@/components/landing/screen-sections";
 import { PainsSection, SystemTour } from "@/components/landing/system-tour";
 import { lpHeadTitle, lpKicker, lpSection, lpWrap } from "@/components/landing/styles";
 import { Testimonials } from "@/components/landing/testimonials";
@@ -37,6 +37,7 @@ export default async function Home() {
         <NicheStrip />
         <SystemTour />
         <PainsSection />
+        <AgendaSection />
         <ScreenSection screen={LANDING_SCREENS.inicio} />
         <ScreenSection screen={LANDING_SCREENS.lembretes} flip alt />
         <MoneySection />

@@ -32,7 +32,7 @@ export function AgendaSection() {
                 src={s.image}
                 alt={s.alt}
                 width={920}
-                height={1760}
+                height={1820}
                 sizes="(min-width: 1120px) 330px, (min-width: 761px) 31vw, 340px"
                 className="h-auto w-full"
               />

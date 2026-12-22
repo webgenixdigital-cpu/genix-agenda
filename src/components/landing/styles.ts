@@ -25,3 +25,6 @@ export const lpKicker = "mb-4 inline-block text-xs font-bold uppercase tracking-
 
 /** título de seção (centralizado) */
 export const lpHeadTitle = "text-[length:clamp(30px,4.2vw,44px)] font-bold leading-[1.15]";
+
+/** etiqueta do plano ao lado de cada recurso */
+export const lpPlanTag = "inline-block w-fit rounded-2xl bg-[#f5e6d3] px-3 py-1 text-sm font-bold text-[#7a4420]";

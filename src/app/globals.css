@@ -128,9 +128,6 @@
     transform: translateY(10px);
     animation: lp-in 0.6s forwards, lp-bob 5s ease-in-out infinite;
   }
-  .lp-marquee {
-    animation: lp-marquee 30s linear infinite;
-  }
   /* revelar ao rolar: só esconde depois que o JS liga o observador (sem JS, tudo aparece) */
   .lp-reveal-on .lp-reveal {
     opacity: 0;
@@ -202,12 +199,6 @@
   @media print {
     .art-bg, .art-bg-alt, .art-panel, .art-card, .art-panel-card { background-image: none; }
   }
-  /* palavra-chave das perguntas grifada em dourado */
-  .lp-mark {
-    background: linear-gradient(transparent 62%, rgb(242 192 120 / 0.55) 62%);
-    color: inherit;
-    padding: 0 0.08em;
-  }
 }
 
 @keyframes lp-in {
@@ -226,17 +217,11 @@
   animation: lp-bob 3.2s ease-in-out infinite;
 }
 
-@keyframes lp-marquee {
-  to {
-    transform: translateX(-50%);
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .lp-rise,
   .lp-float,
   .nix-float,
-  .lp-marquee,
   .lp-reveal-on .lp-reveal {
     animation: none !important;
     transition: none !important;

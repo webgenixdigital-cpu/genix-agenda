@@ -6,6 +6,7 @@ import {
   Cake,
   CalendarCheck,
   CalendarPlus,
+  MoonStar,
   HandCoins,
   MessageCircle,
   PawPrint,
@@ -31,6 +32,7 @@ import { NixHomeCard } from "@/components/admin/inicio/nix-home-card";
 import { HomeNotice } from "@/components/admin/inicio/home-notice";
 import { QuickActions, type QuickAction } from "@/components/admin/inicio/quick-actions";
 import { NeedsYou, type NeedItem } from "@/components/admin/inicio/needs-you";
+import { VitrineOrders } from "@/components/admin/inicio/vitrine-orders";
 import { TodayAgenda } from "@/components/admin/inicio/today-agenda";
 import { nixAccess, nixActionsEnabled, nixLevelOf, nixVoiceEnabled } from "@/lib/nix/access";
 import { NewsFlashes } from "@/components/admin/inicio/news-flashes";
@@ -75,6 +77,14 @@ function needItems(d: HomeData): NeedItem[] {
   const items: NeedItem[] = [];
   if (d.pendingConfirm > 0)
     items.push({ id: "confirmar", href: "/admin/agenda?status=pending", icon: CalendarCheck, count: d.pendingConfirm, label: plural(d.pendingConfirm, "pedido a confirmar", "pedidos a confirmar") });
+  if (d.nixAsleep)
+    items.push({
+      id: "nix-atendente",
+      href: "/admin/assinatura#nix-atendente",
+      icon: MoonStar,
+      label: "A Nix atendente está descansando",
+      hint: d.nixAsleep === "pagamento" ? "pagamento em aberto: toque para abrir" : "toque para comprar uma recarga",
+    });
   if (d.payments && d.payments.count > 0)
     items.push({
       id: "pagamentos",
@@ -250,6 +260,11 @@ export default async function Dashboard({ searchParams }: Props) {
       )}
 
       <NeedsYou items={needItems(d)} />
+
+      {/* Pedidos da vitrine (matriz, recepção e demo): some quando não há nenhum esperando */}
+      {d.vitrineOrders.total > 0 && (
+        <VitrineOrders orders={d.vitrineOrders.list} total={d.vitrineOrders.total} businessName={business.name} />
+      )}
 
       {/* grid-cols-1 = minmax(0, 1fr): no celular a coluna não cresce com nome/serviço comprido (rolagem lateral) */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">

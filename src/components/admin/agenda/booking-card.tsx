@@ -9,6 +9,7 @@ import { PACKAGE_CARD, PACKAGE_CARD_BG, PACKAGE_CHIP, TRANSPORT_CHIP } from "@/c
 import { StatusBadge } from "@/components/admin/status-badge";
 import { Ajuda } from "@/components/ajuda";
 import { AutoConfirmBadge } from "@/components/admin/auto-confirm-badge";
+import { NixBadge } from "@/components/admin/nix-badge";
 import { PaymentPendingBadge, bookingBadgeRemaining } from "@/components/admin/payment-pending-badge";
 import { BookingActions, type RescheduleProps } from "@/components/admin/agenda/booking-actions";
 import { AgendaCardShell } from "@/components/admin/agenda/agenda-card-shell";
@@ -67,6 +68,7 @@ export function BookingCard({
           <span className="min-w-0 truncate font-semibold">{attendeeName(b)}</span>
         )}
         {/* selos que pedem atenção: pequenos, na mesma linha */}
+        <NixBadge show={b.via_nix} testId={`selo-nix-${b.id}`} />
         {b.customer_package_id && (
           <span className={cn(PACKAGE_CHIP, "px-1.5 py-0.5 text-[11px]")} data-testid={`selo-pacote-${b.id}`}>
             <Package className="h-3 w-3" aria-hidden /> {sessionLabel ?? "Pacote"}

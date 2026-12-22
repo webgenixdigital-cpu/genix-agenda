@@ -245,6 +245,36 @@ export const NIX_ATENDENTE_TEXT = {
   cancelConfirm: "Cancelar a Nix atendente? Ela continua atendendo até o fim do mês já pago e não há novas cobranças.",
   switchLabel: "A Nix atende na minha vitrine",
   switchOff: "Desligada: a vitrine fica como antes, sem a Nix. A cobrança continua; para parar de pagar, cancele.",
+  /** Configurações → Nix atendente (etapa 4): situação e botão que leva à Assinatura */
+  settings: {
+    summary: {
+      "sem-adicional": "Não contratada",
+      aguardando: "Aguardando pagamento",
+      vencida: "Pagamento em aberto",
+      dormente: "Descansando",
+      atendendo: "Atendendo na vitrine",
+      desligada: "Desligada",
+      indisponivel: "Precisa de um plano pago",
+    },
+    note: {
+      "sem-adicional": "A Nix atendente é um adicional contratado à parte do seu plano.",
+      aguardando: "Assim que o pagamento for aprovado, a Nix começa a atender na sua vitrine.",
+      vencida: "Ligada, mas descansando: há um pagamento em aberto.",
+      dormente: "Ligada, mas descansando. Volta sozinha na renovação ou agora, com uma recarga.",
+      atendendo: "Ligada: o botão “Tirar dúvidas com a Nix” aparece na sua vitrine.",
+      desligada: "Ligada na sua vitrine.",
+      indisponivel: "Ligada, mas parada: ela só atende com um plano pago (Básico, Profissional ou Equipe).",
+    },
+    cta: {
+      "sem-adicional": "Conhecer a Nix atendente",
+      aguardando: "Abrir pagamento",
+      vencida: "Resolver o pagamento",
+      dormente: "Comprar recarga",
+      atendendo: "Ver cobrança",
+      desligada: "Ver cobrança",
+      indisponivel: "Ver planos",
+    },
+  },
   errors: {
     onlyOwner: "Somente o dono do espaço pode contratar ou cancelar a Nix atendente.",
     unavailable: "A Nix atendente ainda não está disponível. Tente de novo em breve.",

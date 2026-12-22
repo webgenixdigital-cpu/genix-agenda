@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { BadgePercent, CalendarCheck, Clock, Landmark, Link2, MessageCircle, Repeat, Star, Store } from "lucide-react";
+import { BadgePercent, CalendarCheck, Clock, Landmark, Link2, MessageCircle, MessageCircleHeart, Repeat, Star, Store } from "lucide-react";
 import type { AjudaId } from "@/content/ajuda";
 import { createClient } from "@/lib/supabase/server";
 import { requireRoles } from "@/lib/admin";
@@ -24,6 +24,9 @@ import { hoursSummary } from "@/lib/settings-summary";
 import { VitrinePlanNote } from "@/components/admin/vitrine-plan-note";
 import { LockedFeatureCard } from "@/components/admin/locked-feature";
 import { vitrineLabel } from "@/lib/vitrine-url";
+import { getNixAtendente, nixAtendenteSales, type NixAtendenteView } from "@/lib/addons";
+import { NixAtendenteForm, type NixAtendenteSituation } from "@/components/admin/configuracoes/nix-atendente-form";
+import { NIX_ATENDENTE_TEXT } from "@/content/nix";
 
 // Seções de Configurações (reorganização, etapa 3, 18/12): cada uma vira um card na tela de
 // Configurações e abre numa página própria (/admin/configuracoes/<id>). Os dados são lidos uma vez
@@ -76,19 +79,32 @@ export type SettingsSection = {
   render: () => React.ReactNode | Promise<React.ReactNode>;
 };
 
+/** situação da Nix atendente numa palavra (card e tela); a regra de atender é do banco (state) */
+function nixSituation(v: NixAtendenteView): NixAtendenteSituation {
+  if (v.status === "aguardando_pagamento") return "aguardando";
+  const over = v.status === "cancelado" && (!v.cancelAt || new Date(v.cancelAt) <= new Date());
+  if (v.status === null || v.status === "encerrado" || over) return "sem-adicional";
+  if (!v.enabled) return "desligada";
+  if (v.state === "ativo") return "atendendo";
+  if (v.state === "dormente") return v.status === "inadimplente" ? "vencida" : "dormente";
+  return "indisponivel";
+}
+
 export async function loadSettings() {
   const ctx = await requireRoles(["owner", "viewer"]);
   const { business, role } = ctx;
   const b = business as unknown as FullBusiness;
   const supabase = createClient();
 
-  const [{ data: hours }, plan, { data: wa }, fiscal, { data: waStats }] = await Promise.all([
+  const [{ data: hours }, plan, { data: wa }, fiscal, { data: waStats }, nixView] = await Promise.all([
     supabase.from("business_hours").select("weekday, closed, open_time, close_time").eq("business_id", b.id),
     getPlanContext(b.id),
     supabase.rpc("whatsapp_panel_status", { p_business: b.id }),
     loadFiscal(b.id),
     // 42: números dos últimos 7 dias por tipo (antes da migration: erro → sem o cartão)
     supabase.rpc("whatsapp_auto_stats", { p_business: b.id }),
+    // Nix atendente (103): só a matriz lê a situação
+    role === "owner" ? getNixAtendente(b.id) : null,
   ]);
 
   const waPanel = (wa as WhatsappPanelStatus | null) ?? null;
@@ -110,6 +126,10 @@ export async function loadSettings() {
   const proLock = pro ? undefined : "Profissional";
   const showWhatsapp = pro && !!waPanel && (waEvolution || waPanel.genix_enabled);
   const waStatus = waPanel?.status === "connected" ? "conectado" : waPanel?.status === "disconnected" ? "desconectado" : "não conectado";
+
+  // com a venda desligada, a seção só aparece para quem já contratou
+  const nixNow = nixView ? nixSituation(nixView) : null;
+  const showNix = !!nixNow && (nixAtendenteSales() || nixNow !== "sem-adicional");
 
   const sections: SettingsSection[] = [
     {
@@ -149,6 +169,21 @@ export async function loadSettings() {
       description: "Define os horários oferecidos na vitrine.",
       render: () => <HoursForm initial={hourRows} slotStep={b.slot_step_min} noticeMin={b.booking_notice_min} />,
     },
+    // 103, etapa 4: ligar e desligar a Nix na vitrine (contratar e pagar ficam na Assinatura)
+    ...(showNix && nixNow && nixView
+      ? [
+          {
+            id: "nix-atendente",
+            group: "espaco" as const,
+            icon: MessageCircleHeart,
+            help: "nix-atendente" as const,
+            title: "Nix atendente",
+            summary: NIX_ATENDENTE_TEXT.settings.summary[nixNow],
+            description: "A Nix responde seus clientes na vitrine e manda os pedidos para você confirmar.",
+            render: () => <NixAtendenteForm situation={nixNow} enabled={nixView.enabled} showBilling={nixAtendenteSales()} />,
+          },
+        ]
+      : []),
     // 101: o pedido de avaliação vai para o Google (mesmo plano do pedido, 59)
     {
       id: "avaliacoes",

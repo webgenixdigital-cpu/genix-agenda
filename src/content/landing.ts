@@ -38,16 +38,15 @@ export const LANDING_HERO = {
   /** selo acima do título: leva à seção da Nix */
   kicker: "Conheça a Nix, sua colaboradora na agenda",
   title: ["Sua agenda cheia, ", "sem viver no WhatsApp", "."] as const,
-  lead: "Um sistema completo, simples e moderno para agenda, clientes e caixa. E a Nix, sua colaboradora, que consulta as informações e faz as tarefas quando você pede.",
+  lead: "Agenda, clientes e caixa em um só lugar, com a Nix trabalhando ao seu lado.",
   inputPlaceholder: "Seu e-mail ou WhatsApp",
-  cta: "Começar grátis",
+  cta: `Teste ${FREE_DAYS} dias grátis`,
   micro: LANDING_MICRO,
   /** linha abaixo das microgarantias */
   nixTrial: `Nos ${FREE_DAYS} dias grátis, você passa pelos 3 planos. No Equipe, a Nix Assistente trabalha por você nos ${TRIAL_DAYS} dias, com até ${NIX_TRIAL_DAILY_USES} pedidos por dia.`,
-  /** ilustração ao lado do título (nomes fictícios) */
-  nix: {
-    alt: "Nix, a colaboradora da agenda",
-    card: { linha: "Ana · amanhã, 10h · Escova", botao: "Confirmar" },
+  /** ilustração ao lado do título (nomes fictícios na agenda) */
+  art: {
+    alt: "Nix, a assistente da Genix Agenda, com a agenda da semana aberta, ao lado de uma cabeleireira, um barbeiro, uma esteticista e uma manicure",
   },
 };
 

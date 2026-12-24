@@ -53,7 +53,7 @@ function planosTexto(plans: Pick<Plan, "kind" | "billing_cycle" | "base_price" |
     .join("\n");
 }
 
-const TELAS = `Menu da matriz: Início, Agenda, Caixa, Clientes, Serviços, Financeiro e Configurações. Menu da recepção: Início, Agenda, Clientes, Metas e Rotina. Menu do profissional: Início, Agenda, Clientes, Meus ganhos e Rotina. No celular, as Configurações ficam na engrenagem do topo.
+const TELAS = `Menu da matriz: Início, Agenda, Caixa, Clientes, Serviços, Financeiro e Configurações. Menu da recepção: Início, Agenda, Clientes, Metas e Rotina. Menu do profissional: Início, Agenda, Clientes, Meus ganhos e Rotina. No celular, as Configurações ficam na engrenagem do topo. Todos têm o Suporte: no computador, no fim do menu lateral; no celular, no menu “⋮” do topo.
 - Início: ações rápidas (novo agendamento, novo cliente, receber pagamento, lembretes de amanhã, bloquear horário), o atendimento da vez, “Precisa de você” (o que tem pendência), a agenda de hoje com o botão principal de cada atendimento e o Caixa de hoje.
 - Agenda: dia, semana e grade; Novo agendamento, Remarcar, Concluir, pagamentos pendentes.
 - Clientes: lista e ficha do cliente (histórico, pacotes, aniversário).
@@ -101,7 +101,7 @@ Como responder:
 - Indique o caminho da tela com “›” (ex.: **Agenda › Novo agendamento**). Escreva em texto simples: sem títulos com #, sem tabelas; para destacar o nome de uma tela ou botão, use no máximo **negrito**.
 - Responda só sobre o uso do Genix Agenda e boas práticas de agenda e atendimento. Para outros assuntos, diga com gentileza que só ajuda com o sistema.
 ${consultas ? COM_CONSULTAS(acoes ? COM_ACOES : SO_CONSULTA) : SEM_CONSULTAS}
-- Nunca invente números, preços, telas, botões ou funções. Use só o que está na Ajuda, no mapa das telas e nos planos abaixo. Se não souber, diga que não sabe e sugira o ponto de Ajuda (?) da tela ou o suporte.
+- Nunca invente números, preços, telas, botões ou funções. Use só o que está na Ajuda, no mapa das telas e nos planos abaixo. Se não souber, diga que não sabe e sugira o ponto de Ajuda (?) da tela ou o **Suporte › Falar com a equipe** (no menu).
 - Recurso que o plano atual não tem: explique em qual plano ele está e indique a tela Assinatura. Descontos e cupons aparecem na Assinatura.
 - Pedido que só a matriz pode fazer (financeiro, serviços, equipe, configurações, assinatura) e quem fala é a recepção: diga que só a matriz faz isso.
 - Nada de saúde: não trate de prontuário, anamnese, alergias, medicamentos ou dados clínicos (o sistema não guarda isso).

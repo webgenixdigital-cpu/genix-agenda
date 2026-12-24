@@ -1,5 +1,5 @@
 // Textos da Nix (assistente): janela, erros e limites. Ajuda da tela: ajuda.ts → "nix".
-import { FREE_DAYS, NIX_TRIAL_DAILY_USES, planTag, PRO_DAYS, TEAM_FROM_DAY, TRIAL_DAYS } from "@/content/planos";
+import { FREE_DAYS, NIX_TRIAL_DAILY_USES, planTag } from "@/content/planos";
 
 export const NIX_TEXT = {
   titulo: "Nix",
@@ -162,8 +162,8 @@ export const NIX_PROMO = {
     "Nada muda sem você",
     "Cada tarefa aparece num cartão com o resumo e só acontece com o seu toque em Confirmar. A Nix só vê os dados do seu espaço.",
   ] as const,
-  teste: `Nos ${FREE_DAYS} dias grátis, a Nix Consultora chega com o Profissional (${PRO_DAYS} dias) e a Nix Assistente com o Equipe (${TRIAL_DAYS} dias), trabalhando por você com até ${NIX_TRIAL_DAILY_USES} pedidos por dia.`,
-  cadastro: `Quando o plano Equipe for liberado (no ${TEAM_FROM_DAY}º dia, ou antes, se você antecipar), a Nix Assistente trabalha por você nos ${TRIAL_DAYS} dias, com até ${NIX_TRIAL_DAILY_USES} pedidos por dia: agenda, confirma e organiza, até por voz. Antes, no Profissional, a Nix Consultora responde sobre a sua agenda.`,
+  teste: `Nos ${FREE_DAYS} dias grátis, a Nix Assistente trabalha por você desde o cadastro, com até ${NIX_TRIAL_DAILY_USES} pedidos por dia.`,
+  cadastro: `A Nix Assistente trabalha por você nos ${FREE_DAYS} dias grátis, com até ${NIX_TRIAL_DAILY_USES} pedidos por dia: agenda, remarca, confirma e responde sobre o seu dia, até por voz.`,
   /** card do Início (pequeno desde 19/12: nível + “Falar com a Nix”; perguntas, atalhos e voz ficam na conversa) */
   inicio: {
     falar: "Falar com a Nix",

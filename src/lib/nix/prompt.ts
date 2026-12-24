@@ -8,7 +8,7 @@
 // Nada de preço fixo no código: tudo vem da tabela plans. Dados de cliente só chegam pelas ferramentas,
 // já minimizados (executor.ts), e são tratados como DADOS, nunca como instruções.
 import { AJUDA } from "@/content/ajuda";
-import { BASIC_DAYS, FREE_DAYS, NIX_TRIAL_DAILY_USES, PRO_DAYS, PRO_FROM_DAY, TEAM_FROM_DAY, TRIAL_DAYS } from "@/content/planos";
+import { FREE_DAYS, NIX_TRIAL_DAILY_USES, TRIAL_DAYS } from "@/content/planos";
 import { brl } from "@/lib/format";
 import { PLAN_NAMES, type PlanKind } from "@/lib/plan-features";
 import type { OfferPlan, Plan } from "@/lib/plans-public";
@@ -38,7 +38,7 @@ function planosTexto(plans: Pick<Plan, "kind" | "billing_cycle" | "base_price" |
     const rows = plans.filter((p) => p.kind === kind);
     if (!rows.length) return null;
     if (kind === "gratis") {
-      return `- ${PLAN_NAMES.gratis}: conta nova tem ${FREE_DAYS} dias grátis do cadastro: os ${BASIC_DAYS} primeiros com as mesmas funções do Básico, ${PRO_DAYS} no Profissional (teste, começa sozinho no dia ${PRO_FROM_DAY}) e ${TRIAL_DAYS} no Equipe (começa sozinho no dia ${TEAM_FROM_DAY}); o dono pode antecipar a etapa seguinte pela faixa do painel, perdendo os dias que faltavam da atual; depois, painel só consulta até assinar. Assinando antes, o plano começa na assinatura e o período grátis termina quando a 1ª cobrança é paga. Contas antigas mantêm a data do Grátis delas e podem ter o botão do teste (${TRIAL_DAYS} dias)`;
+      return `- ${PLAN_NAMES.gratis}: conta nova tem ${FREE_DAYS} dias grátis do cadastro, direto no plano Equipe, com tudo liberado, inclusive a Nix Assistente (até ${NIX_TRIAL_DAILY_USES} pedidos por dia); depois, painel só consulta até assinar. Assinando antes, o plano começa na assinatura e o período grátis termina quando a 1ª cobrança é paga. Contas mais antigas mantêm a data do Grátis delas (com as funções do Básico) e podem ter o botão do teste (${TRIAL_DAYS} dias)`;
     }
     const prices = rows.map((p) => `${brl(p.base_price)}/${cycle(p.billing_cycle)}`).join(" ou ");
     const extra =

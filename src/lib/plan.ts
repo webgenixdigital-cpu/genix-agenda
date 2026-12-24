@@ -20,9 +20,9 @@ export type PlanContext = {
   trialEndsAt: string | null;
   /** quando o teste começou (subscriptions.trial_started_at, 79a); null em testes antigos */
   trialStartedAt: string | null;
-  /** 96: quando o teste do Equipe agendado começa (conta nova: dia 15); null = sem teste agendado */
+  /** 96: quando o teste do Equipe agendado começa (só contas da 96/97); null = sem teste agendado */
   trialScheduledAt: string | null;
-  /** 97: quando o teste do Profissional agendado começa (conta nova: dia 8); null = sem etapa agendada */
+  /** 97: quando o teste do Profissional agendado começa (só contas da 97); null = sem etapa agendada */
   proScheduledAt: string | null;
   /** 97: plano do teste em andamento (subscriptions.trial_plan; null = Equipe, testes antigos) */
   trialPlan: "profissional" | "equipe";
@@ -33,7 +33,7 @@ export type PlanContext = {
   internal: boolean;
   /** cortesia concedida pela Genix (plan_grants, migration 38); expiresAt null = vitalícia */
   grant: { kind: "profissional" | "equipe"; expiresAt: string | null } | null;
-  /** fim do Grátis (subscriptions.free_ends_at; 21 dias desde a 96, 45 na 81); null = sem data */
+  /** fim do Grátis (subscriptions.free_ends_at; 7 dias desde a 106; contas antigas: a data gravada); null = sem data */
   freeEndsAt: string | null;
   /** dias restantes do Grátis (só no Grátis, enquanto vale) */
   freeDaysLeft: number | null;

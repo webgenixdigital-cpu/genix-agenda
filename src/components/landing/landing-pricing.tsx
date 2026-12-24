@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { LANDING_NAV, LANDING_PLANS } from "@/content/landing";
-import { BASIC_CARD_FREE, LAUNCH_TEXT, PLAN_CARDS, PLAN_NAMES, yearlyBonus } from "@/content/planos";
+import { LAUNCH_TEXT, PLAN_CARDS, PLAN_NAMES, TRIAL_CARD, yearlyBonus } from "@/content/planos";
 import { useOfferOpen } from "@/components/use-offer-open";
 import { brl } from "@/lib/format";
 import { offerEndLabel, offerPrice, type LaunchOffer, type Plan } from "@/lib/plans-public";
@@ -48,7 +48,7 @@ function Price({ value, per, dark, was }: { value: string; per?: string; dark?: 
   );
 }
 
-/** Planos: Mensal/Anual; Básico (com o período grátis), Profissional (destaque escuro) e Equipe (3 colunas a partir de 900 px) */
+/** Planos: Mensal/Anual; Básico, Profissional (destaque escuro) e Equipe (com o período grátis, 106; 3 colunas a partir de 900 px) */
 export function LandingPricing({ plans, offer: serverOffer = null }: { plans: Plan[]; offer?: LaunchOffer | null }) {
   const t = LANDING_PLANS;
   const offer = useOfferOpen(serverOffer);
@@ -111,11 +111,7 @@ export function LandingPricing({ plans, offer: serverOffer = null }: { plans: Pl
       <div className="mx-auto grid max-w-md items-stretch gap-6 min-[900px]:max-w-none min-[900px]:grid-cols-3">
         {/* ---------- BÁSICO ---------- */}
         {basic && (
-          <div className={cn(lpCard, "lp-reveal relative flex flex-col")} data-testid="card-plano-basico">
-            {/* 14/12: o período grátis começa com as funções do Básico (sem cartão do Grátis) */}
-            <span className={cn(lpSeloGreen, "absolute -top-[13px] left-6 -rotate-2 md:left-8")} data-testid="selo-plano-basico-gratis">
-              {BASIC_CARD_FREE.badge}
-            </span>
+          <div className={cn(lpCard, "lp-reveal flex flex-col")} data-testid="card-plano-basico">
             <h3 className="text-[21px] font-bold">{PLAN_NAMES.basico}</h3>
             <p className="mt-2 text-muted-foreground">{PLAN_CARDS.basico.tagline}</p>
             <Price
@@ -124,18 +120,6 @@ export function LandingPricing({ plans, offer: serverOffer = null }: { plans: Pl
               was={basicPromo != null ? money(basic.base_price) : undefined}
             />
             <p className={cn(perLine, "text-muted-foreground")}>{perText(basic.base_price, basicPromo)}</p>
-            <div className="mt-5 rounded-2xl border border-[#A8D5B5] bg-[#F1F8F3] p-4 text-sm text-[#1F5E3B]" data-testid="plano-basico-etapas">
-              <p className="font-bold">{BASIC_CARD_FREE.badge}</p>
-              <ol className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1">
-                {BASIC_CARD_FREE.steps.map((step, i) => (
-                  <li key={step} className="flex items-center gap-1.5">
-                    {i > 0 && <span aria-hidden>→</span>}
-                    {step}
-                  </li>
-                ))}
-              </ol>
-              <p className="mt-1 text-[#2F6B4A]">{BASIC_CARD_FREE.note}</p>
-            </div>
             <Features items={PLAN_CARDS.basico.items(inc)} />
             <Link href={signup} className={lpBtnOutline} data-testid="btn-plano-basico">{t.cta}</Link>
           </div>
@@ -174,7 +158,10 @@ export function LandingPricing({ plans, offer: serverOffer = null }: { plans: Pl
         </div>
 
         {/* ---------- EQUIPE ---------- */}
-        <div className={cn(lpCard, "lp-reveal flex flex-col")} data-testid="card-plano-equipe">
+        <div className={cn(lpCard, "lp-reveal relative flex flex-col")} data-testid="card-plano-equipe">
+          <span className={cn(lpSeloGreen, "absolute -top-[13px] left-6 -rotate-2 md:left-8")} data-testid="selo-plano-equipe-gratis">
+            {TRIAL_CARD.badge}
+          </span>
           <h3 className="text-[21px] font-bold">{PLAN_NAMES.equipe}</h3>
           <p className="mt-2 text-muted-foreground">{PLAN_CARDS.equipe.tagline}</p>
           <Price
@@ -184,6 +171,9 @@ export function LandingPricing({ plans, offer: serverOffer = null }: { plans: Pl
           />
           {teamPromo != null && <p className={cn(perLine, "text-muted-foreground")}>{perText(team.base_price, teamPromo)}</p>}
           <p className={cn(perLine, "text-muted-foreground")}>{t.team.extra(money(team.extra_professional_price), per)}</p>
+          <p className="mt-5 rounded-2xl border border-[#A8D5B5] bg-[#F1F8F3] p-4 text-sm text-[#1F5E3B]" data-testid="plano-equipe-teste">
+            {TRIAL_CARD.note}
+          </p>
           <Features items={PLAN_CARDS.equipe.items(inc)} />
           <Link href={signup} className={lpBtnOutline} data-testid="btn-plano-equipe">{t.cta}</Link>
         </div>

@@ -80,24 +80,22 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
 
 ## 4. Decisões de produto (respeitar sempre)
 
-- **Freemium — 4 planos** (migrations 28a/28b, 52a/52b, 79, 81, 96 e **97**): toda conta nova tem **21 dias grátis**
-  (divulgação mostra o total) em **3 etapas que começam sozinhas**: dias **1 a 7 no Grátis com as funções do Básico**
-  (`expired`, como na 81), dias **8 a 14 no teste do Profissional** e dias **15 a 21 no teste do Equipe**.
-  `subscriptions.pro_scheduled_at` (cadastro + 7) e `trial_scheduled_at` (cadastro + 14); `trial_plan`
-  (`profissional`|`equipe`, null = Equipe, testes antigos) diz o plano do teste e `plan_kind` devolve ele. O job
-  `teste-equipe-agendado` do pg_cron chama `start_scheduled_trials` a cada 10 min (Básico → Profissional; Profissional →
-  Equipe, recomeçando `trial_started_at`); o teste vai até `free_ends_at` = cadastro + 21. Depois, só consulta.
-  **Antecipar** (`start_trial`, 1 vez por etapa; `nextTrialStage(plan)`, `TRIAL_CTA.anticipate*`): no Básico,
-  “Antecipar o plano Profissional por 7 dias” (7 de Profissional + 7 de Equipe a partir do toque, os dias do Básico que
-  faltavam são perdidos); no Profissional, “Antecipar o plano Equipe por 7 dias” (7 dias do toque, o grátis termina
-  junto). Nix: Consultora no teste do Profissional (usos do teste), Assistente nos 7 dias do teste do Equipe, 10 pedidos/dia (98: `plans.ai_trial_full_days` = 7, `ai_trial_full_daily_uses` = 10).
+- **Freemium — 4 planos** (migrations 28a/28b, 52a/52b, 79, 81, 96, 97 e **106**): toda conta nova tem **7 dias grátis
+  direto no plano Equipe**, com tudo liberado e a **Nix Assistente desde o cadastro** (10 pedidos/dia, 98) — decisão de
+  24/12/2026, para a campanha de lançamento apostar na Nix. O cadastro (`create_business_for_user`, 106) grava
+  `status = 'trialing'`, `trial_plan = 'equipe'` e `trial_ends_at` = `free_ends_at` = cadastro + 7. Depois, só consulta
+  (não volta ao Básico). A Nix atendente (adicional pago) fica fora do período grátis.
+  **Regra anterior (96/97, 21 dias em 3 etapas: 7 Básico + 7 Profissional + 7 Equipe):** só para contas criadas antes da
+  106, que mantêm as datas. Seguem no banco e no código para elas: `pro_scheduled_at`, `trial_scheduled_at`, o job
+  `teste-equipe-agendado` (`start_scheduled_trials`), **antecipar** (`start_trial`, `nextTrialStage`,
+  `TRIAL_CTA.anticipate*`/`scheduled*`) e `PRO_DAYS`. Em 24/12 não havia nenhuma conta nessas etapas.
   Contas da 96 ainda no Básico foram convertidas na 97; contas anteriores à 96 mantêm as datas (45 dias) e quem não
   testou ainda tem o botão (`start_trial`, 7 dias de Equipe, `least` com o fim do Grátis; recusado faltando < 3 dias).
   **Assinou antes do fim:** a 1ª cobrança vence no dia da assinatura e, paga, o webhook chama `end_free_period`
   (Grátis, testes e etapas agendadas acabam na hora). A oferta do fim do teste segue a equipe ativa
   (1 profissional → Profissional; 2+ → Equipe). Nada é apagado.
-  Constantes `BASIC_DAYS`, `PRO_DAYS`, `TRIAL_DAYS` (7 cada), `FREE_DAYS` (21), `PRO_FROM_DAY`, `TEAM_FROM_DAY` em `planos.ts`;
-  faixas `TRIAL_CTA.scheduledPro` / `scheduledTeam` / `scheduled` (96).
+  Constantes em `planos.ts`: `TRIAL_DAYS` = `FREE_DAYS` = 7; `NIX_TRIAL_DAILY_USES` = 10. Nos cartões de preço, o selo
+  do período grátis fica no Equipe (`TRIAL_CARD`). A coluna Grátis da tabela só aparece para contas antigas nesse prazo.
   - **Cobrança × acesso (81):** `billing_tier` = situação de cobrança (corpo antigo do `access_tier`: pago/teste/cortesia
     × grátis); `access_tier` = acesso (Grátis com `free_ends_at > now()` = `completo`). `plan_kind` segue `gratis`
     (selo, nome, teto, Nix) e `plan_allows` trata o Grátis no prazo como Básico (`free_period_active`). Faixas e textos
@@ -110,7 +108,7 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     endereço, horários, avaliações já recebidas, botão “Agendar pelo WhatsApp”; `public_plan_info.card_only`), fora do
     diretório (`/espacos`, `/explorar`) e dentro do sitemap. Regra única no banco: `vitrine_online_allowed(bid)`
     (= `plan_allows(bid, 'profissional')`; cortesia e teste liberam). O limite de 6/dia do Grátis deixou de existir.
-  - **Grátis** (`subscriptions.free_ends_at`, 81/96): contas novas = cadastro + 21 dias (os dias 15 a 21 são o teste do Equipe);
+  - **Grátis** (`subscriptions.free_ends_at`, 81/96): contas novas = cadastro + 7 dias, junto com o teste do Equipe (106);
     contas anteriores mantêm a data gravada. **Mesmas funções do Básico** (caixa, fila de véspera, custo/margem, link em
     cartão de visita), **1 profissional**, com o selo "Feito com Genix Agenda". Painel: mensagem fixa “O plano Básico mantém
     exatamente as mesmas funções…” + “Ativar o Básico” (`/admin/assinatura?plano=basico`) e card de upgrade
@@ -550,7 +548,7 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     Plano: `plano-nix-fase3b-acoes.md` nos arquivos do projeto.
   - **Níveis (95, 14/12/2026):** `nix_level(bid)` = regra única: **Consultora** (dúvidas + consultas, nada executa) no
     **Profissional** (inclusive cortesia Profissional) e **Assistente** (+ ações e, na 4b, voz) no **Equipe**; teste do
-    Equipe (7 dias, dias 15 a 21 desde a 96/97; o teste do Profissional da 97 = Consultora) = Assistente nos `plans.ai_trial_full_days` (7 desde a 98 = o teste inteiro, com `ai_trial_full_daily_uses` = 10/dia) primeiros dias (desde `trial_started_at`; teste antigo = fim − 15
+    Equipe (os 7 dias grátis desde o cadastro, 106) = Assistente nos `plans.ai_trial_full_days` (7 desde a 98 = o teste inteiro, com `ai_trial_full_daily_uses` = 10/dia) primeiros dias (desde `trial_started_at`; teste antigo = fim − 15
     dias) e Consultora depois, com `ai_trial_daily_uses` (3). Grátis e Básico: cadeado. `agent_access` continua
     'pago'|'teste'|null a partir do nível. Limite **por dia** em todos os níveis (`plans.ai_daily_uses`: Profissional 15,
     Equipe 40; `nix_daily_limit`) + teto do mês como rede (`ai_monthly_cost_brl`: 4,00 / 12,00; `nix_monthly_cap` pelo
@@ -580,7 +578,7 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     (`HeroArt` em `hero.tsx`; `public/brand/hero-equipe.webp` e `hero-equipe-celular.webp`, fundo transparente). O texto e o
     cadastro são HTML, nunca dentro da imagem. A `LANDING_HERO_IMAGE` segue sem uso. Recursos: card da Nix do mesmo tamanho dos outros.
     “Conheça a Nix” (`#nix`, `nix-section.tsx`): 4 passos (ouvindo → pensando → confirmando → concluída), a Nix de cada
-    plano (descansando no Grátis/Básico, Consultora no Profissional, Assistente no Equipe), “Nada muda sem
+    plano (descansando no Básico, Consultora no Profissional, Assistente no Equipe), “Nada muda sem
     você” e o teste. 4 perguntas no FAQ e a Nix no fechamento. Textos em `content/landing.ts` (`LANDING_HERO.art`,
     `LANDING_NIX`). Poses em `public/nix/poses/*.webp` (originais nos arquivos do projeto). Sem comparação com
     concorrentes nem “única no mercado” (decisão do Leonardo).
@@ -592,7 +590,7 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     telas **redesenhadas com dados fictícios (“Studio Aurora”)**; nunca usar captura de espaço real. Mudou a tela do painel?
     Refazer o mockup (fonte em `landing/fonte-mockups/` nos arquivos do projeto).
     **Planos e Indique (14/12, 3ª versão):** cartões de preço da `/` e da `/para` sem o cartão do Grátis: o período
-    grátis aparece no cartão do Básico (`BASIC_CARD_FREE`, selo verde). “Indique e ganhe” virou seção própria `#indique`
+    grátis aparece no cartão do Equipe (`TRIAL_CARD`, selo verde, 106). “Indique e ganhe” virou seção própria `#indique`
     depois dos planos (`referral-section.tsx`, `LANDING_REFERRAL`, link no menu). Cada card de recurso tem uma
     pergunta-chave (`LANDING_SOLUTION.items[].q`) num selo verde (`lpSeloGreen` em `components/landing/styles.ts`).
   Plano das fases: `docs/agente-genix-plano.md` e o plano da Nix com Claude nos arquivos do projeto. As funções `ai_usage_hit/refund/tokens` (60) ficaram sem uso.

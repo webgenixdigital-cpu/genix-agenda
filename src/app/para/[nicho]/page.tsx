@@ -39,11 +39,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 const STEPS = [
   { title: "Crie sua conta", text: "Em 2 minutos, sem cartão. Os serviços do seu segmento já entram prontos." },
   { title: "Ajuste e divulgue", text: "Confira preços e horários e coloque o link da vitrine na bio do Instagram." },
-  { title: "Receba agendamentos", text: "No Profissional, os clientes marcam sozinhos pela vitrine; no Grátis e no Básico, chamam você no WhatsApp pelo seu link." },
+  { title: "Receba agendamentos", text: "No Profissional, os clientes marcam sozinhos pela vitrine; no Básico, chamam você no WhatsApp pelo seu link." },
 ];
 
 
-const TRUST = [`${FREE_DAYS} dias grátis`, "Básico, Profissional e Equipe", "Sem cartão"];
+const TRUST = [`${FREE_DAYS} dias grátis`, "Nix Assistente liberada", "Sem cartão"];
 
 // ---------------------------------------------------------------------
 // PARTE 2 — Página

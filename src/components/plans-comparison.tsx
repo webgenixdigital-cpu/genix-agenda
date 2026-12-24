@@ -1,7 +1,7 @@
-// Tabela comparativa dos 4 planos (Assinatura). Textos em src/content/planos.ts;
+// Tabela comparativa dos planos (Assinatura). Textos em src/content/planos.ts;
 // preços da tabela plans. Rola só dentro da tabela no celular (.scroll-shadow-x).
 import { Check, Minus } from "lucide-react";
-import { FREE_DAYS, LAUNCH_TEXT, PLAN_ORDER, planFeatureRows, yearlyBonus, type PlanCell } from "@/content/planos";
+import { LAUNCH_TEXT, PLAN_ORDER, planFeatureRows, yearlyBonus, type PlanCell } from "@/content/planos";
 import { PLAN_NAMES, type PlanKind } from "@/content/planos";
 import { brl } from "@/lib/format";
 import { offerEndLabel, offerOpen, type LaunchOffer, type Plan } from "@/lib/plans-public";
@@ -17,12 +17,16 @@ export function PlansComparison({
   plans,
   current,
   offer: rawOffer = null,
+  showFree = false,
 }: {
   plans: Plan[];
   current?: PlanKind | null;
   /** cupom de lançamento no prazo (53): preço riscado + preço com desconto */
   offer?: LaunchOffer | null;
+  /** coluna do Grátis: só para contas antigas ainda nesse prazo (106: conta nova começa no teste do Equipe) */
+  showFree?: boolean;
 }) {
+  const columns = PLAN_ORDER.filter((k) => k !== "gratis" || showFree);
   const offer = offerOpen(rawOffer) ? rawOffer : null;
   const teamM = plans.find((p) => p.kind === "equipe" && p.billing_cycle === "MONTHLY");
   const teamY = plans.find((p) => p.kind === "equipe" && p.billing_cycle === "YEARLY");
@@ -62,7 +66,7 @@ export function PlansComparison({
         <thead>
           <tr className="border-b">
             <th scope="col" className="p-3 text-sm font-semibold text-muted-foreground">Recurso</th>
-            {PLAN_ORDER.map((k) => (
+            {columns.map((k) => (
               <th
                 key={k}
                 scope="col"
@@ -79,7 +83,7 @@ export function PlansComparison({
                   {k === "gratis" ? "R$ 0" : priceText(k, "MONTHLY", "/mês") ?? "—"}
                 </span>
                 <span className="block text-xs font-normal text-muted-foreground">
-                  {k === "gratis" ? `por ${FREE_DAYS} dias` : price(k, "YEARLY") != null ? <>ou {priceText(k, "YEARLY", "/ano")}</> : ""}
+                  {k === "gratis" ? "por tempo limitado" : price(k, "YEARLY") != null ? <>ou {priceText(k, "YEARLY", "/ano")}</> : ""}
                 </span>
               </th>
             ))}
@@ -89,7 +93,7 @@ export function PlansComparison({
           {rows.map((r) => (
             <tr key={r.label} className="border-b last:border-0">
               <th scope="row" className="p-3 text-sm font-normal">{r.label}</th>
-              {PLAN_ORDER.map((k) => (
+              {columns.map((k) => (
                 <td key={k} className={cn("p-3 text-center", current === k && "bg-primary/5")}>
                   <Cell v={r.values[k]} />
                 </td>

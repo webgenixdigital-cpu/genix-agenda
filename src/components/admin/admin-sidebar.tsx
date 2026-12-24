@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  ExternalLink, Lock, LogOut, MoreVertical, PanelLeftClose, PanelLeftOpen, Settings,
+  ExternalLink, Headset, Lock, LogOut, MoreVertical, PanelLeftClose, PanelLeftOpen, Settings,
 } from "lucide-react";
 import { signOut } from "@/app/admin/actions";
 import { BrandIcon, BrandLogo } from "@/components/brand-logo";
@@ -12,8 +13,13 @@ import { activeNavHref, navFor, type NavRole } from "@/components/admin/nav-conf
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import type { SupportNix } from "@/components/admin/support-panel";
+import { SUPPORT_TEXT } from "@/content/suporte";
 import { SIDEBAR_COOKIE, setPrefCookie } from "@/lib/ui-prefs";
 import { cn } from "@/lib/utils";
+
+// baixa só no primeiro toque em “Suporte”
+const SupportPanel = dynamic(() => import("@/components/admin/support-panel").then((m) => m.SupportPanel), { ssr: false });
 
 type Role = NavRole;
 
@@ -25,14 +31,15 @@ const ROLE_LABEL: Record<Role, string> = {
 };
 
 type Props = { businessName: string; slug: string; email: string; lockedHrefs?: string[]; role?: Role };
+type SupportProps = { onSupport: () => void };
 
 // Menu enxuto por papel (nav-config.ts); telas que saíram do menu marcam o item do grupo (Configurações, Financeiro, Rotina)
 
 const ITEM = "flex h-11 items-center gap-3 rounded-lg text-sm font-medium transition-colors";
 
 function NavContent({
-  businessName, slug, email, lockedHrefs = [], role = "owner", collapsed = false, onToggle,
-}: Props & { collapsed?: boolean; onToggle?: () => void }) {
+  businessName, slug, email, lockedHrefs = [], role = "owner", collapsed = false, onToggle, onSupport,
+}: Props & SupportProps & { collapsed?: boolean; onToggle?: () => void }) {
   const pathname = usePathname();
   const toggleLabel = collapsed ? "Expandir menu" : "Recolher menu";
 
@@ -134,6 +141,19 @@ function NavContent({
       </nav>
 
       <div className={cn("shrink-0 space-y-1 border-t", collapsed ? "p-2" : "p-3")}>
+        <button
+          type="button"
+          onClick={() => {
+            hideTip();
+            onSupport();
+          }}
+          className={cn(ITEM, "w-full text-muted-foreground hover:bg-secondary/60 hover:text-foreground", collapsed ? "justify-center" : "px-3")}
+          data-testid="btn-suporte"
+          {...tipProps(SUPPORT_TEXT.menu)}
+        >
+          <Headset className="h-[18px] w-[18px] shrink-0" />
+          <span className={collapsed ? "sr-only" : "truncate"}>{SUPPORT_TEXT.menu}</span>
+        </button>
         <a
           href={`/v/${slug}`}
           target="_blank"
@@ -177,7 +197,7 @@ const BAR_ITEM =
   "relative flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-0.5 text-[11px] font-medium leading-none transition-colors";
 
 // Celular e tablet (< 1024 px): barra fixa embaixo com até 6 funções (matriz), sem rolagem lateral.
-// Configurações (matriz) vai para a engrenagem do topo; Vitrine e Sair, para o menu “⋮” do topo.
+// Configurações (matriz) vai para a engrenagem do topo; Suporte, Vitrine e Sair, para o menu “⋮” do topo.
 function BottomNav({ lockedHrefs = [], role = "owner" }: Props) {
   const pathname = usePathname();
   const current = activeNavHref(role, pathname);
@@ -218,8 +238,8 @@ function BottomNav({ lockedHrefs = [], role = "owner" }: Props) {
   );
 }
 
-/** Topo do celular/tablet: engrenagem das Configurações (matriz e demo) e menu com Vitrine e Sair */
-function MobileTopActions({ slug, role = "owner" }: Props) {
+/** Topo do celular/tablet: engrenagem das Configurações (matriz e demo) e menu com Suporte, Vitrine e Sair */
+function MobileTopActions({ slug, role = "owner", onSupport }: Props & SupportProps) {
   const pathname = usePathname();
   const settings = navFor(role).find((i) => i.bar === false);
   const onSettings = settings && activeNavHref(role, pathname) === settings.href;
@@ -244,6 +264,9 @@ function MobileTopActions({ slug, role = "owner" }: Props) {
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-48">
+          <DropdownMenuItem className="min-h-11" onSelect={onSupport} data-testid="btn-suporte-topo">
+            <Headset className="mr-2 h-4 w-4" /> {SUPPORT_TEXT.menu}
+          </DropdownMenuItem>
           <DropdownMenuItem asChild className="min-h-11">
             <a href={`/v/${slug}`} target="_blank" rel="noopener noreferrer" data-testid="nav-topo-ver-vitrine">
               <ExternalLink className="mr-2 h-4 w-4" /> Ver minha vitrine
@@ -263,9 +286,17 @@ function MobileTopActions({ slug, role = "owner" }: Props) {
 export function AdminSidebar({
   initialCollapsed = false,
   belowDemoBanner = false,
+  nix = null,
   ...props
-}: Props & { initialCollapsed?: boolean; belowDemoBanner?: boolean }) {
+}: Props & { initialCollapsed?: boolean; belowDemoBanner?: boolean; nix?: SupportNix }) {
   const [collapsed, setCollapsed] = useState(initialCollapsed);
+  // Suporte: um painel só, aberto pelo menu lateral ou pelo “⋮” do celular. Fica montado depois do 1º toque
+  const [support, setSupport] = useState(false);
+  const [supportUsed, setSupportUsed] = useState(false);
+  const openSupport = () => {
+    setSupportUsed(true);
+    setSupport(true);
+  };
 
   function toggle() {
     const next = !collapsed;
@@ -287,7 +318,7 @@ export function AdminSidebar({
         data-state={collapsed ? "collapsed" : "expanded"}
         data-testid="menu-lateral"
       >
-        <NavContent {...props} collapsed={collapsed} onToggle={toggle} />
+        <NavContent {...props} collapsed={collapsed} onToggle={toggle} onSupport={openSupport} />
       </aside>
 
       {/* Celular e tablet: barra superior com o espaço + menu na parte de baixo */}
@@ -295,9 +326,19 @@ export function AdminSidebar({
         <BrandIcon className="shrink-0" />
         <p className="min-w-0 flex-1 truncate font-heading text-lg">{props.businessName}</p>
         <p className="shrink-0 text-xs text-muted-foreground">{ROLE_LABEL[props.role ?? "owner"]}</p>
-        <MobileTopActions {...props} />
+        <MobileTopActions {...props} onSupport={openSupport} />
       </header>
       <BottomNav {...props} />
+      {supportUsed && (
+        <SupportPanel
+          open={support}
+          onOpenChange={setSupport}
+          businessName={props.businessName}
+          slug={props.slug}
+          role={props.role ?? "owner"}
+          nix={nix}
+        />
+      )}
     </>
   );
 }

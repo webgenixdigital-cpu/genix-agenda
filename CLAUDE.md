@@ -680,6 +680,11 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   `NewsFlashes` (`components/admin/inicio/news-flashes.tsx`): 3 visíveis + “Ver todas”, X dispensa (cookie
   `genix_novidades_ok`, lido no servidor). O convite da Nix (`NIX_CONVITE`) fica **sempre no último card** para a
   matriz no Grátis e no Básico, em toda rodada. Novidade do pet sempre com `nicho: "pet"` (manicure não vê pet).
+- **Suporte no menu (24/12):** botão no rodapé do menu lateral e no “⋮” do celular, para todos os papéis e planos
+  (`SupportPanel`, `components/admin/support-panel.tsx`, baixado no 1º toque): Nix (abre a conversa por `NIX_OPEN_EVENT`; segue o
+  plano, no Grátis/Básico aparece descansando; some para profissional e demo), perguntas frequentes por papel e “Falar com a
+  equipe” (abre o WhatsApp com a mensagem pronta; nada é gravado nem enviado pelo sistema). Textos, FAQ e o número oficial em
+  `src/content/suporte.ts`: trocar o WhatsApp é mudar só `SUPPORT_WHATSAPP`. Mudou uma regra citada no FAQ? Atualize lá.
 - **Cards de função (reorganização do painel, 18/12):** atalhos para as seções de um grupo (Financeiro, Configurações,
   Rotina) são `FunctionCard` dentro de `FunctionGrid` (`components/admin/function-card.tsx`), nunca barra horizontal de
   abas. Visual `.fn-card` em `globals.css`: degradê terracota clara `#C47B47` → dourado `#F2C078`, texto grafite (branco
@@ -720,7 +725,7 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   `ProfileSkeleton`; o `Link` do Next pré-carrega esse esqueleto). Tela nova do painel = `loading.tsx` com um deles.
   Gráfico do Financeiro por `RevenueChartLazy` (recharts só baixa quando o gráfico chega perto da tela); Remarcar e
   Registrar pagamento do `BookingDialogsProvider` por `next/dynamic` (baixam ao abrir o 1º diálogo).
-  Telas internas do Financeiro e seções de Configurações usam `BackLink` (`components/admin/back-link.tsx`). Quem grava no caixa revalida `/admin/financeiro` **e** `/admin/caixa`. Tela de um grupo marca o item do grupo e ganha “‹ grupo” (`HubBackLink` no layout). Os endereços não mudaram. Abaixo de 1024 px: barra fixa de baixo com até 6 itens, sem rolagem lateral (`BottomNav` em `admin-sidebar.tsx`; o conteúdo tem `pb` para ela e o botão da Nix fica acima); Configurações vai para a engrenagem do topo e Vitrine/Sair para o menu “⋮” (`MobileTopActions`). A partir de 1024 px, menu lateral recolhível.
+  Telas internas do Financeiro e seções de Configurações usam `BackLink` (`components/admin/back-link.tsx`). Quem grava no caixa revalida `/admin/financeiro` **e** `/admin/caixa`. Tela de um grupo marca o item do grupo e ganha “‹ grupo” (`HubBackLink` no layout). Os endereços não mudaram. Abaixo de 1024 px: barra fixa de baixo com até 6 itens, sem rolagem lateral (`BottomNav` em `admin-sidebar.tsx`; o conteúdo tem `pb` para ela e o botão da Nix fica acima); Configurações vai para a engrenagem do topo e Suporte/Vitrine/Sair para o menu “⋮” (`MobileTopActions`). A partir de 1024 px, menu lateral recolhível.
 - **Lista desenhada no servidor + estado no navegador:** no Next 14 a `key` posta num componente de servidor (ex.: `BookingCard`)
   **não chega** aos componentes de navegador dentro dele: o React guarda o estado pela POSIÇÃO na lista. Diálogo aberto
   dentro de um item trocava de agendamento quando a lista mudava. Regras: diálogo de ação não mora dentro do item
@@ -747,7 +752,7 @@ src/app/api/nix/              Nix (assistente): POST com a pergunta → resposta
                              resumo/ (GET, resumo do dia sem Claude, Fase 2); acao/ (POST, confirmar/cancelar cartão, Fase 3)
 src/components/              admin/* (por tela do painel), genix/, vitrine/, marketing/, auth/, ui/ (shadcn)
                              + componentes soltos (site-header, site-footer, business-card, niche-*, plans-comparison...)
-src/content/                 textos: ajuda.ts, landing.ts, planos.ts (o que cada plano inclui)
+src/content/                 textos: ajuda.ts, suporte.ts (Suporte e FAQ do painel), landing.ts, planos.ts (o que cada plano inclui)
 src/lib/                     admin, asaas, billing (cobrança do extra), referral (indicação), referral-public, cash, cpf-cnpj, dates, format, legal, messages, niches, onboarding,
                              plan (servidor), plan-features (ordem dos planos, cadeados), plan-ids, plans-public, plans-server, segments, types, utils;
                              supabase/{client,server,admin,public,middleware} (public = sem cookies, só dados públicos)

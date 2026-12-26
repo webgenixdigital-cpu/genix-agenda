@@ -3,7 +3,7 @@
 // Cada item: título, "Para que serve" (1–2 frases), "Como fazer" (passos curtos) e,
 // quando fizer sentido, "Atenção" (uma ou mais linhas).
 
-import { BASIC_DAYS, FREE_DAYS, NIX_TRIAL_DAILY_USES, PLAN_PROMISE, PRO_DAYS, REFERRAL_TEXT, TEAM_FROM_DAY, TRIAL_DAYS, planNote } from "@/content/planos";
+import { FREE_DAYS, NIX_TRIAL_DAILY_USES, PLAN_PROMISE, REFERRAL_TEXT, planNote } from "@/content/planos";
 
 export type AjudaItem = {
   titulo: string;
@@ -198,7 +198,7 @@ const AJUDA_TEXTOS = {
       "A conversa é processada pelo Claude, da Anthropic. Para responder, a Nix envia só o necessário: nome abreviado do cliente, serviço, horário e valor; nunca o telefone completo, observações ou documentos. Não envie senhas nem cartões.",
       "Comando de voz: o áudio é transcrito (Google Gemini) e descartado na hora, sem ficar guardado. O texto entendido aparece na conversa antes da resposta; confira o cartão antes de confirmar. Cada comando de voz conta 1 pedido. A resposta falada usa a voz do seu próprio celular ou computador.",
       "A Nix pode errar. Na dúvida, confira no ponto de Ajuda (?) de cada tela.",
-      `No período grátis de conta nova, a Nix Consultora chega com o plano Profissional (${PRO_DAYS} dias), com 3 perguntas por dia. Nos ${TRIAL_DAYS} dias do plano Equipe (do ${TEAM_FROM_DAY}º ao ${FREE_DAYS}º dia), a Nix Assistente fica liberada o tempo todo, com até ${NIX_TRIAL_DAILY_USES} pedidos por dia.`,
+      `Nos ${FREE_DAYS} dias grátis de conta nova, a Nix Assistente fica liberada o tempo todo, com até ${NIX_TRIAL_DAILY_USES} pedidos por dia.`,
       "Cada espaço tem um limite de pedidos por dia (Consultora 15, Assistente 40) e um limite de uso por mês. Acabou, a Nix volta no dia seguinte (ou no dia 1º); todas as funções continuam nas telas normalmente.",
     ],
   },
@@ -368,20 +368,19 @@ const AJUDA_TEXTOS = {
     titulo: "Assinatura",
     serve: "Mostra seu plano, quantos dias faltam do Grátis ou do teste, a próxima cobrança, e deixa trocar de plano.",
     passos: [
-      "Compare os 4 planos na tabela: o que cada um inclui e o que não inclui.",
+      "Compare os planos na tabela: o que cada um inclui e o que não inclui.",
       "Escolha Básico, Profissional ou Equipe, mensal ou anual (o anual sai com desconto). Pagando com Pix, a liberação é na hora.",
       "Pague por Pix ou cartão.",
     ],
     atencao: [
-      `Conta nova tem ${FREE_DAYS} dias grátis: os ${BASIC_DAYS} primeiros no Grátis, com as mesmas funções do Básico, depois ${PRO_DAYS} no Profissional e ${TRIAL_DAYS} no Equipe, com tudo liberado. Cada etapa começa sozinha. ${PLAN_PROMISE.freeOver}`,
-      `Dá para antecipar a etapa seguinte pelo botão “Antecipar”: os dias que faltavam da etapa atual são perdidos.`,
+      `Conta nova tem ${FREE_DAYS} dias grátis no plano Equipe, com tudo liberado desde o cadastro, inclusive a Nix Assistente. ${PLAN_PROMISE.freeOver}`,
       `Assinando antes, o plano começa no dia da assinatura: a 1ª cobrança vence nesse dia e, quando ela é paga, o período grátis termina.`,
       `No Grátis e no Básico, seu link é um cartão de visita com o botão do WhatsApp. ${PLAN_PROMISE.vitrineFrom}.`,
       "O Básico é para 1 profissional. O Profissional e o Equipe já incluem mais profissionais (veja na tabela) e aceitam profissional extra; acesso individual para cada profissional é do Equipe.",
       "Plano maior no mensal: muda na hora, e o novo valor vale a partir da próxima cobrança.",
       "Plano maior no anual: muda quando você pagar a diferença proporcional aos dias que faltam.",
       "Plano menor: começa na próxima renovação.",
-      "Se o teste grátis acabar sem assinatura, a conta volta ao Grátis, com as funções do Básico, até o fim do prazo grátis, e nada é apagado.",
+      "Contas criadas antes desta regra mantêm as datas que já tinham. Se ainda houver prazo do Grátis depois do teste, a conta volta a ele, com as funções do Básico, e nada é apagado.",
     ],
   },
   indicacao: {

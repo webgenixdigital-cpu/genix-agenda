@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Check, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { BASIC_CARD_FREE, FREE_DAYS, LAUNCH_TEXT, PLAN_CARDS, PLAN_PROMISE, yearlyBonus } from "@/content/planos";
+import { FREE_DAYS, LAUNCH_TEXT, PLAN_CARDS, PLAN_PROMISE, TRIAL_CARD, yearlyBonus } from "@/content/planos";
 import { useOfferOpen } from "@/components/use-offer-open";
 import { brl } from "@/lib/format";
 import { offerEndLabel, offerPrice, type LaunchOffer, type Plan } from "@/lib/plans-public";
@@ -48,7 +48,7 @@ function LaunchBadge({ offer }: { offer: LaunchOffer }) {
 }
 
 // ---------------------------------------------------------------------
-// Componente: Grátis, Básico, Profissional (destaque) e Equipe (com calculadora)
+// Componente: Básico, Profissional (destaque) e Equipe (com calculadora)
 // ---------------------------------------------------------------------
 export function Pricing({ plans, offer: serverOffer = null }: { plans: Plan[]; offer?: LaunchOffer | null }) {
   const [cycle, setCycle] = useState<"MONTHLY" | "YEARLY">("YEARLY");
@@ -108,10 +108,6 @@ export function Pricing({ plans, offer: serverOffer = null }: { plans: Plan[]; o
         {/* ---------- BÁSICO ---------- */}
         {basic && (
           <div className="relative rounded-3xl border bg-card p-6 md:p-8" data-testid="card-plano-basico">
-            {/* 14/12: sem cartão do Grátis; o período grátis começa com as funções do Básico */}
-            <span className="absolute -top-3 left-1/2 -translate-x-1/2 -rotate-1 whitespace-nowrap rounded-full bg-[#E4F2E7] px-3 py-1 text-xs font-bold text-[#1F5E3B] ring-1 ring-[#A8D5B5]">
-              {BASIC_CARD_FREE.badge}
-            </span>
             <p className="text-sm font-semibold text-muted-foreground">Básico</p>
             {offer && basicPromo != null && <LaunchBadge offer={offer} />}
             <PriceLine
@@ -122,9 +118,6 @@ export function Pricing({ plans, offer: serverOffer = null }: { plans: Plan[]; o
             />
             <p className="mt-2 text-sm text-muted-foreground">
               {basicPromo != null ? promoNote(basic.base_price, basicPromo) : equiv(basic.base_price)}
-            </p>
-            <p className="mx-auto mt-4 w-fit rounded-2xl bg-[#F1F8F3] px-4 py-2 text-xs text-[#1F5E3B]">
-              {BASIC_CARD_FREE.steps.join(" → ")}. {BASIC_CARD_FREE.note}
             </p>
             <ul className="mx-auto mt-8 w-fit space-y-3">
               {PLAN_CARDS.basico.items(inc).map((f) => (
@@ -185,6 +178,9 @@ export function Pricing({ plans, offer: serverOffer = null }: { plans: Plan[]; o
           />
           <p className="mt-2 text-sm text-muted-foreground">
             {teamPromoTotal != null ? promoNote(teamTotal, teamPromoTotal) : equiv(teamTotal)}
+          </p>
+          <p className="mx-auto mt-4 w-fit rounded-2xl bg-[#F1F8F3] px-4 py-2 text-xs text-[#1F5E3B]" data-testid="plano-equipe-teste">
+            <strong>{TRIAL_CARD.badge}.</strong> {TRIAL_CARD.note}
           </p>
           <ul className="mx-auto mt-8 w-fit space-y-3">
             {PLAN_CARDS.equipe.items(inc).map((f, i) => (

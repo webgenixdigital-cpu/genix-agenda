@@ -28,22 +28,17 @@ export const PLAN_NAMES: Record<PlanKind, string> = {
 /** Mesma ordem de plan_rank no banco (migration 52) */
 export const PLAN_RANK: Record<PlanKind, number> = { gratis: 0, basico: 1, profissional: 2, equipe: 3 };
 
-/** Teste do Equipe (97: dias 15 a 21 do cadastro, começa sozinho; contas antigas: pelo botão, termina no máximo no fim do Grátis) */
+/** Período grátis da conta nova (106): 7 dias no plano Equipe, com a Nix Assistente, desde o cadastro.
+ * Contas anteriores mantêm as datas delas; quem ainda não testou tem o botão do teste, de 7 dias (start_trial) */
 export const TRIAL_DAYS = 7;
-/** Primeiros dias da conta nova (97): Grátis com as funções do Básico; depois, o teste do Profissional */
-export const BASIC_DAYS = 7;
-/** Teste do Profissional (97): dias 8 a 14 do cadastro, começa sozinho; depois, o teste do Equipe */
+/** O que a divulgação mostra ("7 dias grátis") */
+export const FREE_DAYS = TRIAL_DAYS;
+/** Só para contas criadas na regra anterior (97, 21 dias em 3 etapas): duração da etapa do Profissional */
 export const PRO_DAYS = 7;
-/** Nix Assistente nos dias do teste do Equipe (plans.ai_trial_full_days; 98: o teste inteiro, 7 dias) */
+/** Nix Assistente no teste do Equipe (plans.ai_trial_full_days, 98): os 7 dias */
 export const NIX_TRIAL_FULL_DAYS = 7;
 /** Pedidos por dia da Nix Assistente no teste do Equipe (plans.ai_trial_full_daily_uses, 98) */
 export const NIX_TRIAL_DAILY_USES = 10;
-/** Período grátis somado (97): 7 dias no Básico + 7 no Profissional + 7 no Equipe = 21 dias do cadastro.
- * A divulgação mostra o total ("21 dias grátis"); contas antigas mantêm a data delas (45 dias, 81) */
-export const FREE_DAYS = BASIC_DAYS + PRO_DAYS + TRIAL_DAYS;
-/** Dia em que cada etapa começa (contado do cadastro, 1º dia = dia 1) */
-export const PRO_FROM_DAY = BASIC_DAYS + 1;
-export const TEAM_FROM_DAY = BASIC_DAYS + PRO_DAYS + 1;
 /** Fim do Grátis (81): o link fica no ar em modo consulta por mais estes dias */
 export const FREE_LINK_GRACE_DAYS = 7;
 /** Aviso do fim do Grátis no painel a partir de X dias antes */
@@ -200,11 +195,8 @@ export const planNote = (key: FeatureKey) => {
 // Promessa e prazos (landing, /para, cadastro, Termos, Assinatura, banners)
 // ---------------------------------------------------------------------
 export const PLAN_PROMISE = {
-  /** "os 7 últimos com tudo liberado" (etapa do Equipe) */
-  trial: `os ${TRIAL_DAYS} últimos com tudo do Equipe liberado`,
-  trialShort: `${TRIAL_DAYS} dias com tudo liberado`,
-  /** "21 dias grátis: 7 no Básico, 7 no Profissional e 7 no Equipe" (divulgação: total somado) */
-  free: `${FREE_DAYS} dias grátis: ${BASIC_DAYS} no Básico, ${PRO_DAYS} no Profissional e ${TRIAL_DAYS} no Equipe, com tudo liberado`,
+  /** "7 dias grátis com tudo do plano Equipe, inclusive a Nix Assistente" (106) */
+  free: `${FREE_DAYS} dias grátis com tudo do plano Equipe, inclusive a Nix Assistente`,
   freeShort: `${FREE_DAYS} dias grátis`,
   /** assinou durante o período grátis (96): o plano começa na assinatura */
   subscribeEnds: "Ao pagar, o plano começa na hora e o período grátis termina.",
@@ -231,11 +223,8 @@ export const PLAN_PROMISE = {
   /** link no ar em modo consulta depois do fim do Grátis (81) */
   linkGrace: (until: string) => `Seu link fica no ar em modo consulta até ${until}. Depois, quem abrir verá só uma página neutra até você assinar.`,
   /** frase do fim do teste */
-  afterTrial: `A vitrine de agendamento online entra no ${PRO_FROM_DAY}º dia, com o Profissional, e o Equipe no ${TEAM_FROM_DAY}º. Cada etapa começa sozinha, e dá para antecipar a seguinte pelo painel. No fim, escolha o seu plano.`,
+  afterTrial: "Tudo fica liberado desde o cadastro: vitrine de agendamento online, pacotes, equipe e a Nix. No fim, escolha o seu plano.",
 } as const;
-
-/** Microgarantias do hero e do fechamento da landing */
-export const PLAN_MICRO: string[] = ["Sem cartão", PLAN_PROMISE.freeShort, "Básico, Profissional e Equipe"];
 
 /** Cupom de lançamento (migration 53): textos. Preços, prazo e duração vêm do banco (launch_offer/billing_quote). */
 export const LAUNCH_TEXT = {
@@ -348,7 +337,7 @@ export function planFeatureRows(inc: Included): PlanFeatureRow[] {
   return [
     {
       label: "Prazo",
-      values: { gratis: `${FREE_DAYS} dias, depois só consulta`, basico: "Sem prazo", profissional: "Sem prazo", equipe: "Sem prazo" },
+      values: { gratis: "Até a data da sua conta, depois só consulta", basico: "Sem prazo", profissional: "Sem prazo", equipe: "Sem prazo" },
     },
     {
       label: "Profissionais",
@@ -360,28 +349,15 @@ export function planFeatureRows(inc: Included): PlanFeatureRow[] {
 
 // ---------------------------------------------------------------------
 // Cartões de preço (landing "/" e /para): mesmo conteúdo nos dois.
-// 14/12 (Leonardo): sem cartão do Grátis; o período grátis aparece no cartão do Básico (BASIC_CARD_FREE),
-// porque ele começa com as mesmas funções do Básico. A linha `gratis` fica para a tipagem (sem uso nos cartões).
+// 14/12 (Leonardo): sem cartão do Grátis. 106: o período grátis é do Equipe, então o selo fica no cartão do Equipe.
 // ---------------------------------------------------------------------
-/** Selo do período grátis no cartão do Básico */
-export const BASIC_CARD_FREE = {
-  badge: `Comece com ${FREE_DAYS} dias grátis`,
-  steps: [`${BASIC_DAYS} dias no Básico`, `${PRO_DAYS} no Profissional`, `${TRIAL_DAYS} no Equipe`],
-  note: "Sem cartão. Cada etapa começa sozinha.",
+/** Selo do período grátis no cartão do Equipe */
+export const TRIAL_CARD = {
+  badge: `${FREE_DAYS} dias grátis neste plano`,
+  note: "Sua conta nova já começa aqui, com a Nix Assistente. Sem cartão.",
 } as const;
 
-export const PLAN_CARDS: Record<PlanKind, { tagline: string; items: (inc: Included) => string[] }> = {
-  gratis: {
-    tagline: `${FREE_DAYS} dias grátis para conhecer tudo, sem pagar nada.`,
-    items: () => [
-      `${BASIC_DAYS} dias com tudo do Básico`,
-      `${PRO_DAYS} dias do Profissional, com agendamento online`,
-      `${TRIAL_DAYS} dias do Equipe, com tudo liberado`,
-      "Agenda, clientes, ficha e histórico",
-      "Lembretes da véspera, caixa e custo dos serviços",
-      "Cartão de visita com botão do WhatsApp",
-    ],
-  },
+export const PLAN_CARDS: Record<MinPlan, { tagline: string; items: (inc: Included) => string[] }> = {
   basico: {
     tagline: "Agenda, clientes, lembretes e caixa para quem atende sozinho.",
     items: () => [

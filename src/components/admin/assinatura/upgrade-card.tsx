@@ -36,7 +36,7 @@ export function UpgradeCard({
       className="border-primary/40 bg-[#F2C078]/10"
       data-testid={`card-upgrade-${where}`}
     >
-      {plan.billing === "gratis" && <p className="copy text-sm text-muted-foreground">{PLAN_PROMISE.freeIsBasic}</p>}
+      {plan.billing === "gratis" && !plan.freeOver && <p className="copy text-sm text-muted-foreground">{PLAN_PROMISE.freeIsBasic}</p>}
       <div className="mt-4 grid gap-5 sm:grid-cols-2">
         {(["profissional", "equipe"] as const).map((k) => (
           <div key={k} data-testid={`upgrade-lista-${k}-${where}`}>

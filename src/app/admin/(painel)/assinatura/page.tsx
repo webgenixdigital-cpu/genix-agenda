@@ -539,10 +539,10 @@ export default async function AssinaturaPage({ searchParams }: { searchParams: {
         />
       )}
 
-      {/* Tabela comparativa dos 4 planos (o que inclui e o que NÃO inclui) */}
+      {/* Tabela comparativa dos planos (o que inclui e o que NÃO inclui) */}
       <section className="space-y-3" data-testid="comparar-planos">
         <h2 className="text-2xl">Compare os planos</h2>
-        <PlansComparison plans={pricing.plans} current={plan.internal && !plan.grant ? null : plan.kind} offer={tableOffer} />
+        <PlansComparison plans={pricing.plans} current={plan.internal && !plan.grant ? null : plan.kind} offer={tableOffer} showFree={plan.billing === "gratis" && !plan.freeOver} />
       </section>
     </main>
   );

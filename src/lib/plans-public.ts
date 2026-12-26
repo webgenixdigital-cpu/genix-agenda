@@ -1,7 +1,7 @@
 // Planos para as páginas públicas ("/" e /para/[nicho]): leitura, tipos e FAQ.
 // Valores sempre da tabela plans (migrations 28a/28b/52); nada de preço fixo no código.
 import { brl } from "@/lib/format";
-import { BASIC_DAYS, FREE_DAYS, PLAN_PROMISE, PRO_DAYS, PRO_FROM_DAY, TEAM_FROM_DAY, TRIAL_DAYS, yearlyBonus } from "@/content/planos";
+import { FREE_DAYS, PLAN_PROMISE, yearlyBonus } from "@/content/planos";
 
 export type Plan = {
   id: string;
@@ -159,12 +159,12 @@ export function planFaq(plans: Plan[]) {
 
   return [
     {
-      q: "Quanto tempo dura o plano Grátis?",
-      a: `${FREE_DAYS} dias a partir do cadastro: os ${BASIC_DAYS} primeiros com as mesmas funções do Básico (agenda, clientes e ficha, lembretes da véspera, caixa e custo dos serviços, 1 profissional e o cartão de visita) depois ${PRO_DAYS} no Profissional, com a vitrine de agendamento online, e ${TRIAL_DAYS} no Equipe, com tudo liberado. ${PLAN_PROMISE.freeOver} O Básico custa${basicM ? ` ${brl(basicM.base_price)}/mês` : " pouco"}. Sem cartão.`,
+      q: "Quanto tempo dura o período grátis?",
+      a: `${FREE_DAYS} dias a partir do cadastro, no plano Equipe, com tudo liberado: vitrine de agendamento online, equipe, pacotes, metas e a Nix Assistente. ${PLAN_PROMISE.freeOver} O Básico custa${basicM ? ` ${brl(basicM.base_price)}/mês` : " pouco"}. Sem cartão.`,
     },
     {
       q: "Qual a diferença entre Básico, Profissional e Equipe?",
-      a: `O Básico${basicM ? ` (${brl(basicM.base_price)}/mês)` : ""} é o Grátis sem prazo e sem o selo: agenda, lembretes de véspera, financeiro com o relatório do contador e custo dos serviços, para 1 profissional; o link é um cartão de visita. O Profissional${proM ? ` (${brl(proM.base_price)}/mês)` : ""} soma a vitrine com agendamento online 24h, encaixe, bloqueios, recorrência, confirmação automática, diretório, pedido de avaliação, retornos, pacotes, combos, metas e o WhatsApp automático, com ${proIncluded} profissionais incluídos e acesso de recepção. O Equipe${teamM ? ` (${brl(teamM.base_price)}/mês)` : ""} tem tudo isso com ${included} profissionais incluídos, acessos individuais para os profissionais, comissões e salão-parceiro.`,
+      a: `O Básico${basicM ? ` (${brl(basicM.base_price)}/mês)` : ""} organiza quem atende sozinho: agenda, lembretes de véspera, financeiro com o relatório do contador e custo dos serviços, para 1 profissional; o link é um cartão de visita. O Profissional${proM ? ` (${brl(proM.base_price)}/mês)` : ""} soma a vitrine com agendamento online 24h, encaixe, bloqueios, recorrência, confirmação automática, diretório, pedido de avaliação, retornos, pacotes, combos, metas e o WhatsApp automático, com ${proIncluded} profissionais incluídos e acesso de recepção. O Equipe${teamM ? ` (${brl(teamM.base_price)}/mês)` : ""} tem tudo isso com ${included} profissionais incluídos, acessos individuais para os profissionais, comissões e salão-parceiro.`,
     },
     {
       q: "Quanto custa cada profissional a mais no Equipe?",
@@ -174,7 +174,7 @@ export function planFaq(plans: Plan[]) {
     },
     {
       q: `Como funcionam os ${FREE_DAYS} dias grátis?`,
-      a: `Você começa no Básico. No ${PRO_FROM_DAY}º dia, o Profissional é liberado sozinho por ${PRO_DAYS} dias, com a vitrine de agendamento online; no ${TEAM_FROM_DAY}º, o Equipe, por ${TRIAL_DAYS} dias, com tudo. Sem cartão. Se quiser, antecipe a etapa seguinte pelo painel (os dias que faltavam da etapa atual são perdidos). No fim, escolha o Básico, o Profissional ou o Equipe. ${PLAN_PROMISE.freeOver} ${PLAN_PROMISE.subscribeEnds}`,
+      a: `Você cria a conta e já usa tudo do plano Equipe, sem cartão. Quando faltarem 3 dias, o painel avisa. No fim, escolha o Básico, o Profissional ou o Equipe. ${PLAN_PROMISE.freeOver} ${PLAN_PROMISE.subscribeEnds}`,
     },
     {
       q: "Quais formas de pagamento são aceitas?",

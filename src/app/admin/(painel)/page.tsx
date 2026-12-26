@@ -29,6 +29,8 @@ import { includedFrom } from "@/content/planos";
 import { getPlanOffer } from "@/lib/plans-server";
 import { ReferralHomeCard } from "@/components/admin/inicio/referral-home-card";
 import { NixHomeCard } from "@/components/admin/inicio/nix-home-card";
+import { NixFirstStepsCard } from "@/components/admin/inicio/nix-first-steps-card";
+import { loadNixFirstSteps } from "@/lib/nix/first-steps";
 import { HomeNotice } from "@/components/admin/inicio/home-notice";
 import { QuickActions, type QuickAction } from "@/components/admin/inicio/quick-actions";
 import { NeedsYou, type NeedItem } from "@/components/admin/inicio/needs-you";
@@ -149,7 +151,7 @@ export default async function Dashboard({ searchParams }: Props) {
   const pro = allows(plan, "profissional");
   const jar = cookies();
 
-  // --- Um aviso por vez: configuração inicial > upgrade > confirmação automática > Indique e ganhe
+  // --- Um aviso por vez: primeiros passos com a Nix > configuração inicial > upgrade > confirmação automática > Indique e ganhe
   const onboardingPref = readOnboardingPref(jar.get(ONBOARDING_COOKIE)?.value);
   const showsOnboarding = (role === "viewer" || (isOwner && !plan.internal)) && onboardingPref !== "hidden";
   const onboarding = showsOnboarding && d.onboarding && d.onboarding.doneCount < d.onboarding.total ? d.onboarding : null;
@@ -163,18 +165,26 @@ export default async function Dashboard({ searchParams }: Props) {
   const showConfirmIntro = isOwner && pro && biz.online_confirm_mode === "manual" && !biz.online_confirm_reviewed_at;
   // Indique e ganhe (56): só a matriz, em todos os planos
   const referralCode = isOwner ? biz.referral_code : null;
-  const notice = onboarding
-    ? "onboarding"
-    : ([
-        showUpgrade && "upgrade",
-        showConfirmIntro && "confirmacao",
-        referralCode && "indique",
-      ].find((id): id is string => !!id && !snoozed(id)) ?? null);
+  // Primeiro acesso com a Nix (período grátis): vem antes de tudo, até concluir ou pular
+  const nix = nixAccess(ctx, plan);
+  const nixPassos = (business as unknown as { onboarding?: Record<string, boolean> | null }).onboarding?.nix_passos;
+  const firstSteps =
+    isOwner && nix.kind === "teste" && !nixPassos && nixActionsEnabled(business, role, nix)
+      ? await loadNixFirstSteps(business as never, nixVoiceEnabled(nix))
+      : null;
+  const notice = firstSteps
+    ? null
+    : onboarding
+      ? "onboarding"
+      : ([
+          showUpgrade && "upgrade",
+          showConfirmIntro && "confirmacao",
+          referralCode && "indique",
+        ].find((id): id is string => !!id && !snoozed(id)) ?? null);
   const upgradeInc = notice === "upgrade" ? includedFrom(await getPlanOffer(business.id)) : {};
 
   const greeting = role === "staff" && d.meName ? firstName(d.meName) : business.name;
   // card pequeno da Nix (matriz e recepção): nível pelo plano + “Falar com a Nix”
-  const nix = nixAccess(ctx, plan);
   const nixLevel = nixLevelOf(nix);
 
   // Novidades da semana: filtradas por nicho (pet × outros), plano e papel; convite da Nix fixo no fim
@@ -230,6 +240,10 @@ export default async function Dashboard({ searchParams }: Props) {
         <h1 className="mt-1 text-3xl md:text-4xl">Olá, {greeting} <Ajuda id="inicio" className="-ml-2" /></h1>
       </header>
 
+      {firstSteps && (
+        <NixFirstStepsCard {...firstSteps} welcome={welcome} ownerName={(business as { owner_name?: string | null }).owner_name} />
+      )}
+
       <QuickActions items={quickActions(d, role, pro)} />
 
       {notice === "onboarding" && onboarding && (
@@ -239,7 +253,7 @@ export default async function Dashboard({ searchParams }: Props) {
           total={onboarding.total}
           initialExpanded={onboardingPref === "expanded"}
           slug={business.slug}
-          welcome={welcome}
+          welcome={welcome && !nixPassos}
           ownerName={(business as { owner_name?: string | null }).owner_name}
         />
       )}
@@ -322,7 +336,7 @@ export default async function Dashboard({ searchParams }: Props) {
             </PanelCard>
           )}
 
-          {nix.kind !== "oculto" && <NixHomeCard nivel={nixLevel ?? "descansando"} matriz={isOwner} />}
+          {nix.kind !== "oculto" && !firstSteps && <NixHomeCard nivel={nixLevel ?? "descansando"} matriz={isOwner} />}
 
           {/* Novidades da semana: por nicho, plano e papel; convite da Nix fixo no último card */}
           <NewsFlashes cards={novidades} dismissed={dismissed} coluna />

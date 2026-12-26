@@ -33,6 +33,17 @@ type BusinessLike = {
 
 export type OnboardingCounts = { services: number; pros: number; online: number };
 
+/** Marca passos em businesses.onboarding sem apagar os outros (só a matriz grava: RLS) */
+export async function markOnboardingFlags(supabase: ReturnType<typeof createClient>, businessId: string, keys: readonly string[]) {
+  const { data, error } = await supabase.from("businesses").select("onboarding").eq("id", businessId).single();
+  if (error) return { error };
+  const onboarding = {
+    ...((data?.onboarding as Record<string, boolean>) ?? {}),
+    ...Object.fromEntries(keys.map((k) => [k, true])),
+  };
+  return supabase.from("businesses").update({ onboarding }).eq("id", businessId);
+}
+
 /** Contagens usadas pela configuração inicial e pelo quadro "Falta configurar" (uma rodada) */
 export async function loadOnboardingCounts(businessId: string): Promise<OnboardingCounts> {
   const supabase = createClient();

@@ -10,7 +10,7 @@ import { Ajuda } from "@/components/ajuda";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
-import { NIX_ERRORS, NIX_OPEN_EVENT, NIX_PROMO, NIX_TEXT, type NixOpenDetail } from "@/content/nix";
+import { NIX_ANSWERED_EVENT, NIX_ERRORS, NIX_OPEN_EVENT, NIX_PROMO, NIX_TEXT, type NixOpenDetail } from "@/content/nix";
 import { cn } from "@/lib/utils";
 import { canRecord, canSpeak, MAX_SECONDS, recorderMime, speak, stopSpeaking, toWav } from "./nix-voice";
 
@@ -393,6 +393,7 @@ export function NixChat({
           fim = true;
           if (typeof ev.restantes === "number") setLeft(ev.restantes);
           if (typeof ev.percentual === "number") setPct(ev.percentual);
+          window.dispatchEvent(new Event(NIX_ANSWERED_EVENT));
         } else if (ev.t === "erro") {
           fim = true;
           devolver(ev.error);

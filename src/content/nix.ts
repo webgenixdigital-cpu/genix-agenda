@@ -184,6 +184,47 @@ export const NIX_OPEN_EVENT = "genix:nix-abrir";
 /** O que o card do Início pede ao abrir a Nix: perguntar já, deixar o pedido escrito ou gravar a voz */
 export type NixOpenDetail = { pergunta?: string; rascunho?: string; gravar?: boolean };
 
+/** A Nix terminou uma resposta: o card dos primeiros passos confere de novo no servidor */
+export const NIX_ANSWERED_EVENT = "genix:nix-respondeu";
+
+/** Primeiro acesso com a Nix no Início (período grátis): quatro passos, regras em lib/nix/first-steps.ts */
+export const NIX_FIRST_STEPS = {
+  contaCriada: "Boas-vindas! Sua conta está criada.",
+  titulo: (nome?: string) => `Oi${nome ? `, ${nome}` : ""}! Eu sou a Nix, sua assistente.`,
+  texto: "Vou mostrar, na sua própria agenda, o que eu faço por você no dia a dia.",
+  progresso: (feitos: number, total: number) => `${feitos} de ${total} passos feitos`,
+  servicos: {
+    titulo: "Prepare os seus serviços",
+    texto: "Eu preciso deles para agendar. Comece pelos sugeridos e ajuste os preços depois.",
+    botao: "Adicionar sugeridos",
+    outro: "Cadastrar os meus",
+  },
+  agendar: {
+    titulo: "Peça um agendamento",
+    texto: "O pedido já vem escrito: complete com o WhatsApp e envie. Para testar, use o seu próprio número. Eu preparo o cartão e você confirma.",
+    botao: "Pedir um agendamento",
+    bloqueado: "Libera assim que houver um serviço cadastrado.",
+    textoPet: "Para agendar, eu preciso de um tutor com o pet cadastrado, com porte e pelagem.",
+    botaoPet: "Cadastrar tutor e pet",
+  },
+  dia: { titulo: "Pergunte sobre o seu dia", texto: "Eu consulto a agenda e respondo na hora." },
+  voz: {
+    titulo: "Fale em vez de digitar",
+    texto: "Toque, permita o microfone e diga, por exemplo: “Tenho horário livre amanhã à tarde?”. Toque de novo para enviar.",
+    botao: "Falar com a Nix",
+  },
+  /** o pedido termina no WhatsApp, que a pessoa completa */
+  rascunho: (servico: string, quando: string | null) => `Agende a Ana ${quando ?? "amanhã às 10:00"} para ${servico}. WhatsApp: `,
+  rascunhoPet: (servico: string, pet: string, tutor: string | null, quando: string | null) =>
+    `Agende ${servico} para o pet ${pet}${tutor ? `, tutor ${tutor}` : ""}, ${quando ?? "amanhã às 10:00"}.`,
+  pergunta: (dia: string) => `Quem eu atendo ${dia}?`,
+  rodape: `São até ${NIX_TRIAL_DAILY_USES} pedidos por dia no período grátis. Nada muda na agenda sem o seu toque em Confirmar.`,
+  pular: "Pular e ir para a configuração",
+  fimTitulo: "Pronto! Já estamos trabalhando juntos.",
+  fimTexto: "É só me chamar no canto da tela, de qualquer página do painel.",
+  continuar: "Continuar para a configuração",
+} as const;
+
 /**
  * Nix atendente (103): adicional que atende o cliente final na vitrine. Preço vem do banco
  * (addon_offer); o teto interno de uso NUNCA aparece nos textos (decisão de 18/12).

@@ -21,6 +21,7 @@ import { nixAccess, nixActionsEnabled, nixEnabled, nixToolsEnabled, nixVoiceEnab
 import { proposeAction } from "@/lib/nix/actions";
 import { nixCtxFrom, runTool } from "@/lib/nix/executor";
 import { addUsage, usageCost, ZERO_USAGE } from "@/lib/nix/pricing";
+import { markNixFirstSteps } from "@/lib/nix/first-steps";
 import { audioMime, MAX_AUDIO_BYTES, transcribe } from "@/lib/nix/voice";
 import { ACTION_LABEL, actionToolsFor, isActionToolName, isToolName, TOOL_LABEL, toolsFor } from "@/lib/nix/tools";
 import { contextoDoMomento, instrucaoFixa } from "@/lib/nix/prompt";
@@ -234,6 +235,8 @@ export async function POST(req: Request) {
       // 4b: a transcrição já custou (entra no teto do mês junto com o Claude)
       let cost = { ...ZERO_USAGE, costBrl: voiceCost };
       const used: string[] = [];
+      /** consultas que deram certo (primeiros passos do Início) */
+      const consulted: string[] = [];
       let proposals = 0;
       const messages = toMessages(body.history, body.message);
       // 4b: a tela mostra o que a Nix entendeu do áudio como a pergunta da pessoa
@@ -281,6 +284,7 @@ export async function POST(req: Request) {
                 }
                 send({ t: "tool", label: isToolName(call.name) ? TOOL_LABEL[call.name] : "Consultando…" });
                 const r = await runTool(nixCtx, call.name, call.input);
+                if (!r.isError) consulted.push(call.name);
                 results.push({ type: "tool_result", tool_use_id: call.id, content: r.content, is_error: r.isError });
               }
               // pedido acima do limite numa rodada: responde sem rodar (todo tool_use precisa de resultado)
@@ -355,6 +359,14 @@ export async function POST(req: Request) {
       );
 
       if (ok) {
+        // primeiro acesso: anota “perguntou sobre o dia” e “falou por voz” antes de a tela conferir
+        if (role === "owner" && access.kind === "teste") {
+          await markNixFirstSteps(ctx.business as unknown as Parameters<typeof markNixFirstSteps>[0], {
+            tools: consulted,
+            proposals,
+            voice: isVoice,
+          });
+        }
         send({
           t: "fim",
           restantes,

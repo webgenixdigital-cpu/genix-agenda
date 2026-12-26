@@ -202,6 +202,21 @@ const AJUDA_TEXTOS = {
       "Cada espaço tem um limite de pedidos por dia (Consultora 15, Assistente 40) e um limite de uso por mês. Acabou, a Nix volta no dia seguinte (ou no dia 1º); todas as funções continuam nas telas normalmente.",
     ],
   },
+  "nix-primeiros-passos": {
+    titulo: "Primeiros passos com a Nix",
+    serve: "Mostra, com a sua própria agenda, o que a Nix Assistente faz no dia a dia do espaço.",
+    passos: [
+      "Adicione os serviços sugeridos ou cadastre os seus.",
+      "Toque em “Pedir um agendamento”, complete o WhatsApp, envie e confirme no cartão.",
+      "Toque na pergunta sobre o dia para ver a resposta da agenda.",
+      "Fale um pedido pelo microfone.",
+    ],
+    atencao: [
+      "Cada passo só é marcado quando acontece de verdade.",
+      "O agendamento confirmado entra na sua agenda. Se foi só um teste, cancele depois na Agenda.",
+      "“Pular” mostra a configuração inicial no lugar; a Nix continua no canto da tela.",
+    ],
+  },
   "nix-atendente": {
     titulo: "Nix atendente",
     serve:

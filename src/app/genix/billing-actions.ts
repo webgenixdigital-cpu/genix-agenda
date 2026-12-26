@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { syncSubscriptionBilling } from "@/lib/billing";
+import { syncPaidPeriod } from "@/lib/renewal";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -23,6 +24,13 @@ export async function syncBillingNow(businessId: string): Promise<Result> {
     .maybeSingle();
   if (!sub?.asaas_subscription_id) return { ok: false, error: "Este espaço não tem assinatura no Asaas." };
 
+  // 107: "pago até", situação e fatura em aberto também vêm do Asaas
+  try {
+    await syncPaidPeriod(businessId);
+  } catch (e) {
+    console.error("Conferência do período pago falhou", businessId, e);
+    return { ok: false, error: "O Asaas não respondeu. Tente de novo em instantes." };
+  }
   const r = await syncSubscriptionBilling(businessId, { reason: "genix" });
   revalidatePath("/genix");
   if (r.status === "manual") return { ok: false, error: r.error ?? "Cobrança manual: sincronia desligada." };

@@ -123,6 +123,13 @@ export const SUPPORT_FAQ: SupportFaq[] = [
     href: "/admin/assinatura",
   },
   {
+    id: "vencimento",
+    q: "O que acontece se eu não pagar a renovação no prazo?",
+    a: "A Nix avisa a partir de 3 dias antes. Sem pagamento até o dia do vencimento, a agenda fica bloqueada no dia seguinte. Quando o pagamento é confirmado, tudo volta na hora. Nada é apagado.",
+    roles: ["owner"],
+    href: "/admin/assinatura",
+  },
+  {
     id: "plano",
     q: "Como troco de plano?",
     a: "Em Configurações › Assinatura. No plano mensal, subir de plano vale na hora e o novo valor entra na próxima cobrança. Ir para um plano menor começa na próxima renovação.",

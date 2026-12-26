@@ -214,6 +214,6 @@ export const PLAN_ERRORS = {
   PLANO_BASICO: "Recurso dos planos pagos, a partir do Básico. Veja em Assinatura.",
   PLANO_PROFISSIONAL: "Recurso dos planos Profissional e Equipe. Veja em Assinatura.",
   PLANO_EQUIPE: "Recurso do plano Equipe. Veja em Assinatura.",
-  /** 59: Grátis vencido = painel só consulta */
-  PLANO_CONSULTA: "Seu Grátis terminou e o painel está só para consulta. Assine o Básico para continuar agendando.",
+  /** 59: Grátis vencido, ou mensalidade vencida (107) = painel só consulta */
+  PLANO_CONSULTA: "O painel está só para consulta. Veja em Assinatura o que falta para continuar agendando.",
 } as const;

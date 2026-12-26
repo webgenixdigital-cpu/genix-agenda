@@ -96,6 +96,17 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   (1 profissional → Profissional; 2+ → Equipe). Nada é apagado.
   Constantes em `planos.ts`: `TRIAL_DAYS` = `FREE_DAYS` = 7; `NIX_TRIAL_DAILY_USES` = 10. Nos cartões de preço, o selo
   do período grátis fica no Equipe (`TRIAL_CARD`). A coluna Grátis da tabela só aparece para contas antigas nesse prazo.
+  - **Vencimento e bloqueio (107, 26/12/2026; substitui os 5 dias de tolerância da 38):** de 3 dias antes até o dia do
+    vencimento, a Nix avisa a matriz (1 vez por dia) com data, valor e fatura; no dia seguinte, sem pagamento, o espaço fica
+    **bloqueado**: janela que não fecha em todo o painel, menos na Assinatura (`RenewalDialog`, textos em
+    `content/renovacao.ts`). No banco, `payment_overdue(bid)` (pela data `current_period_end`, não pelo aviso
+    `PAYMENT_OVERDUE`; cortesia nunca bloqueia) entra em `billing_tier`, `access_tier`, `free_period_over` e
+    `public_link_allowed` (link 7 dias em consulta). No código: `plan.paymentOverdue`. **“Pago até” = vencimento da
+    cobrança em aberto mais antiga** (`paidThrough`, `lib/renewal.ts`), nunca o `nextDueDate` (o Asaas gera 40 dias antes).
+    `syncPaidPeriod` confere no Asaas ao abrir a janela, em “Já paguei” e no “Sincronizar agora” do /genix.
+    **Mensal → anual** pela janela: avulsa do ano (`createAnnualCharge`, campos `upgrade_*`); só vira anual quando paga
+    (`convertToAnnual`, no webhook); pagar a mensalidade antes cancela a anuidade. A oferta só aparece quando o anual
+    sai mais barato que as próximas 12 mensalidades daquele espaço (`costOf12Months`).
   - **Cobrança × acesso (81):** `billing_tier` = situação de cobrança (corpo antigo do `access_tier`: pago/teste/cortesia
     × grátis); `access_tier` = acesso (Grátis com `free_ends_at > now()` = `completo`). `plan_kind` segue `gratis`
     (selo, nome, teto, Nix) e `plan_allows` trata o Grátis no prazo como Básico (`free_period_active`). Faixas e textos

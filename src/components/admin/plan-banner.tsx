@@ -29,7 +29,8 @@ export function PlanBanner({
   /** profissionais ativos: define a oferta do fim do teste */
   activePros: number;
 }) {
-  if (plan.internal || plan.status === "active") return null;
+  // 107: mensalidade vencida tem a janela da Nix (RenewalDialog)
+  if (plan.internal || plan.status === "active" || plan.paymentOverdue) return null;
 
   // 97: etapa que dá para antecipar (Básico → Profissional, Profissional → Equipe, 96: Básico → Equipe)
   const stage = nextTrialStage(plan);

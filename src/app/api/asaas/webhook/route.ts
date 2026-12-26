@@ -10,6 +10,9 @@ import {
 } from "@/lib/billing";
 import { applyReferralRewards, cancelReferralByPayment, onReferredPaid } from "@/lib/referral";
 import { expectedPaymentValue } from "@/lib/referral-credit";
+import { cycleOfPlanId } from "@/lib/plan-ids";
+import { convertToAnnual, dropUnpaidAnnual, paidPeriodFields } from "@/lib/renewal";
+import { spDate } from "@/lib/renewal-public";
 import { ADDON_CREDIT_REF } from "@/lib/addons";
 
 export const dynamic = "force-dynamic";
@@ -64,7 +67,7 @@ const PAID_STATUS = ["RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH"];
  * Estorno de uma cobrança paga da assinatura. Se outra cobrança PAGA com vencimento
  * posterior cobre o período, nada muda. Senão o acesso pago termina no vencimento da
  * cobrança estornada: status 'past_due' e current_period_end = esse dia 23:59 (SP).
- * access_tier (38) dá os 5 dias de tolerância a partir daí; depois, Grátis.
+ * O bloqueio vale a partir do dia seguinte (payment_overdue, 107).
  * Nunca estende o período, nunca mexe em assinatura cancelada e não toca no Asaas.
  */
 async function cutAccessOnReversal(
@@ -162,12 +165,18 @@ export async function POST(request: NextRequest) {
   if (!subscriptionId && body.payment && body.payment.externalReference?.startsWith("upgrade:")) {
     const { data: up } = await admin
       .from("subscriptions")
-      .select("business_id, upgrade_plan_id, upgrade_amount, asaas_subscription_id")
+      .select("business_id, plan_id, upgrade_plan_id, upgrade_amount, asaas_subscription_id")
       .eq("upgrade_payment_id", body.payment.id)
       .maybeSingle();
     if (!up?.upgrade_plan_id) return finish("ignorado: troca de plano não encontrada");
     if (!PAID.includes(body.event)) return finish(`ignorado: evento ${body.event} da troca de plano`, up.business_id);
     try {
+      // 107: mensal → anual (cobrança do ano inteiro): a renovação passa para 1 ano depois
+      if (cycleOfPlanId(up.plan_id) === "mensal" && cycleOfPlanId(up.upgrade_plan_id) === "anual") {
+        if (!body.payment.dueDate) return finish("anuidade paga sem vencimento (conferir no /genix)", up.business_id);
+        const until = await convertToAnnual(up.business_id, up.upgrade_plan_id, body.payment.dueDate);
+        return finish(`mudou para ${up.upgrade_plan_id}, pago até ${until}`, up.business_id);
+      }
       // renovação e cobranças em aberto no plano novo, pelo vencimento (cupom, 53)
       if (up.asaas_subscription_id) {
         await applySubscriptionValues(up.business_id, { reason: "troca_plano", plan: up.upgrade_plan_id });
@@ -315,7 +324,9 @@ export async function POST(request: NextRequest) {
     // Pagamento confirmado/recebido → plano pago ativo até a próxima cobrança
     if (PAID.includes(body.event)) {
       const s = await asaas<AsaasSubscription>(`/subscriptions/${subscriptionId}`);
-      const periodEnd = s.nextDueDate ? new Date(`${s.nextDueDate}T23:59:59-03:00`).toISOString() : null;
+      // 107: pago até o vencimento da cobrança em aberto mais antiga (o nextDueDate pode estar 1 mês à
+      // frente, porque o Asaas gera a cobrança seguinte 40 dias antes)
+      const period = await paidPeriodFields(subscriptionId, s.nextDueDate ?? null, body.payment?.id);
 
       // troca para o Profissional agendada: vale a partir da 1ª cobrança do ciclo seguinte
       const scheduledFrom = sub.scheduled_at
@@ -332,12 +343,15 @@ export async function POST(request: NextRequest) {
           // valor das próximas cobranças = o da assinatura no Asaas (cupom, 53: pode mudar entre uma e outra)
           ...(typeof s.value === "number" ? { amount: Number(s.value) } : {}),
           status: "active",
-          current_period_end: periodEnd,
-          pending_invoice_url: null,
-          pending_due_date: null,
+          ...period,
           canceled_at: null,
         })
         .eq("business_id", sub.business_id);
+
+      // 107: pagou a mensalidade em aberto com a anuidade também em aberto: fica no mensal, a anuidade sai
+      if (sub.current_period_end && (body.payment?.dueDate ?? "") >= spDate(sub.current_period_end)) {
+        await dropUnpaidAnnual(sub.business_id);
+      }
 
       // 96: assinou antes do fim do período grátis → o plano pago vale desde já: encerra o teste e o
       // Grátis (só age se ainda houver prazo no futuro). Sem a função (96 não rodada): segue sem ela.
@@ -368,15 +382,20 @@ export async function POST(request: NextRequest) {
       if (used.applied > 0 || used.credits > 0) {
         return finish(`ativada; indicação: ${referralSummary(used)}`, sub.business_id);
       }
-      return finish(`ativada até ${s.nextDueDate}`, sub.business_id);
+      return finish(`ativada até ${period.pending_due_date ?? s.nextDueDate}`, sub.business_id);
     }
 
     // Nova cobrança (renovação) → guarda o link da próxima fatura e confere o valor
     if (body.event === "PAYMENT_CREATED" && body.payment) {
-      await admin
-        .from("subscriptions")
-        .update({ pending_invoice_url: body.payment.invoiceUrl ?? null, pending_due_date: body.payment.dueDate ?? null })
-        .eq("business_id", sub.business_id);
+      // 107: a cobrança seguinte nasce 40 dias antes; não pode esconder a fatura que vence primeiro
+      const paidUntil = sub.current_period_end ? spDate(sub.current_period_end) : null;
+      const isPayer = sub.status === "active" || sub.status === "past_due";
+      if (!isPayer || !paidUntil || (body.payment.dueDate ?? "") <= paidUntil) {
+        await admin
+          .from("subscriptions")
+          .update({ pending_invoice_url: body.payment.invoiceUrl ?? null, pending_due_date: body.payment.dueDate ?? null })
+          .eq("business_id", sub.business_id);
+      }
 
       // Rede de segurança (29): valor da cobrança diferente do esperado PARA O
       // VENCIMENTO DELA (cupom, 53), já sem o crédito de indicação ligado a ela (61)
@@ -423,6 +442,10 @@ export async function POST(request: NextRequest) {
           .from("subscriptions")
           .update({ status: "canceled", canceled_at: new Date().toISOString(), asaas_subscription_id: null })
           .eq("business_id", sub.business_id);
+        // 107: cancelada com a mensalidade vencida: o Grátis antigo não volta a valer
+        if (sub.current_period_end && new Date(sub.current_period_end) < new Date()) {
+          await admin.rpc("end_free_period", { bid: sub.business_id });
+        }
         return finish("cancelada", sub.business_id);
       }
       return finish("ignorado: não estava ativa", sub.business_id);

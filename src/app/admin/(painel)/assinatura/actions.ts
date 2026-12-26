@@ -196,7 +196,7 @@ export async function cancelSubscription(): Promise<Result> {
   const admin = createAdminClient();
   const { data: sub } = await admin
     .from("subscriptions")
-    .select("status, asaas_subscription_id, upgrade_payment_id")
+    .select("status, asaas_subscription_id, upgrade_payment_id, current_period_end")
     .eq("business_id", ctx.business.id)
     .maybeSingle();
   if (!sub?.asaas_subscription_id) return { ok: false, error: "Não há assinatura para cancelar." };
@@ -225,6 +225,10 @@ export async function cancelSubscription(): Promise<Result> {
         : { plan_id: null, amount: null, billing_type: null, asaas_subscription_id: null, pending_invoice_url: null, pending_due_date: null, ...clearChanges }
     )
     .eq("business_id", ctx.business.id);
+  // 107: cancelou com a mensalidade vencida: o que restava do Grátis antigo não volta a valer (só consulta)
+  if (wasPaid && sub.current_period_end && new Date(sub.current_period_end) < new Date()) {
+    await admin.rpc("end_free_period", { bid: ctx.business.id });
+  }
 
   refresh();
   return { ok: true };
@@ -252,12 +256,13 @@ export async function changePlan(target: PaidPlanId): Promise<Result> {
     .maybeSingle();
   // cobrança manual (billing_auto = false): a troca é feita pela Genix
   if (sub?.billing_auto === false) return { ok: false, error: MANUAL_BILLING };
-  if (!sub?.asaas_subscription_id || sub.status !== "active") {
+  const overdue = !!sub?.current_period_end && new Date(sub.current_period_end) < new Date(); // 107
+  if (!sub?.asaas_subscription_id || sub.status !== "active" || overdue) {
     return { ok: false, error: "A troca de plano é feita com a assinatura ativa e em dia." };
   }
   if (sub.upgrade_payment_id) return { ok: false, error: "Já existe uma troca de plano aguardando pagamento." };
   if (cycleOfPlanId(sub.plan_id) !== cycleOfPlanId(target)) {
-    return { ok: false, error: "Para trocar entre mensal e anual, cancele e assine de novo." };
+    return { ok: false, error: "Para passar do mensal ao anual, use a oferta do anual perto do vencimento. Do anual para o mensal, cancele e assine de novo." };
   }
 
   const from = kindOfPlanId(sub.plan_id);

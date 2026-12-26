@@ -3,10 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getEditorContext } from "@/lib/admin";
+import { markOnboardingFlags } from "@/lib/onboarding";
 
 type Result = { ok: true; message?: string } | { ok: false; error: string };
 
-const STEP_KEYS = ["hours", "solo", "link", "shared"] as const;
+const STEP_KEYS = ["hours", "solo", "link", "shared", "nix_passos"] as const;
 export type ManualStep = (typeof STEP_KEYS)[number];
 
 // ---------------------------------------------------------------------
@@ -17,10 +18,7 @@ export async function markOnboardingStep(step: ManualStep): Promise<Result> {
   const { business } = await getEditorContext();
   const supabase = createClient();
 
-  const { data } = await supabase.from("businesses").select("onboarding").eq("id", business.id).single();
-  const onboarding = { ...((data?.onboarding as Record<string, boolean>) ?? {}), [step]: true };
-
-  const { error } = await supabase.from("businesses").update({ onboarding }).eq("id", business.id);
+  const { error } = await markOnboardingFlags(supabase, business.id, [step]);
   if (error) return { ok: false, error: "Só o dono do espaço pode concluir este passo." };
 
   revalidatePath("/admin");

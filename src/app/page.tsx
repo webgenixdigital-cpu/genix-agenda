@@ -14,7 +14,7 @@ import { PainsSection, SystemTour } from "@/components/landing/system-tour";
 import { lpHeadTitle, lpKicker, lpSection, lpWrap } from "@/components/landing/styles";
 import { Testimonials } from "@/components/landing/testimonials";
 
-// Landing page do produto com as telas do painel (protótipo aprovado em 22/12/2026).
+// Landing page do produto com as telas do painel (22/12/2026) e a Nix logo depois do hero (campanha, 26/12).
 // Copy em src/content/landing.ts; preços da tabela plans (migrations 28a/28b/52) e lançamento de launch_offer() (53).
 
 export const metadata: Metadata = {
@@ -35,6 +35,7 @@ export default async function Home() {
       <main className="overflow-x-clip">
         <Hero />
         <NicheStrip />
+        <NixSection />
         <SystemTour />
         <PainsSection />
         <AgendaSection />
@@ -44,7 +45,6 @@ export default async function Home() {
         <PriceSection />
         <ScreenSection screen={LANDING_SCREENS.vitrine} alt />
         <MoreSection />
-        <NixSection />
         <Testimonials />
 
         <section id="planos" className={`${lpSection} scroll-mt-[72px] art-bg`}>

@@ -7,6 +7,13 @@ import { SectionHead } from "@/components/landing/section-head";
 import { lpBtnGold, lpSection, lpWrap } from "@/components/landing/styles";
 import { cn } from "@/lib/utils";
 
+/** Fundo de cada estado da Nix, pelo id em LANDING_NIX.plans (degradês e relevo em globals.css) */
+const PLAN_CARD: Record<string, string> = {
+  basico: "nix-card-descansando",
+  consultora: "nix-card-consultora",
+  assistente: "nix-card-assistente",
+};
+
 /** A Nix (fundo escuro), logo depois do hero: um dia com ela, “Nada muda sem você” e a Nix de cada plano */
 export function NixSection() {
   const n = LANDING_NIX;
@@ -28,26 +35,32 @@ export function NixSection() {
         </div>
 
         <h3 className="mb-6 mt-16 text-center text-[length:clamp(24px,3vw,32px)] font-bold text-[#FAF7F2]">{n.plansTitle}</h3>
-        <ul className="mx-auto grid max-w-[560px] gap-5 lg:max-w-none lg:grid-cols-3">
-          {n.plans.map((l) => {
-            const destaque = l.id === "assistente";
-            return (
-              <li
-                key={l.id}
-                className={cn("lp-reveal rounded-[22px] border p-6", destaque ? "border-[#F2C078] bg-[#FAF7F2] text-foreground" : "border-stone-600")}
-                data-testid={`nix-nivel-${l.id}`}
+        <ul className="mx-auto grid max-w-[560px] gap-9 lg:max-w-none lg:grid-cols-3 lg:gap-7">
+          {n.plans.map((l) => (
+            <li key={l.id} className="lp-reveal" data-testid={`nix-nivel-${l.id}`}>
+              <div
+                className={cn(
+                  "nix-card-3d h-full rounded-[24px] p-6 transition-transform duration-300 motion-safe:hover:-translate-y-1.5",
+                  PLAN_CARD[l.id]
+                )}
               >
                 <div className="flex items-center gap-4">
-                  <Image src={`/nix/poses/${l.pose}.webp`} alt="" width={360} height={440} className="h-[104px] w-auto shrink-0" />
+                  <Image
+                    src={`/nix/poses/${l.pose}.webp`}
+                    alt=""
+                    width={360}
+                    height={440}
+                    className="h-[124px] w-auto shrink-0 drop-shadow-[0_10px_10px_rgba(28,25,23,0.35)]"
+                  />
                   <div>
-                    <p className={cn("text-sm font-bold", destaque ? "text-primary" : "text-[#F2C078]")}>{l.plano}</p>
-                    <h4 className="text-[22px] font-bold">{l.nome}</h4>
+                    <p className="text-sm font-bold">{l.plano}</p>
+                    <h4 className="text-[22px] font-bold leading-tight">{l.nome}</h4>
                   </div>
                 </div>
-                <p className={cn("mt-3", destaque ? "text-muted-foreground" : "text-stone-300")}>{l.texto}</p>
-              </li>
-            );
-          })}
+                <p className="mt-4">{l.texto}</p>
+              </div>
+            </li>
+          ))}
         </ul>
 
         <p className="mx-auto mt-9 max-w-[720px] text-center text-sm text-stone-300" data-testid="nix-teste">{NIX_PROMO.teste}</p>

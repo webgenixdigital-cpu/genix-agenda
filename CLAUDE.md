@@ -592,6 +592,7 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     **Campanha com a Nix no começo (26/12, entrega 3 dos 7 dias grátis):** hero “Você atende. A Nix cuida da agenda.” (o slogan
     foi para o texto de apoio) e a seção `#nix` logo depois da faixa de nichos: `NixDay` (`nix-day.tsx`, 4 momentos do dia em abas,
     conversas com os mesmos cartões do painel), “Nada muda sem você”, cadastro e a Nix de cada plano. Substitui os 4 passos.
+    Cards da “Nix de cada plano” (27/12): degradê por estado com relevo 3D (`.nix-card-3d` + `.nix-card-*` em `globals.css`).
     Mudou o texto dos cartões em `lib/nix/actions.ts`? Atualize os exemplos em `LANDING_NIX.day`.
     **Planos e Indique (14/12, 3ª versão):** cartões de preço da `/` e da `/para` sem o cartão do Grátis: o período
     grátis aparece no cartão do Equipe (`TRIAL_CARD`, selo verde, 106). “Indique e ganhe” virou seção própria `#indique`

@@ -166,6 +166,35 @@
     background-image: linear-gradient(160deg, #ffffff 0%, #fffaf2 58%, #f3f9f4 100%);
     border-color: #ecd9bd;
   }
+  /* “A Nix de cada plano” (27/12, pedido do Leonardo): degradê próprio por estado e relevo 3D
+     (luz na borda de cima, base grossa e sombra colorida, que aparece no fundo escuro). Texto grafite nos três. */
+  .nix-card-3d {
+    --nix-edge: #a59a8c;
+    --nix-glow: 214 202 186;
+    color: #1c1917;
+    box-shadow:
+      inset 0 2px 0 rgb(255 255 255 / 0.75),
+      inset 0 -14px 24px -16px rgb(28 25 23 / 0.35),
+      0 9px 0 var(--nix-edge),
+      0 26px 34px -10px rgb(0 0 0 / 0.7),
+      0 20px 56px -12px rgb(var(--nix-glow) / 0.4);
+  }
+  .nix-card-descansando {
+    background-color: #ddd3c5;
+    background-image: linear-gradient(150deg, #f7f2ea 0%, #ddd3c5 58%, #c6bbac 100%);
+  }
+  .nix-card-consultora {
+    --nix-edge: #4f8a67;
+    --nix-glow: 127 196 154;
+    background-color: #a8d5b5;
+    background-image: linear-gradient(150deg, #effaf2 0%, #a8d5b5 58%, #7fc49a 100%);
+  }
+  .nix-card-assistente {
+    --nix-edge: #a9652f;
+    --nix-glow: 242 192 120;
+    background-color: #f2c078;
+    background-image: linear-gradient(150deg, #fff3dc 0%, #f2c078 55%, #de9a55 100%);
+  }
   /* painel: a mesma ideia, mais suave (o conteúdo é o protagonista) */
   .art-panel {
     background-color: #faf7f2;

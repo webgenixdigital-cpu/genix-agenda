@@ -1,5 +1,5 @@
 // =====================================================================
-// COPY DA LANDING PAGE ("/") — protótipo com as telas do painel, aprovado em 22/12/2026
+// COPY DA LANDING PAGE ("/") — telas do painel (22/12/2026) e campanha de lançamento com a Nix no começo (26/12)
 // Todo texto da página mora aqui; os componentes em src/components/landing só desenham.
 // Sem classes do Tailwind neste arquivo (a pasta não entra no `content` do Tailwind).
 // Preços NÃO ficam aqui: vêm da tabela plans (getPublicPlans, migrations 28a/28b/52)
@@ -20,8 +20,8 @@ export const LANDING_SEO = {
 export const LANDING_NAV = {
   ariaLabel: "Principal",
   links: [
-    { href: "#sistema", label: "Por dentro", testid: "link-nav-recursos" },
     { href: "#nix", label: "Nix", testid: "link-nav-nix", novo: true },
+    { href: "#sistema", label: "Por dentro", testid: "link-nav-recursos" },
     { href: "#planos", label: "Planos", testid: "link-nav-planos" },
     { href: "#indique", label: "Indique e ganhe", testid: "link-nav-indique" },
     { href: "#duvidas", label: "Dúvidas", testid: "link-nav-duvidas" },
@@ -35,8 +35,8 @@ export const LANDING_NAV = {
 const LANDING_MICRO = ["Sem cartão", `${FREE_DAYS} dias grátis`, "Nix Assistente liberada"];
 
 export const LANDING_HERO = {
-  title: ["Sua agenda cheia, ", "sem viver no WhatsApp", "."] as const,
-  lead: "Agenda, clientes e caixa em um só lugar, com a Nix trabalhando ao seu lado.",
+  title: ["Você atende. ", "A Nix cuida da agenda", "."] as const,
+  lead: "Peça por voz ou texto: ela agenda, remarca, registra pagamentos e responde sobre o seu dia. Sua agenda cheia, sem viver no WhatsApp.",
   inputPlaceholder: "Seu e-mail ou WhatsApp",
   cta: `Teste ${FREE_DAYS} dias grátis`,
   micro: LANDING_MICRO,
@@ -197,17 +197,62 @@ export const LANDING_MORE = {
   ],
 };
 
-/** Conheça a Nix: como ela trabalha (4 passos) e a Nix de cada plano. Ilustração com nomes fictícios. */
+/** A Nix logo depois do hero (campanha, 26/12): um dia com ela e a Nix de cada plano. Nomes, datas e valores fictícios. */
 export const LANDING_NIX = {
-  title: "A Nix trabalha com você, do jeito do seu plano",
-  lead: "Ela consulta as informações quando você pergunta e, no Equipe, faz as tarefas da agenda. Escrevendo ou falando.",
-  steps: [
-    { id: "ouvindo", pose: "ouvindo", label: "Ouvindo", text: "“Nix, encaixa a Júlia sexta às 15h para manicure.”", you: true },
-    { id: "pensando", pose: "pensando", label: "Pensando", text: "Consultando a agenda… Sexta às 15h está livre com a Carla." },
-    { id: "confirmando", pose: "confirmando", label: "Confirmando", text: "" },
-    { id: "concluida", pose: "concluido", label: "Concluída", text: "Pronto! Júlia agendada para sexta às 15h." },
-  ],
-  card: { title: "Novo agendamento", lines: ["Júlia · Manicure", "Sexta, 15:00 · Carla"], button: "Confirmar" },
+  title: "Um dia de trabalho com a Nix",
+  lead: "Escreva ou fale, como você falaria com alguém da equipe. Toque num momento do dia e veja a conversa.",
+  cta: `Conhecer a Nix: ${FREE_DAYS} dias grátis`,
+  plansTitle: "A Nix de cada plano",
+  day: {
+    label: "Momentos do dia com a Nix",
+    voiceLabel: "Pedido por voz:",
+    moments: [
+      {
+        id: "manha",
+        time: "8h",
+        title: "Antes de abrir",
+        text: "Você pergunta e ela consulta a sua agenda na hora.",
+        voice: false,
+        you: "Quem eu atendo hoje?",
+        pose: "ajuda",
+        nix: "Hoje são 5 atendimentos. O primeiro é a Ana S., às 9h, para corte. Falta confirmar a Paula R., às 16h.",
+        card: null,
+      },
+      {
+        id: "voz",
+        time: "11h20",
+        title: "Com as mãos ocupadas",
+        text: "Fale o pedido. Ela confere se o horário está livre e prepara o agendamento.",
+        voice: true,
+        you: "Agenda a Júlia sexta às 15h para manicure.",
+        pose: "ouvindo",
+        nix: "Sexta às 15h está livre com a Carla.",
+        card: { summary: "Agendar Júlia M. · Manicure · sex 15/01 às 15:00 · com Carla · R$ 45,00", button: "Confirmar", alert: false },
+      },
+      {
+        id: "remarcar",
+        time: "14h10",
+        title: "Quando o cliente muda o dia",
+        text: "Ela acha o agendamento, confere o novo horário e deixa a troca pronta.",
+        voice: false,
+        you: "Passa a Paula de hoje para amanhã às 10h.",
+        pose: "agenda",
+        nix: "Amanhã às 10h está livre. Confira a mudança:",
+        card: { summary: "Remarcar Paula R. · Escova: de qua 13/01 16:00 para qui 14/01 às 10:00 · com Carla", button: "Confirmar", alert: false },
+      },
+      {
+        id: "fechar",
+        time: "18h40",
+        title: "Na hora de fechar",
+        text: "Atendimento concluído e valor no caixa, com um pedido só.",
+        voice: true,
+        you: "Conclui a Ana, ela pagou no Pix.",
+        pose: "confirmando",
+        nix: "Preparei a conclusão da Ana:",
+        card: { summary: "Concluir Ana S. · Corte · qua 13/01 às 09:00 · lançar R$ 80,00 no Pix", button: "Sim, concluir e lançar R$ 80,00", alert: true },
+      },
+    ],
+  },
   plans: [
     {
       id: "basico",

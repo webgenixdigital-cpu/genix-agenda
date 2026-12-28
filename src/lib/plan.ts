@@ -27,6 +27,8 @@ export type PlanContext = {
   /** 97: plano do teste em andamento (subscriptions.trial_plan; null = Equipe, testes antigos) */
   trialPlan: "profissional" | "equipe";
   currentPeriodEnd: string | null;
+  /** 107: mensalidade vencida e não paga (payment_overdue no banco): espaço bloqueado até pagar */
+  paymentOverdue: boolean;
   /** dias restantes do teste (só enquanto o teste está valendo) */
   trialDaysLeft: number | null;
   /** conta sem cobrança: sem assinatura (seed / demonstração) ou com cortesia */
@@ -69,7 +71,7 @@ export const getPlanContext = cache(async (businessId: string): Promise<PlanCont
     supabase.rpc("plan_kind", { bid: businessId }),
     supabase
       .from("subscriptions")
-      .select("status, plan_id, trial_ends_at, trial_started_at, current_period_end, free_ends_at, trial_scheduled_at, trial_plan, pro_scheduled_at")
+      .select("status, plan_id, trial_ends_at, trial_started_at, current_period_end, free_ends_at, trial_scheduled_at, trial_plan, pro_scheduled_at, asaas_subscription_id")
       .eq("business_id", businessId)
       .maybeSingle(),
     // sem a tabela (migration 38 ainda não aplicada) vem erro → sem cortesia
@@ -87,6 +89,7 @@ export const getPlanContext = cache(async (businessId: string): Promise<PlanCont
     status: string; plan_id: string | null; trial_ends_at: string | null;
     current_period_end: string | null; free_ends_at?: string | null; trial_started_at?: string | null;
     trial_scheduled_at?: string | null; trial_plan?: string | null; pro_scheduled_at?: string | null;
+    asaas_subscription_id?: string | null;
   } | null;
   if (subRes.error) {
     const { data } = await supabase
@@ -113,7 +116,10 @@ export const getPlanContext = cache(async (businessId: string): Promise<PlanCont
 
   const b: PlanContext["billing"] = billRes.error ? t : billRes.data === "gratis" ? "gratis" : "completo";
   const freeEndsAt = sub?.free_ends_at ?? null;
-  const freeOver = b === "gratis" && !!freeEndsAt && new Date(freeEndsAt).getTime() <= Date.now();
+  // 107: vence às 23:59 (SP) do dia do vencimento; no dia seguinte, bloqueado
+  const paymentOverdue = !grant && !!sub?.asaas_subscription_id && (sub.status === "active" || sub.status === "past_due") &&
+    !!sub.current_period_end && new Date(sub.current_period_end).getTime() < Date.now();
+  const freeOver = !paymentOverdue && b === "gratis" && !!freeEndsAt && new Date(freeEndsAt).getTime() <= Date.now();
   // 81: Grátis no prazo tem os acessos do Básico (antes da 81 o banco ainda devolve "gratis" no tier)
   const accessKind: PlanKind = k === "gratis" && b === "gratis" && !freeOver && t === "completo" ? "basico" : k;
 
@@ -130,6 +136,7 @@ export const getPlanContext = cache(async (businessId: string): Promise<PlanCont
     proScheduledAt: sub?.pro_scheduled_at ?? null,
     trialPlan: sub?.trial_plan === "profissional" ? "profissional" : "equipe",
     currentPeriodEnd: sub?.current_period_end ?? null,
+    paymentOverdue,
     trialDaysLeft,
     internal: !sub || !!grant,
     grant,

@@ -395,6 +395,8 @@ const AJUDA_TEXTOS = {
       "Plano maior no mensal: muda na hora, e o novo valor vale a partir da próxima cobrança.",
       "Plano maior no anual: muda quando você pagar a diferença proporcional aos dias que faltam.",
       "Plano menor: começa na próxima renovação.",
+      "A partir de 3 dias antes do vencimento, a Nix avisa a data e o valor da renovação. Sem pagamento até o dia do vencimento, a agenda fica bloqueada a partir do dia seguinte; pagou, volta na hora, e nada é apagado.",
+      "Perto do vencimento, se o anual sair mais barato que 12 mensalidades suas, a janela da Nix mostra a oferta. A mudança vale quando a anuidade for paga.",
       "Contas criadas antes desta regra mantêm as datas que já tinham. Se ainda houver prazo do Grátis depois do teste, a conta volta a ele, com as funções do Básico, e nada é apagado.",
     ],
   },

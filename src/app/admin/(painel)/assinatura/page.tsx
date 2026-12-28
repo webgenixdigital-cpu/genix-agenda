@@ -23,6 +23,8 @@ import { BillingSummary, type BillingChange } from "@/components/admin/assinatur
 import { ReferralCard } from "@/components/admin/assinatura/referral-card";
 import { NixAtendenteCard } from "@/components/admin/assinatura/nix-atendente-card";
 import { addonPrice, canContractAddon, getNixAtendente, nixAtendenteSales } from "@/lib/addons";
+import { AnnualOffer } from "@/components/admin/renewal-dialog";
+import { loadRenewal } from "@/lib/renewal";
 import type { ReferralItem, ReferralRewards } from "@/lib/referral-public";
 
 export const dynamic = "force-dynamic";
@@ -169,6 +171,8 @@ export default async function AssinaturaPage({ searchParams }: { searchParams: {
   // cortesia (migration 38): sem cobrança, então nada de assinar, trocar ou pagar
   const hasPending = !plan.grant && !!sub?.asaas_subscription_id && plan.status !== "active" && plan.status !== "past_due";
   const isActive = !plan.grant && (plan.status === "active" || plan.status === "past_due");
+  // 107: perto do vencimento ou vencida: fatura e oferta do anual
+  const renewal = role === "owner" ? await loadRenewal(business.id, plan) : null;
   const isCanceledWithAccess = plan.status === "canceled" && plan.billing === "completo";
 
   const trialEnd = plan.trialEndsAt && plan.trialDaysLeft !== null ? br(plan.trialEndsAt) : null;
@@ -205,9 +209,11 @@ export default async function AssinaturaPage({ searchParams }: { searchParams: {
       ? `Próxima renovação em ${br(plan.currentPeriodEnd)}${renewalAmount ? `, no valor de ${brl(renewalAmount)}` : ""}.`
       : "Assinatura ativa.";
     if (legacy) statusText += " Você mantém o valor contratado no antigo plano Completo.";
-    if (plan.status === "past_due") {
+    if (plan.paymentOverdue || plan.status === "past_due") {
       statusTitle = "Pagamento em atraso";
-      statusText = "Regularize a fatura para não perder os recursos do seu plano.";
+      statusText = plan.paymentOverdue && plan.currentPeriodEnd
+        ? `A cobrança venceu em ${br(plan.currentPeriodEnd)} e a agenda está bloqueada. Assim que o pagamento for confirmado, tudo volta a funcionar. Nada foi apagado.`
+        : "Regularize a fatura para não perder os recursos do seu plano.";
       StatusIcon = XCircle;
     }
   } else if (isCanceledWithAccess) {
@@ -254,12 +260,12 @@ export default async function AssinaturaPage({ searchParams }: { searchParams: {
 
   // resumo do status: plano atual, prazo do Grátis/teste e próxima cobrança
   const facts: { label: string; value: string; testid: string }[] = [
-    { label: "Plano atual", value: PLAN_NAMES[plan.kind], testid: "status-plano-atual" },
+    { label: "Plano atual", value: plan.paymentOverdue ? PLAN_NAMES[currentKind] : PLAN_NAMES[plan.kind], testid: "status-plano-atual" },
   ];
   if (plan.trialDaysLeft !== null && trialEnd) {
     facts.push({ label: `Teste do ${PLAN_NAMES[plan.trialPlan]}`, value: `até ${trialEnd} (${daysLabel(plan.trialDaysLeft)})`, testid: "status-dias-teste" });
   }
-  if (plan.billing === "gratis" && freeEnd) {
+  if (plan.billing === "gratis" && freeEnd && !plan.paymentOverdue) {
     facts.push({
       label: "Grátis",
       value: plan.freeOver
@@ -270,7 +276,7 @@ export default async function AssinaturaPage({ searchParams }: { searchParams: {
   }
   if (isActive && plan.currentPeriodEnd) {
     facts.push({
-      label: "Próxima cobrança",
+      label: plan.paymentOverdue ? "Cobrança vencida" : "Próxima cobrança",
       value: `${br(plan.currentPeriodEnd)}${rq ? ` · ${brl(Number(rq.total))}` : sub?.amount ? ` · ${brl(sub.amount)}` : ""}`,
       testid: "status-proxima-cobranca",
     });
@@ -344,7 +350,7 @@ export default async function AssinaturaPage({ searchParams }: { searchParams: {
       </PanelCard>
 
       {/* 81: Grátis/Básico — o que o Profissional e o Equipe acrescentam + teste do Equipe (1 vez) */}
-      {role === "owner" && !plan.internal && !allows(plan, "profissional") && (
+      {role === "owner" && !plan.internal && !plan.paymentOverdue && !allows(plan, "profissional") && (
         <UpgradeCard plan={plan} inc={includedFrom(offerRows)} isOwner where="assinatura" />
       )}
 
@@ -409,18 +415,37 @@ export default async function AssinaturaPage({ searchParams }: { searchParams: {
             Forma de pagamento: <strong className="text-foreground">{METHOD_LABEL[sub?.billing_type ?? ""] ?? "—"}</strong>
           </p>
 
+          {/* 107: fatura da renovação e oferta do anual */}
+          {renewal?.invoiceUrl && (
+            <Button asChild className="h-11" data-testid="btn-fatura-renovacao">
+              <a href={renewal.invoiceUrl} target="_blank" rel="noopener noreferrer">
+                {plan.paymentOverdue ? "Pagar agora" : "Abrir a fatura da renovação"} <ExternalLink className="ml-1.5 h-4 w-4" />
+              </a>
+            </Button>
+          )}
+          {renewal && !(sub?.upgrade_plan_id) && <AnnualOffer data={renewal} />}
+
           {/* Troca aguardando pagamento (upgrade anual) */}
           {sub?.upgrade_plan_id && (
             <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900" data-testid="troca-aguardando">
               <p>
-                Mudança para o <strong>{PLAN_NAMES[kindOfPlanId(sub.upgrade_plan_id)]}</strong> aguardando o pagamento da diferença
-                proporcional. Assim que for paga, o plano novo é liberado.
+                {currentCycle === "mensal" && cycleOfPlanId(sub.upgrade_plan_id) === "anual" ? (
+                  <>
+                    Mudança para o <strong>{PLAN_NAMES[kindOfPlanId(sub.upgrade_plan_id)]} anual</strong> aguardando o pagamento
+                    da anuidade. Até lá, vale o plano mensal: se você pagar a mensalidade, a anuidade é cancelada.
+                  </>
+                ) : (
+                  <>
+                    Mudança para o <strong>{PLAN_NAMES[kindOfPlanId(sub.upgrade_plan_id)]}</strong> aguardando o pagamento da
+                    diferença proporcional. Assim que for paga, o plano novo é liberado.
+                  </>
+                )}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {sub.upgrade_invoice_url && (
                   <Button asChild className="h-11" data-testid="btn-fatura-troca">
                     <a href={sub.upgrade_invoice_url} target="_blank" rel="noopener noreferrer">
-                      Pagar a diferença <ExternalLink className="ml-1.5 h-4 w-4" />
+                      {currentCycle === "mensal" && cycleOfPlanId(sub.upgrade_plan_id) === "anual" ? "Pagar o anual" : "Pagar a diferença"} <ExternalLink className="ml-1.5 h-4 w-4" />
                     </a>
                   </Button>
                 )}
@@ -443,7 +468,7 @@ export default async function AssinaturaPage({ searchParams }: { searchParams: {
             </div>
           )}
 
-          {plan.status === "active" && !sub?.upgrade_plan_id && !sub?.scheduled_plan_id && changeTargets.length > 0 && (
+          {plan.status === "active" && !plan.paymentOverdue && !sub?.upgrade_plan_id && !sub?.scheduled_plan_id && changeTargets.length > 0 && (
             <div className="flex flex-wrap gap-3" data-testid="trocar-plano">
               {changeTargets.map((t) => (
                 <ChangePlanButton
@@ -542,7 +567,7 @@ export default async function AssinaturaPage({ searchParams }: { searchParams: {
       {/* Tabela comparativa dos planos (o que inclui e o que NÃO inclui) */}
       <section className="space-y-3" data-testid="comparar-planos">
         <h2 className="text-2xl">Compare os planos</h2>
-        <PlansComparison plans={pricing.plans} current={plan.internal && !plan.grant ? null : plan.kind} offer={tableOffer} showFree={plan.billing === "gratis" && !plan.freeOver} />
+        <PlansComparison plans={pricing.plans} current={plan.internal && !plan.grant ? null : plan.paymentOverdue ? currentKind : plan.kind} offer={tableOffer} showFree={plan.billing === "gratis" && !plan.freeOver && !plan.paymentOverdue} />
       </section>
     </main>
   );

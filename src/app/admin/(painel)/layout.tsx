@@ -15,6 +15,8 @@ import { SIDEBAR_COOKIE } from "@/lib/ui-prefs";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
 import { DemoBanner } from "@/components/admin/demo-banner";
 import { PlanBanner } from "@/components/admin/plan-banner";
+import { RenewalDialog } from "@/components/admin/renewal-dialog";
+import { loadRenewal } from "@/lib/renewal";
 import { PlanFlagsProvider } from "@/components/admin/plan-flags";
 import { NicheFlagsProvider } from "@/components/admin/niche-flags";
 import { PET_NICHE_ID } from "@/lib/pets";
@@ -79,6 +81,9 @@ export default async function PainelLayout({ children }: { children: React.React
   // Nix (60/82/95): Consultora no Profissional, Assistente no Equipe; teste do Equipe = Assistente nos 7 dias (98)
   // dias e Consultora depois; cadeado no Grátis e no Básico
   const nix = nixAccess(ctx, plan);
+
+  // 107: aviso da Nix 3 dias antes do vencimento e bloqueio no dia seguinte a ele
+  const renewal = isOwner ? await loadRenewal(bid, plan) : null;
 
   const overdueExtra: { invoice_url: string | null } | null =
     isOwner && !plan.internal && overdue ? overdue.data : null;
@@ -155,7 +160,7 @@ export default async function PainelLayout({ children }: { children: React.React
           </Suspense>
           <PlanFlagsProvider
             value={{
-              readOnly: plan.freeOver,
+              readOnly: plan.freeOver || plan.paymentOverdue,
               reviewRequest: allows(plan, "profissional"),
               googleReviewUrl: (ctx.business as { google_review_url?: string | null }).google_review_url ?? null,
             }}
@@ -168,6 +173,7 @@ export default async function PainelLayout({ children }: { children: React.React
           </PlanFlagsProvider>
         </div>
       </div>
+      {renewal && <RenewalDialog data={renewal} businessName={ctx.business.name} slug={ctx.business.slug} />}
       {nix.kind !== "oculto" && (
         <NixChat
           mode={nix.kind}

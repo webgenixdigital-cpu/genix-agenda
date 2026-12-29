@@ -592,6 +592,9 @@ const AJUDA_TEXTOS = {
       "Escolha o serviço, o dia e um dos horários livres.",
       "Escolha o profissional e salve.",
     ],
+    atencao: [
+      "Serviço desativado sai das vendas novas, mas o cliente que já comprou o pacote continua usando: toque em “Usar pacote” e ele aparece como “pelo pacote”.",
+    ],
   },
   encaixe: {
     titulo: "Encaixe",

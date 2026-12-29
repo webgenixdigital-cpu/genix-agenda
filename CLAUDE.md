@@ -259,6 +259,10 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   passo, `professional_does_service`, `slot_conflicts_block` — almoço e folga fixa são bloqueios recorrentes —, ocupados),
   sem as regras só da vitrine (antecedência, limite do Grátis, `bookable_online`). Com horário = **encaixe** (sem expediente
   nem “passado”, como o manual sempre foi). Staff só vê a própria agenda; a gravação continua em `createManualBooking`.
+- **Pacote com serviço desativado (29/12):** desativar um serviço tira ele das vendas novas, mas o pacote já vendido
+  continua valendo. No Novo agendamento, “Usar pacote” põe o serviço desativado na lista (“pelo pacote”; preço e tempo vêm de
+  `lookupCustomer().packages[].items`); sem o pacote ele sai (nunca cobrado avulso). Não filtrar `services.active` no uso de
+  pacote. Ainda exigem serviço ativo no banco: `booking_add_item` e `booking_change_service`.
 - **Encaixe sobreposto (50):** atendimento por cima de outro do mesmo profissional (tempo de produto agindo). `bookings.overlay`
   (só muda por `create_overlay_booking` / `reschedule_overlay`, sinal `genix.overlay_edit`; gatilho `guard_booking_overlay`);
   `no_overlap` ganhou `and not overlay`. Dono e recepção em qualquer agenda; profissional na própria; viewer não (papel só em `overlay_slot_issue`, 51); a partir do **Profissional** (67, `PLANO_PROFISSIONAL_ENCAIXE`; era Básico na 52b).

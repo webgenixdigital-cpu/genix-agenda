@@ -292,7 +292,7 @@ export function NewBookingDialog({
     return t ?? { price: svc.price, duration: svc.duration_min };
   }
   function toggleExtra(id: string) {
-    setExtras((list) => (list.some((e) => e.petId === id) ? list.filter((e) => e.petId !== id) : [...list, { petId: id, serviceId: serviceId || "" }]));
+    setExtras((list) => (list.some((e) => e.petId === id) ? list.filter((e) => e.petId !== id) : [...list, { petId: id, serviceId: services.some((s) => s.id === serviceId) ? serviceId : "" }]));
     // com vários pets: sem repetir e sem sobreposto (cada pet entra em sequência)
     setRepeat(false);
     setOverlay(false);
@@ -393,7 +393,20 @@ export function NewBookingDialog({
   // ------------------------------------------------------------------ 3. serviço
   const [serviceId, setServiceId] = useState("");
 
+  /** serviços do pacote em uso que foram desativados: fora da lista de venda, mas o pacote vendido ainda usa */
+  const packageOnly = (pkg?.items ?? [])
+    .filter((i) => i.serviceId && !services.some((s) => s.id === i.serviceId))
+    .map((i) => ({ id: i.serviceId, name: i.serviceName, price: i.price, duration_min: i.durationMin, kind: "servico" }));
+  const serviceList: Props["services"] = [...packageOnly, ...services];
+
+  // deixou de usar o pacote: serviço desativado não pode ser cobrado avulso
+  useEffect(() => {
+    if (serviceId && !pkg && !services.some((s) => s.id === serviceId)) setServiceId("");
+  }, [serviceId, pkg, services]);
+
   function changeService(id: string, keepPackage: CustomerPackage | null = pkg) {
+    // o seletor avisa "" quando a lista muda junto com o valor: não é escolha da pessoa
+    if (!id) return;
     setServiceId(id);
     if (keepPackage && !keepPackage.items.some((i) => i.serviceId === id)) {
       setPackageId(null);
@@ -507,7 +520,7 @@ export function NewBookingDialog({
   // ------------------------------------------------------------------ 5. profissional
   const [professionalId, setProfessionalId] = useState("");
   const onlyOne = professionals.length === 1;
-  const service = services.find((s) => s.id === serviceId);
+  const service = serviceList.find((s) => s.id === serviceId);
 
   // 89: opções do serviço e a da ficha do pet (marcada ao trocar de serviço ou de pet)
   const vOptions = petMode && variants && serviceId ? variantOptions(serviceId, variants) : [];
@@ -1181,9 +1194,10 @@ export function NewBookingDialog({
               <Select value={serviceId} onValueChange={(v) => changeService(v)}>
                 <SelectTrigger className="h-11" data-testid="select-servico-manual"><SelectValue placeholder="Escolha o serviço" /></SelectTrigger>
                 <SelectContent>
-                  {services.map((s) => (
+                  {serviceList.map((s) => (
                     <SelectItem key={s.id} value={s.id}>
-                      {s.kind === "combo" ? "Combo " : ""}{s.name} · {duration(petDurationOf(s.id) ?? s.duration_min)} · {listPrice(s)}
+                      {s.kind === "combo" ? "Combo " : ""}{s.name} · {duration(petDurationOf(s.id) ?? s.duration_min)} ·{" "}
+                      {pkg?.items.some((i) => i.serviceId === s.id) ? "pelo pacote" : listPrice(s)}
                     </SelectItem>
                   ))}
                 </SelectContent>

@@ -890,7 +890,8 @@ export type CustomerPackage = {
   expires_at: string | null;
   /** 64: pacote de um pet (null = do tutor / outros nichos) */
   petId: string | null;
-  items: { serviceId: string; serviceName: string; remaining: number }[];
+  /** price/durationMin: do cadastro do serviço, mesmo desativado (o pacote vendido continua valendo) */
+  items: { serviceId: string; serviceName: string; remaining: number; price: number; durationMin: number }[];
 };
 
 export type LookupPet = { id: string; name: string; size: string | null; coat_type: string | null };
@@ -1024,14 +1025,26 @@ export async function lookupCustomer(
     .order("sold_at")
     .order("position");
 
-  const packages = new Map<string, CustomerPackage>();
-  for (const r of (data ?? []) as {
+  const rows = (data ?? []) as {
     customer_package_id: string; package_name: string; service_id: string; service_name: string;
     remaining: number; expires_at: string | null;
-  }[]) {
+  }[];
+  // serviço desativado sai das vendas novas, mas o pacote já vendido ainda usa: valor e tempo vêm daqui
+  const serviceIds = Array.from(new Set(rows.map((r) => r.service_id).filter(Boolean)));
+  const { data: pkgServices } = serviceIds.length
+    ? await supabase.from("services").select("id, price, duration_min").eq("business_id", business.id).in("id", serviceIds)
+    : { data: [] };
+  const serviceOf = new Map((pkgServices ?? []).map((s) => [s.id as string, s]));
+
+  const packages = new Map<string, CustomerPackage>();
+  for (const r of rows) {
     const p = packages.get(r.customer_package_id) ??
       { id: r.customer_package_id, name: r.package_name, expires_at: r.expires_at, petId: null, items: [] };
-    p.items.push({ serviceId: r.service_id, serviceName: r.service_name, remaining: r.remaining });
+    const svc = serviceOf.get(r.service_id);
+    p.items.push({
+      serviceId: r.service_id, serviceName: r.service_name, remaining: r.remaining,
+      price: Number(svc?.price ?? 0), durationMin: Number(svc?.duration_min ?? 0),
+    });
     packages.set(r.customer_package_id, p);
   }
   // 64: pets ativos do tutor e o pet de cada pacote (nicho "Banho e tosa")

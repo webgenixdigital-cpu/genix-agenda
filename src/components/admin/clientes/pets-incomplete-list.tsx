@@ -3,11 +3,11 @@
 // 90: lista dos pets sem porte ou sem pelagem. Cada linha salva sozinha (completePet)
 // e some da lista; o porte já vem sugerido pelo peso quando existe.
 // “Excluir” (só a matriz): removeIncompletePet apaga ou, com histórico, arquiva.
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { Check, Loader2, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { completePet, removeIncompletePet } from "@/app/admin/(painel)/clientes/pet-actions";
+import { canRemoveTutorToo, completePet, removeIncompletePet } from "@/app/admin/(painel)/clientes/pet-actions";
 import { usePlanFlags } from "@/components/admin/plan-flags";
 import { useConfirm } from "@/components/use-confirm";
 import { PetSizeCoatFields } from "@/components/pet-size-coat-fields";
@@ -43,6 +43,8 @@ export function PetsIncompleteList({
   const [ask, confirmDialog] = useConfirm();
   const [removed, setRemoved] = useState<Set<string>>(() => new Set());
   const [removing, startRemove] = useTransition();
+  const [checking, setChecking] = useState(false);
+  const withTutor = useRef(false);
   const [done, setDone] = useState<Set<string>>(() => new Set());
   const [q, setQ] = useState("");
   const [limit, setLimit] = useState(PAGE);
@@ -54,19 +56,47 @@ export function PetsIncompleteList({
   }, [left, q]);
 
   async function remove(p: IncompletePet) {
+    setChecking(true);
+    const offerTutor = await canRemoveTutorToo(p.id).catch(() => false);
+    setChecking(false);
+    withTutor.current = false; // a caixinha começa sempre desmarcada
     const yes = await ask(
-      `${p.name} sai da lista e não aparece mais para agendar. Se já teve atendimento ou pacote, o histórico fica guardado. Se não teve, o cadastro é apagado de vez.\n\nO cadastro do tutor (${p.tutor}) continua em Clientes.`,
+      offerTutor ? (
+        <>
+          {`${p.name} nunca teve atendimento nem pacote: o cadastro é apagado de vez.`}
+          <label className="mt-3 flex min-h-11 items-center gap-3 rounded-lg bg-secondary p-3 text-left text-foreground">
+            <input
+              type="checkbox"
+              className="h-5 w-5 shrink-0 accent-primary"
+              onChange={(e) => {
+                withTutor.current = e.target.checked;
+              }}
+              data-testid="check-excluir-tutor-junto"
+            />
+            <span>Excluir também o tutor {p.tutor}, com nome e telefone. Não dá para desfazer.</span>
+          </label>
+        </>
+      ) : (
+        `${p.name} sai da lista e não aparece mais para agendar. Se já teve atendimento ou pacote, o histórico fica guardado. Se não teve, o cadastro é apagado de vez.\n\nO cadastro do tutor (${p.tutor}) continua em Clientes.`
+      ),
       { title: `Excluir ${p.name}?`, confirmLabel: "Excluir", destructive: true, testId: "confirmar-excluir-pet-incompleto" }
     );
     if (!yes) return;
+    const tutorToo = offerTutor && withTutor.current;
     startRemove(async () => {
-      const r = await removeIncompletePet(p.id);
+      const r = await removeIncompletePet(p.id, tutorToo);
       if (!r) return; // demonstração: o servidor redirecionou
       if (!r.ok) {
         toast.error(r.error);
         return;
       }
-      toast.success(r.mode === "arquivado" ? `${p.name} saiu da lista; o histórico foi guardado` : `${p.name} excluído`);
+      toast.success(
+        r.mode === "com_tutor"
+          ? `${p.name} e o tutor ${p.tutor} foram excluídos`
+          : r.mode === "arquivado"
+            ? `${p.name} saiu da lista; o histórico foi guardado`
+            : `${p.name} excluído`
+      );
       setRemoved((d) => new Set(d).add(p.id));
     });
   }
@@ -111,7 +141,7 @@ export function PetsIncompleteList({
             canEdit={canEdit}
             onDone={() => setDone((d) => new Set(d).add(p.id))}
             onRemove={canDelete && !readOnly ? () => remove(p) : undefined}
-            removing={removing}
+            removing={removing || checking}
           />
         ))}
       </ul>

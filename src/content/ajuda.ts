@@ -992,7 +992,8 @@ const AJUDA_TEXTOS = {
     ],
     atencao: [
       "Agendamentos e pacotes que já existem não mudam de valor.",
-      "Ao excluir, o pet que já teve atendimento ou pacote só sai das listas e o histórico fica guardado; o que nunca teve é apagado de vez. O cadastro do tutor continua.",
+      "Ao excluir, o pet que já teve atendimento ou pacote só sai das listas e o histórico fica guardado; o que nunca teve é apagado de vez.",
+      "O tutor continua em Clientes. Se ele não tem outro pet, atendimento nem pacote, aparece uma caixinha para excluir o cadastro dele junto; isso não dá para desfazer.",
       "Pet com agendamento em aberto ou pacote com sessões a usar não pode ser excluído por aqui.",
       "Também dá para completar na ficha do tutor ou na hora de agendar.",
     ],

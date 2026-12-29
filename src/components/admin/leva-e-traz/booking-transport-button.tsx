@@ -122,7 +122,7 @@ export function BookingTransportButton({
         <DialogContent className="max-h-[92svh] w-[calc(100%-1.5rem)] max-w-lg overflow-y-auto rounded-2xl">
           <DialogHeader>
             <DialogTitle className="font-heading text-2xl">Leva e traz</DialogTitle>
-            <DialogDescription>{who}. A taxa é cobrada à parte (não entra no total).</DialogDescription>
+            <DialogDescription>{who}. A taxa soma na comanda, na hora de concluir.</DialogDescription>
           </DialogHeader>
           <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
             <div className="flex flex-wrap gap-2">

@@ -37,6 +37,7 @@ import { EditPackageDialog } from "@/components/admin/clientes/edit-package-dial
 import {
   NO_PACKAGE_TRANSPORT,
   PackageTransportFields,
+  moneyNumber,
   packageTransportProblem,
   type PackageTransportValue,
 } from "@/components/admin/clientes/package-transport-fields";
@@ -96,7 +97,6 @@ export type CustomerPackage = {
   /** 86: leva e traz fixo (banho e tosa): tipo, taxa por sessão e parte do preço */
   transport?: TransportKind;
   transport_fee?: number | null;
-  transport_total?: number | null;
   lastEdit?: { at: string; by: string | null } | null;
 };
 
@@ -321,8 +321,7 @@ export function PackagesCard({
                           data-testid={`leva-traz-pacote-${p.id}`}
                         >
                           <Car className="h-3 w-3" aria-hidden /> Leva e traz fixo: {TRANSPORT_LABEL[p.transport]}
-                          {Number(p.transport_fee ?? 0) > 0 ? ` · ${brl(Number(p.transport_fee))}/sessão` : ""}
-                          {Number(p.transport_total ?? 0) > 0 ? ` · ${brl(Number(p.transport_total))} no preço` : ""}
+                          {Number(p.transport_fee ?? 0) > 0 ? ` · ${brl(Number(p.transport_fee))} por visita, à parte` : " · sem taxa"}
                         </p>
                       )}
                       {p.lastEdit && (
@@ -921,7 +920,7 @@ export function SellPackageDialog({
     if (msg || !t) return;
     if (mode === "fixed" && (!visits || !checks)) return setError("Confira as datas antes de vender.");
     if (transportCtx && tr.transport !== "nenhum") {
-      const trMsg = packageTransportProblem(tr, t.price) ?? addressProblem(trAddr, true);
+      const trMsg = packageTransportProblem(tr) ?? addressProblem(trAddr, true);
       if (trMsg) return setError(trMsg);
     }
     // 90: resumo antes de vender
@@ -946,7 +945,7 @@ export function SellPackageDialog({
     if (!t) return;
     const m = t.price > 0 ? (method as CashMethod | "pendente") : null;
     const renew = renewEnabled && autoRenew;
-    const transport = transportCtx && tr.transport !== "nenhum" ? { transport: tr.transport, fee: tr.fee, total: tr.total, address: trAddr } : null;
+    const transport = transportCtx && tr.transport !== "nenhum" ? { transport: tr.transport, fee: tr.fee, address: trAddr } : null;
     start(async () => {
       if (mode === "fixed" && visits) {
         const r = await sellPackageVisits(customerId, t.id, m, toVisits(visits), toRules(), petMode ? petId : null, renew, overlayDates, transport);
@@ -983,7 +982,7 @@ export function SellPackageDialog({
     rows.push({ label: "Valor", value: brl(t.price) });
     if (t.price > 0) rows.push({ label: "Pagamento", value: method === "pendente" ? "Pendente (receber depois)" : method ? METHOD_LABEL[method] : "" });
     if (transportCtx && tr.transport !== "nenhum") {
-      rows.push({ label: "Leva e traz", value: `${TRANSPORT_LABEL[tr.transport] ?? tr.transport}${tr.total ? ` · R$ ${tr.total} dentro do preço` : ""}` });
+      rows.push({ label: "Leva e traz", value: `${TRANSPORT_LABEL[tr.transport] ?? tr.transport}${moneyNumber(tr.fee) > 0 ? ` · ${brl(moneyNumber(tr.fee))} por visita, cobrado à parte` : " · sem taxa"}` });
     }
     if (renewEnabled && autoRenew) rows.push({ label: "Renovação", value: "Automática ao fim do ciclo" });
     return rows;
@@ -1524,7 +1523,6 @@ export function SellPackageDialog({
                 onAddress={setTrAddr}
                 districts={transportCtx.districts}
                 sessions={mode === "fixed" && visits ? withServices : Math.max(0, ...t.services.map((x) => x.sessions))}
-                price={t.price}
                 testPrefix="venda"
               />
             </div>

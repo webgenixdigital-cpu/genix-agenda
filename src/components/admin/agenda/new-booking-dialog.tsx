@@ -1532,7 +1532,7 @@ export function NewBookingDialog({
                       <p className="text-xs text-muted-foreground">Motorista: <strong>{drivers[0].name}</strong></p>
                     )}
                     <p className="text-xs text-muted-foreground">
-                      A taxa fica registrada no agendamento e é cobrada à parte (não entra no total). O endereço fica salvo na ficha do tutor.
+                      A taxa soma na comanda, na hora de concluir (também em combo e pacote). O endereço fica salvo na ficha do tutor.
                     </p>
                   </div>
                 )}

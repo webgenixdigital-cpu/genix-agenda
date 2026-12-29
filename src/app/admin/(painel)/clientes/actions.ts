@@ -233,8 +233,6 @@ const PACKAGE_ERRORS: Record<string, string> = {
   // 100: baixa com tudo agendado tira o serviço da última data
   BAIXA_SEM_DATA:
     "Não deu para tirar o serviço de nenhuma data agendada (ele está junto de um serviço avulso ou de um combo). Toque em “Já foi feita” na data certa ou ajuste a data na agenda.",
-  // 86: leva e traz fixo no pacote
-  TRANSPORTE_ACIMA_DO_PRECO: "O leva e traz no pacote precisa ser menor que o preço do pacote.",
   VALOR_ACIMA_DO_SALDO: "O valor pago passa do preço do pacote. Confira o preço.",
 };
 const packageError = (message: string, fallback: string) =>
@@ -272,8 +270,8 @@ async function attachSaleRenew(supabase: Supa, packageId: string | null, autoRen
     : "Pacote vendido, mas não foi possível ligar a renovação automática.";
 }
 
-// ---- 86: leva e traz fixo no pacote (banho e tosa) ----
-export type PackageTransportInput = { transport: TransportKind; fee: string; total: string; address: AddressValue };
+// ---- 86: leva e traz fixo no pacote (banho e tosa); 108: a taxa é por visita e nunca entra no preço ----
+export type PackageTransportInput = { transport: TransportKind; fee: string; address: AddressValue };
 const TRANSPORTS: TransportKind[] = ["nenhum", "busca", "entrega", "busca_entrega"];
 const money = (raw: string) => {
   const n = Number((raw || "0").replace(/\./g, "").replace(",", "."));
@@ -285,12 +283,11 @@ function checkTransportInput(business: { subcategory: string | null }, t?: Packa
   if (business.subcategory !== PET_NICHE_ID) return "Leva e traz é só do banho e tosa.";
   if (!TRANSPORTS.includes(t.transport)) return "Escolha o leva e traz.";
   const fee = money(t.fee);
-  if (Number.isNaN(fee) || fee > 9999) return "Taxa por sessão inválida.";
-  if (Number.isNaN(money(t.total))) return "Valor do leva e traz no pacote inválido.";
+  if (Number.isNaN(fee) || fee > 9999) return "Taxa por visita inválida.";
   return addressProblem(t.address, true);
 }
 
-/** Grava o endereço do tutor e o leva e traz do pacote (o banco aplica nas sessões e no caixa) */
+/** Grava o endereço do tutor e o leva e traz do pacote (o banco aplica nas sessões) */
 async function applyPackageTransport(supabase: Supa, businessId: string, customerId: string, packageId: string, t: PackageTransportInput) {
   if (t.transport !== "nenhum") {
     const { error } = await supabase.from("customers").update(addressColumns(t.address)).eq("id", customerId).eq("business_id", businessId);
@@ -300,7 +297,7 @@ async function applyPackageTransport(supabase: Supa, businessId: string, custome
     p_package: packageId,
     p_transport: t.transport,
     p_fee: t.transport === "nenhum" ? 0 : money(t.fee),
-    p_total: t.transport === "nenhum" ? 0 : money(t.total),
+    p_total: 0, // 108: o banco ignora; o leva e traz nunca fica dentro do preço
   });
   if (error) {
     return { error: error.message.includes("DADOS_INVALIDOS") ? "Confira o leva e traz." : packageError(error.message, "Não foi possível salvar o leva e traz.") } as const;

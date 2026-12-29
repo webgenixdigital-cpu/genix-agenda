@@ -1,8 +1,8 @@
 "use client";
 
 // 86 — Leva e traz fixo no pacote (banho e tosa): campos usados na venda e no
-// botão “Leva e traz fixo” do card. O valor vem DENTRO do preço do pacote e é
-// lançado à parte no caixa (categoria “Leva e traz”).
+// botão “Leva e traz fixo” do card. 108: o valor nunca faz parte do preço do
+// pacote; cada visita cobra a sua taxa na comanda (Concluir).
 import { AddressFields } from "@/components/admin/clientes/address-fields";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,15 +12,11 @@ import { cn } from "@/lib/utils";
 
 export type PackageTransportValue = {
   transport: TransportKind;
-  /** taxa por sessão ("15,00") */
+  /** taxa por visita ("15,00") */
   fee: string;
-  /** parte do preço do pacote que é leva e traz ("60,00") */
-  total: string;
-  /** a pessoa mexeu no total: a sugestão para de recalcular */
-  totalTouched: boolean;
 };
 
-export const NO_PACKAGE_TRANSPORT: PackageTransportValue = { transport: "nenhum", fee: "", total: "", totalTouched: false };
+export const NO_PACKAGE_TRANSPORT: PackageTransportValue = { transport: "nenhum", fee: "" };
 
 const OPTIONS: { value: TransportKind; label: string }[] = [
   { value: "nenhum", label: "Não" },
@@ -38,13 +34,10 @@ export const moneyNumber = (raw: string) => {
 const onlyMoney = (s: string) => s.replace(/[^\d,.]/g, "").slice(0, 9);
 
 /** Problema antes de salvar (null = ok) */
-export function packageTransportProblem(v: PackageTransportValue, price: number | null): string | null {
+export function packageTransportProblem(v: PackageTransportValue): string | null {
   if (v.transport === "nenhum") return null;
   const fee = moneyNumber(v.fee);
-  const total = moneyNumber(v.total);
-  if (Number.isNaN(fee) || fee > 9999) return "Taxa por sessão inválida.";
-  if (Number.isNaN(total)) return "Valor do leva e traz no pacote inválido.";
-  if (price != null && total > 0 && total >= price) return "O leva e traz no pacote precisa ser menor que o preço do pacote.";
+  if (Number.isNaN(fee) || fee > 9999) return "Taxa por visita inválida.";
   return null;
 }
 
@@ -55,7 +48,6 @@ export function PackageTransportFields({
   onAddress,
   districts,
   sessions,
-  price,
   testPrefix,
 }: {
   value: PackageTransportValue;
@@ -63,21 +55,10 @@ export function PackageTransportFields({
   address: AddressValue;
   onAddress: (a: AddressValue) => void;
   districts: District[];
-  /** sessões do pacote (sugestão do total = taxa × sessões) */
+  /** visitas do pacote (previsão = taxa × visitas) */
   sessions: number;
-  /** preço do pacote (null = ainda sem modelo escolhido) */
-  price: number | null;
   testPrefix: string;
 }) {
-  const suggest = (fee: string) => {
-    const n = moneyNumber(fee);
-    return Number.isNaN(n) || n <= 0 || sessions <= 0 ? "" : feeInput(n * sessions);
-  };
-  const withFee = (next: PackageTransportValue, fee: string): PackageTransportValue => ({
-    ...next,
-    fee,
-    total: next.totalTouched ? next.total : suggest(fee),
-  });
   const autoFee = (transport: TransportKind, a: AddressValue) => {
     const f = districtFee(districts.find((d) => d.id === a.districtId), transport);
     return f == null ? null : f > 0 ? feeInput(f) : "";
@@ -85,18 +66,17 @@ export function PackageTransportFields({
 
   const pick = (transport: TransportKind) => {
     if (transport === "nenhum") return onChange({ ...NO_PACKAGE_TRANSPORT });
-    onChange(withFee({ ...value, transport }, autoFee(transport, address) ?? value.fee));
+    onChange({ transport, fee: autoFee(transport, address) ?? value.fee });
   };
   const changeAddress = (a: AddressValue) => {
     onAddress(a);
     if (a.districtId !== address.districtId && value.transport !== "nenhum") {
       const f = autoFee(value.transport, a);
-      if (f != null) onChange(withFee(value, f));
+      if (f != null) onChange({ ...value, fee: f });
     }
   };
 
   const fee = moneyNumber(value.fee);
-  const total = moneyNumber(value.total);
 
   return (
     <div className="space-y-3" data-testid={`${testPrefix}-leva-traz`}>
@@ -124,38 +104,28 @@ export function PackageTransportFields({
           <AddressFields value={address} onChange={changeAddress} districts={districts} testPrefix={`input-${testPrefix}-endereco`} />
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor={`${testPrefix}-taxa`}>Taxa por sessão (R$)</Label>
+              <Label htmlFor={`${testPrefix}-taxa`}>Taxa por visita (R$)</Label>
               <Input
                 id={`${testPrefix}-taxa`}
                 className="h-11"
                 inputMode="decimal"
                 placeholder="0,00"
                 value={value.fee}
-                onChange={(e) => onChange(withFee(value, onlyMoney(e.target.value)))}
+                onChange={(e) => onChange({ ...value, fee: onlyMoney(e.target.value) })}
                 data-testid={`input-${testPrefix}-taxa`}
               />
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor={`${testPrefix}-total`}>Leva e traz no preço (R$)</Label>
-              <Input
-                id={`${testPrefix}-total`}
-                className="h-11"
-                inputMode="decimal"
-                placeholder="0,00"
-                value={value.total}
-                onChange={(e) => onChange({ ...value, total: onlyMoney(e.target.value), totalTouched: true })}
-                data-testid={`input-${testPrefix}-total`}
-              />
-            </div>
           </div>
-          <p className="text-xs text-muted-foreground">
-            {!Number.isNaN(fee) && fee > 0 && sessions > 0 && (
-              <>Sugestão: {sessions} {sessions === 1 ? "sessão" : "sessões"} × {brl(fee)} = {brl(fee * sessions)}. </>
-            )}
-            Esse valor já está dentro do preço do pacote
-            {price != null && !Number.isNaN(total) && total > 0 && total < price ? ` (${brl(price - total)} dos serviços + ${brl(total)} de leva e traz)` : ""}
-            {" "}e entra separado no caixa, como “Leva e traz”.
-          </p>
+          {fee > 0 ? (
+            <p className="text-xs text-muted-foreground">
+              Cobrado à parte: {brl(fee)} em cada visita, na comanda do Concluir. Não entra no preço do pacote.
+              {sessions > 1 && <> Previsão para {sessions} visitas: {brl(fee * sessions)}.</>}
+            </p>
+          ) : (
+            <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900" data-testid={`aviso-${testPrefix}-sem-taxa`}>
+              Sem taxa, o leva e traz não soma na comanda. Informe o valor por visita para cobrar.
+            </p>
+          )}
         </>
       )}
     </div>

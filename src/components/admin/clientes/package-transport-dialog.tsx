@@ -40,12 +40,9 @@ export function PackageTransportDialog({
   useEffect(() => {
     if (!open || !pkg) return;
     const fee = Number(pkg.transport_fee ?? 0);
-    const total = Number(pkg.transport_total ?? 0);
     setV({
       transport: pkg.transport ?? "nenhum",
       fee: fee > 0 ? feeInput(fee) : "",
-      total: total > 0 ? feeInput(total) : "",
-      totalTouched: (pkg.transport ?? "nenhum") !== "nenhum",
     });
     setAddr(ctx.address);
     setError(null);
@@ -53,11 +50,11 @@ export function PackageTransportDialog({
 
   function save() {
     if (!pkg) return;
-    const msg = packageTransportProblem(v, pkg.price) ?? (v.transport !== "nenhum" ? addressProblem(addr, true) : null);
+    const msg = packageTransportProblem(v) ?? (v.transport !== "nenhum" ? addressProblem(addr, true) : null);
     if (msg) return setError(msg);
     setError(null);
     start(async () => {
-      const r = await setPackageTransport(customerId, pkg.id, { transport: v.transport, fee: v.fee, total: v.total, address: addr });
+      const r = await setPackageTransport(customerId, pkg.id, { transport: v.transport, fee: v.fee, address: addr });
       if (!r) return; // demonstração: o servidor redirecionou
       if (!r.ok) return setError(r.error);
       const what = v.transport === "nenhum" ? "Leva e traz retirado do pacote" : "Leva e traz fixo salvo";
@@ -92,7 +89,6 @@ export function PackageTransportDialog({
             onAddress={setAddr}
             districts={ctx.districts}
             sessions={pkg?.sessions_total ?? 0}
-            price={pkg?.price ?? null}
             testPrefix="pacote"
           />
           {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-destructive">{error}</p>}

@@ -100,11 +100,13 @@ const AJUDA_TEXTOS = {
       "Deixa o leva e traz combinado no pacote do pet. Todas as sessões já saem com a busca e/ou a entrega marcadas, e o motorista recebe as paradas.",
     passos: [
       "Na venda do pacote, ou depois em “Leva e traz fixo” no card do pacote, escolha só ida, só volta ou ida e volta.",
-      "Confira o endereço do tutor. A taxa por sessão vem do bairro dele, e você pode mudar o valor.",
-      "Em “Leva e traz no preço”, informe quanto do preço do pacote é do leva e traz. A sugestão é a taxa vezes o número de sessões.",
+      "Confira o endereço do tutor. A taxa por visita vem do bairro dele, e você pode mudar o valor.",
+      "A cada visita, o Concluir soma a taxa na comanda do cliente.",
     ],
     atencao: [
-      "O valor do leva e traz já está dentro do preço do pacote, ou seja, o cliente não paga a mais. No caixa, cada pagamento do pacote é dividido e a parte do leva e traz entra separada, na categoria “Leva e traz”.",
+      "O leva e traz nunca faz parte do preço do pacote: ele é cobrado à parte, em cada visita. No caixa, entra na categoria “Leva e traz”.",
+      "Se o cliente não pagar na hora, a taxa fica no “Em aberto” da ficha dele.",
+      "Sem taxa informada, nada é somado na comanda.",
       "Mudar ou tirar o leva e traz vale para as sessões de hoje em diante. Uma sessão cuja busca ou entrega já começou fica como estava.",
       "Na renovação automática, o pacote novo continua com o mesmo leva e traz.",
     ],
@@ -930,7 +932,7 @@ const AJUDA_TEXTOS = {
       "Aqui, escolha o motorista de cada parada e use as setas para montar a ordem da rota.",
       "O status muda pela lista ou pelo app do motorista e atualiza sozinho.",
     ],
-    atencao: ["A taxa do leva e traz é cobrada à parte: ela não entra no total do atendimento nem no caixa."],
+    atencao: ["A taxa não faz parte do preço do serviço, do combo nem do pacote: ela soma na comanda, na hora de concluir. Se ficar sem pagar, aparece no “Em aberto” da ficha do cliente."],
   },
   // ------------------------------------------------------------------ 69: custo e preço de venda
   "preco-pet": {
@@ -1015,7 +1017,7 @@ const AJUDA_TEXTOS = {
   "leva-e-traz-concluir": {
     titulo: "Leva e traz no Concluir",
     serve:
-      "Cobra a taxa do leva e traz avulso junto com o atendimento, na mesma comanda, e permite dar um desconto só nela.",
+      "Cobra a taxa do leva e traz junto com o serviço, o combo ou a visita do pacote, na mesma comanda, e permite dar um desconto só nela.",
     passos: [
       "No Concluir, confira a linha “Leva e traz” no resumo: ela já entra no total a cobrar.",
       "Para descontar, toque em “Desconto no leva e traz”, escolha R$ ou % e toque em “Aplicar desconto”.",
@@ -1024,7 +1026,7 @@ const AJUDA_TEXTOS = {
     atencao: [
       "As formas de pagamento pagam primeiro o serviço; o que sobrar vai para o leva e traz.",
       "O que faltar do leva e traz (ou tudo, em “Escolher depois”) fica no “Em aberto” da ficha do tutor.",
-      "Pacote com leva e traz fixo não mostra a linha: o transporte já está no preço do pacote.",
+      "No pacote, cada visita cobra a sua taxa: o leva e traz nunca está no preço do pacote.",
       "O profissional só dá desconto até o limite definido em Configurações.",
       "Reabrir o atendimento desfaz também o leva e traz lançado na conclusão.",
     ],
@@ -1040,8 +1042,7 @@ const AJUDA_TEXTOS = {
     ],
     atencao: [
       "Se o valor for menor que o total, ele entra primeiro nos itens mais antigos. O resto continua em aberto.",
-      "Leva e traz de pacote com valor fixo já vem dentro do pacote e não aparece aqui.",
-      "O leva e traz avulso só aparece para agendamentos criados depois desta atualização.",
+      "O leva e traz aparece aqui em toda visita concluída com taxa ainda não paga, inclusive as de pacote.",
     ],
   },
   "tempo-pet-nao-coube": {

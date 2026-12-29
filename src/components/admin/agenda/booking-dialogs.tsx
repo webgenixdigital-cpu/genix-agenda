@@ -186,7 +186,7 @@ function CompleteDialog({ active, open, onClose }: { active: Active; open: boole
   const summary = useBookingEditInfo(b.id, open);
   const totals = summary.info ? bookingTotals(summary.info) : null;
 
-  // 92: leva e traz avulso (nicho pet) entra na comanda, com desconto próprio
+  // 92/108: leva e traz (nicho pet) entra na comanda, avulso ou de pacote, com desconto próprio
   const [transport, setTransport] = useState<TransportCharge | null>(null);
   const [transportOpen, setTransportOpen] = useState(false);
   const loadTransport = useCallback(async () => {
@@ -203,6 +203,7 @@ function CompleteDialog({ active, open, onClose }: { active: Active; open: boole
   const transportDue = active.ctx.fullAccess ? (transport?.remaining ?? 0) : 0;
   const canTransportDiscount =
     !!transport &&
+    transport.fee > 0 &&
     !!summary.info &&
     (summary.info.status === "pending" || summary.info.status === "confirmed") &&
     active.ctx.fullAccess;
@@ -355,7 +356,7 @@ function CompleteDialog({ active, open, onClose }: { active: Active; open: boole
                         <Car className="h-3.5 w-3.5 shrink-0 text-sky-800" aria-hidden />
                         Leva e traz{transport.transport && transport.transport !== "nenhum" ? ` (${TRANSPORT_LABEL[transport.transport]})` : ""}
                       </span>
-                      <span className="shrink-0 text-muted-foreground">{brl(transport.fee)}</span>
+                      <span className="shrink-0 text-muted-foreground">{transport.fee > 0 ? brl(transport.fee) : "sem valor"}</span>
                     </li>
                     {transport.discount > 0 && (
                       <li className="flex justify-between gap-2 text-muted-foreground">
@@ -379,6 +380,14 @@ function CompleteDialog({ active, open, onClose }: { active: Active; open: boole
             </div>
           )}
 
+          {/* 108: leva e traz marcado sem taxa não soma nada; avisa antes de concluir */}
+          {transport && transport.fee <= 0 && active.ctx.fullAccess && (
+            <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900" data-testid={`aviso-concluir-leva-sem-valor-${b.id}`}>
+              O leva e traz está sem valor e não será cobrado. Para cobrar, feche, toque em “Leva e traz” no agendamento e
+              informe a taxa antes de concluir.
+            </p>
+          )}
+
           {/* 72: pacote renovado (ou vendido com "Escolher depois") — recebe aqui ou deixa pendente */}
           {due && (
             <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm" data-testid={`concluir-pacote-pendente-${b.id}`}>
@@ -396,6 +405,12 @@ function CompleteDialog({ active, open, onClose }: { active: Active; open: boole
                 </div>
                 <Ajuda id="renovacao-automatica" />
               </div>
+              {charge > 0 && active.ctx.fullAccess && (
+                <p className="flex justify-between gap-2 border-t border-amber-200 pt-2 font-semibold text-amber-900" data-testid={`concluir-total-comanda-${b.id}`}>
+                  <span>Total com o pacote</span>
+                  <span>{brl(charge + due.remaining)}</span>
+                </p>
+              )}
               {!payPkg && (
                 <p className="text-xs text-amber-900">
                   Fica como <strong>Pagamento pendente</strong> do pacote; a matriz ou a recepção registra o pagamento.

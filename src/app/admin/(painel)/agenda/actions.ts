@@ -61,7 +61,7 @@ const packageError = (message?: string) =>
 // depois de criado o agendamento. O banco confere pet ↔ tutor ↔ pacote.
 // ---------------------------------------------------------------------
 /** petId = pet já cadastrado do tutor; newPetName = cadastra o pet junto (tutor novo ou pet novo).
- *  transport (4a): leva e traz; a taxa fica registrada e é cobrada à parte (não entra no total). */
+ *  transport (4a): leva e traz; a taxa fica registrada e soma na comanda do Concluir (108). */
 export type PetChoice = {
   petId?: string | null;
   newPetName?: string;
@@ -316,7 +316,7 @@ export async function getBookingPackageDue(id: string): Promise<PackageDue | nul
   return { ...d, total: Number(d.total), paid: Number(d.paid), remaining: Number(d.remaining) };
 }
 
-/** 92: leva e traz avulso do agendamento, para a linha do Concluir (fee 0 = sem linha) */
+/** 92: leva e traz do agendamento (avulso ou de pacote, 108), para a linha do Concluir (fee 0 = sem valor informado) */
 export type TransportCharge = {
   transport: "nenhum" | "busca" | "entrega" | "busca_entrega" | null;
   fee: number;
@@ -335,8 +335,7 @@ export async function getBookingTransportCharge(id: string): Promise<TransportCh
   const { data, error } = await createClient().rpc("booking_transport_charge", { p_booking: id });
   if (error || !data) return null; // antes da migration 92: sem a linha
   const d = data as TransportCharge;
-  const fee = Number(d.fee);
-  if (!(fee > 0)) return null;
+  const fee = Number(d.fee); // 0 = leva e traz sem valor informado (108: o Concluir avisa)
   return {
     ...d,
     fee,
@@ -349,7 +348,7 @@ export async function getBookingTransportCharge(id: string): Promise<TransportCh
 }
 
 const TRANSPORT_DISCOUNT_ERRORS: Record<string, string> = {
-  SEM_LEVA_E_TRAZ: "Este agendamento não tem leva e traz avulso para descontar.",
+  SEM_LEVA_E_TRAZ: "Este agendamento não tem taxa de leva e traz para descontar.",
   DESCONTO_INVALIDO: "Informe um desconto válido (em % no máximo 100).",
   STATUS_INVALIDO: "Só dá para dar desconto antes de concluir o atendimento.",
   SEM_PERMISSAO: "Você não pode editar este agendamento.",

@@ -102,9 +102,9 @@ export function AgenteWhatsappForm({ source, initial, initialPasted, readOnly, r
   const actions = (key: string, text: string, copies: [string, string][]) => (
     <div className="flex flex-wrap gap-2">
       {copies.map(([label, t]) => (
-        <Button key={label} type="button" variant="outline" className="h-11" onClick={() => copy(t)}><Copy className="h-4 w-4" /> {label}</Button>
+        <Button key={label} type="button" variant="outline" className="h-11" onClick={() => copy(t)} data-testid={`btn-copiar-${key}-${label === "Descrição" ? "descricao" : label.toLowerCase()}`}><Copy className="h-4 w-4" /> {label}</Button>
       ))}
-      <Button type="button" variant="ghost" className="h-11" disabled={locked || dirty || pending || state(key, text) === "ok"} onClick={() => mark(key, text)}>Já colei</Button>
+      <Button type="button" variant="ghost" className="h-11" disabled={locked || dirty || pending || state(key, text) === "ok"} onClick={() => mark(key, text)} data-testid={`btn-colei-${key}`}>Já colei</Button>
     </div>
   );
 
@@ -123,9 +123,9 @@ export function AgenteWhatsappForm({ source, initial, initialPasted, readOnly, r
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="grid h-auto w-full grid-cols-3">
-          <TabsTrigger className="h-11" value="completar">Completar</TabsTrigger>
-          <TabsTrigger className="h-11" value="copiar">Copiar</TabsTrigger>
-          <TabsTrigger className="h-11" value="testar">Testar</TabsTrigger>
+          <TabsTrigger className="h-11" value="completar" data-testid="aba-agente-completar">Completar</TabsTrigger>
+          <TabsTrigger className="h-11" value="copiar" data-testid="aba-agente-copiar">Copiar</TabsTrigger>
+          <TabsTrigger className="h-11" value="testar" data-testid="aba-agente-testar">Testar</TabsTrigger>
         </TabsList>
 
         <TabsContent value="completar" className="mt-5 space-y-6">
@@ -136,9 +136,9 @@ export function AgenteWhatsappForm({ source, initial, initialPasted, readOnly, r
                 {pack.missing.map((m) => (
                   <li key={m.label}>
                     {m.href.startsWith("#") ? (
-                      <a className="inline-flex min-h-11 items-center underline underline-offset-4" href={m.href}>{m.label}</a>
+                      <a className="inline-flex min-h-11 items-center underline underline-offset-4" href={m.href} data-testid={`link-agente-falta-${m.href.slice(8).toLowerCase()}`}>{m.label}</a>
                     ) : (
-                      <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={m.href}>{m.label}</Link>
+                      <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={m.href} data-testid={`link-agente-falta-${m.href.split("/").pop()}`}>{m.label}</Link>
                     )}
                   </li>
                 ))}
@@ -151,15 +151,15 @@ export function AgenteWhatsappForm({ source, initial, initialPasted, readOnly, r
               <p className="text-sm font-medium">Tom de voz</p>
               <div className="flex flex-wrap gap-2">
                 {AGENT_TONES.map((t) => (
-                  <button key={t.value} type="button" className={pill} aria-pressed={a.tom === t.value} onClick={() => set("tom", t.value)}>{t.label}</button>
+                  <button key={t.value} type="button" className={pill} aria-pressed={a.tom === t.value} onClick={() => set("tom", t.value)} data-testid={`btn-agente-tom-${t.value}`}>{t.label}</button>
                 ))}
               </div>
             </div>
             <div className="space-y-2" role="group" aria-label="Preços">
               <p className="text-sm font-medium">O agente pode informar preços?</p>
               <div className="flex flex-wrap gap-2">
-                <button type="button" className={pill} aria-pressed={a.precos !== "nao"} onClick={() => set("precos", "sim")}>Sim, os cadastrados</button>
-                <button type="button" className={pill} aria-pressed={a.precos === "nao"} onClick={() => set("precos", "nao")}>Não, chamar a equipe</button>
+                <button type="button" className={pill} aria-pressed={a.precos !== "nao"} onClick={() => set("precos", "sim")} data-testid="btn-agente-precos-sim">Sim, os cadastrados</button>
+                <button type="button" className={pill} aria-pressed={a.precos === "nao"} onClick={() => set("precos", "nao")} data-testid="btn-agente-precos-nao">Não, chamar a equipe</button>
               </div>
               {a.precos === "nao" && source.link.mode !== "desligado" && <p className="text-xs text-muted-foreground">Os preços continuam visíveis no seu link público.</p>}
             </div>
@@ -168,7 +168,7 @@ export function AgenteWhatsappForm({ source, initial, initialPasted, readOnly, r
               {FIELDS.map((f) => (
                 <div key={f.key} className="scroll-mt-24 space-y-1.5" id={`agente-${f.key}`}>
                   <Label htmlFor={`campo-agente-${f.key}`}>{f.label}</Label>
-                  <Textarea id={`campo-agente-${f.key}`} rows={3} maxLength={AGENT_TEXT_MAX} placeholder={f.placeholder} value={a[f.key]} onChange={(e) => set(f.key, e.target.value)} />
+                  <Textarea id={`campo-agente-${f.key}`} rows={3} maxLength={AGENT_TEXT_MAX} placeholder={f.placeholder} value={a[f.key]} onChange={(e) => set(f.key, e.target.value)} data-testid={`input-agente-${f.key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`} />
                 </div>
               ))}
             </div>
@@ -178,14 +178,14 @@ export function AgenteWhatsappForm({ source, initial, initialPasted, readOnly, r
               {a.extras.map((e, i) => (
                 <div key={i} className="space-y-2 rounded-xl border p-3">
                   <Input aria-label={`Pergunta ${i + 1}`} className="h-11" maxLength={200} placeholder="Pergunta do cliente" value={e.q}
-                    onChange={(ev) => set("extras", a.extras.map((x, j) => (j === i ? { ...x, q: ev.target.value } : x)))} />
+                    onChange={(ev) => set("extras", a.extras.map((x, j) => (j === i ? { ...x, q: ev.target.value } : x)))} data-testid={`input-agente-pergunta-${i + 1}`} />
                   <Textarea aria-label={`Resposta ${i + 1}`} rows={2} maxLength={AGENT_TEXT_MAX} placeholder="Resposta pronta" value={e.a}
-                    onChange={(ev) => set("extras", a.extras.map((x, j) => (j === i ? { ...x, a: ev.target.value } : x)))} />
-                  <Button type="button" variant="ghost" className="h-11" onClick={() => set("extras", a.extras.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /> Remover</Button>
+                    onChange={(ev) => set("extras", a.extras.map((x, j) => (j === i ? { ...x, a: ev.target.value } : x)))} data-testid={`input-agente-resposta-${i + 1}`} />
+                  <Button type="button" variant="ghost" className="h-11" onClick={() => set("extras", a.extras.filter((_, j) => j !== i))} data-testid={`btn-agente-remover-${i + 1}`}><Trash2 className="h-4 w-4" /> Remover</Button>
                 </div>
               ))}
               {a.extras.length < AGENT_EXTRAS_MAX && (
-                <Button type="button" variant="outline" className="h-11" onClick={() => set("extras", [...a.extras, { q: "", a: "" }])}><Plus className="h-4 w-4" /> Adicionar pergunta</Button>
+                <Button type="button" variant="outline" className="h-11" onClick={() => set("extras", [...a.extras, { q: "", a: "" }])} data-testid="btn-agente-adicionar-pergunta"><Plus className="h-4 w-4" /> Adicionar pergunta</Button>
               )}
             </div>
           </fieldset>
@@ -194,7 +194,7 @@ export function AgenteWhatsappForm({ source, initial, initialPasted, readOnly, r
             <Button type="button" className="h-11" disabled={locked || pending || !dirty} onClick={save} data-testid="btn-salvar-agente">
               {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Salvar"}
             </Button>
-            <Button type="button" variant="outline" className="h-11" onClick={() => setTab("copiar")}>Ver os textos prontos</Button>
+            <Button type="button" variant="outline" className="h-11" onClick={() => setTab("copiar")} data-testid="btn-agente-ver-textos">Ver os textos prontos</Button>
           </div>
         </TabsContent>
 
@@ -260,10 +260,10 @@ export function AgenteWhatsappForm({ source, initial, initialPasted, readOnly, r
 
         <TabsContent value="testar" className="mt-5 space-y-3">
           <p className="text-sm text-muted-foreground">No WhatsApp, toque em Testar sua IA e mande estas mensagens antes de ligar o agente para os clientes.</p>
-          {pack.tests.map((t) => (
+          {pack.tests.map((t, i) => (
             <div key={t.q} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4">
               <div className="min-w-0 flex-1 basis-60"><p className="text-sm font-medium">{t.q}</p><p className="mt-0.5 text-sm text-muted-foreground">Certo: {t.expect}</p></div>
-              <Button type="button" variant="outline" className="h-11" onClick={() => copy(t.q)}><Copy className="h-4 w-4" /> Copiar</Button>
+              <Button type="button" variant="outline" className="h-11" onClick={() => copy(t.q)} data-testid={`btn-copiar-teste-${i + 1}`}><Copy className="h-4 w-4" /> Copiar</Button>
             </div>
           ))}
         </TabsContent>

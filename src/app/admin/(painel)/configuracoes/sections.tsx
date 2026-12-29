@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { BadgePercent, CalendarCheck, Clock, Landmark, Link2, MessageCircle, MessageCircleHeart, Repeat, Star, Store } from "lucide-react";
+import { BadgePercent, Bot, CalendarCheck, Clock, Landmark, Link2, MessageCircle, MessageCircleHeart, Repeat, Star, Store } from "lucide-react";
 import type { AjudaId } from "@/content/ajuda";
 import { createClient } from "@/lib/supabase/server";
 import { requireRoles } from "@/lib/admin";
@@ -27,6 +27,8 @@ import { vitrineLabel } from "@/lib/vitrine-url";
 import { getNixAtendente, nixAtendenteSales, type NixAtendenteView } from "@/lib/addons";
 import { NixAtendenteForm, type NixAtendenteSituation } from "@/components/admin/configuracoes/nix-atendente-form";
 import { NIX_ATENDENTE_TEXT } from "@/content/nix";
+import { AgenteWhatsappForm } from "@/components/admin/configuracoes/agente-whatsapp-form";
+import { loadAgentProfile, loadAgentSource } from "@/lib/agente-whatsapp-data";
 
 // Seções de Configurações (reorganização, etapa 3, 18/12): cada uma vira um card na tela de
 // Configurações e abre numa página própria (/admin/configuracoes/<id>). Os dados são lidos uma vez
@@ -237,6 +239,23 @@ export async function loadSettings() {
           },
         ]
       : []),
+    // 109: textos para o agente de IA do aplicativo WhatsApp Business (todos os planos; os dados só são lidos ao abrir)
+    {
+      id: "agente-whatsapp",
+      group: "atendimento",
+      icon: Bot,
+      help: "agente-whatsapp",
+      title: "Agente do WhatsApp",
+      summary: "Textos prontos para o WhatsApp Business",
+      description: "Ensine o agente de IA do seu WhatsApp Business com os dados do seu espaço.",
+      render: async () => {
+        const [source, profile] = await Promise.all([loadAgentSource(b.id, role), loadAgentProfile(b.id)]);
+        if (!source) return <p className="text-sm">Não foi possível ler os dados do espaço. Recarregue a página.</p>;
+        return (
+          <AgenteWhatsappForm source={source} initial={profile.answers} initialPasted={profile.pasted} ready={profile.ready} readOnly={role !== "owner"} />
+        );
+      },
+    },
     // 72: pacotes com renovação automática (mesmo plano dos pacotes)
     {
       id: "pacotes",

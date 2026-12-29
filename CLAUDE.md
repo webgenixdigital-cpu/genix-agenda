@@ -367,14 +367,18 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   “Pet nesta visita”/“Outro pet do tutor” (`addPetToVisit`: no fim do último, mesmo profissional; agendamento sozinho
   vira visita). Remarcar **só um** pet para outro dia tira ele da visita (`guard_booking_visit` não dá mais
   `VISITA_INVALIDA` no update). Semana/Mês seguem 1 card por pet. Ajudas `visita-varios-pets` e `lembretes`.
-- **Leva e traz sempre à parte (108, decisão de 29/12; substitui a 86):** o leva e traz **nunca** faz parte do preço do serviço,
-  do combo nem do pacote. O pacote guarda só a taxa **por visita** (`customer_packages.transport`/`transport_fee`, copiada para
-  cada sessão; `transport_total` é sempre 0 e `split_of` ficou sem uso) e cada visita cobra a sua no Concluir. Toda visita
-  concluída com taxa não paga aparece no “Em aberto” da ficha, inclusive as anteriores à 108. Leva e traz sem taxa: aviso no
-  Concluir e na venda. Cópia de segurança em `backup.customer_packages_108` e `backup.cash_entries_108`.
+- **Leva e traz sempre somado à parte (108, decisão de 29/12; substitui a 86):** nunca “já vem no preço”. **Pacote** com leva e traz
+  fixo: `customer_packages.price` = **total** (serviços + leva e traz) e `transport_total` = a parte somada (serviços =
+  `price − transport_total`). Só o usado: `package_transport_refresh(p)` soma a taxa das visitas não canceladas com
+  `bookings.transport_in_package` + `transport_fee` × visitas sem data (0 no pacote vencido), nunca abaixo do já pago;
+  gatilhos `trg_zz_package_transport_refresh` em `bookings`, `booking_items`, `customer_package_items` e
+  `customer_package_usages`. Essas visitas têm `booking_transport_due` = 0 (não cobram de novo no Concluir). **Avulso** (inclusive em
+  visita de pacote sem leva e traz fixo): na comanda do dia (92). `edit_customer_package(p_price)` = preço dos **serviços**. Venda
+  paga na hora: a action lança também o leva e traz (`register_package_payment`). Sem taxa = isento, com confirmação antes. “Em
+  aberto” mostra toda visita avulsa não paga, sem data de corte. Cópias em `backup.customer_packages_108`/`cash_entries_108`.
 - **Leva e traz no Concluir (92, nicho pet):** a comanda do Concluir soma serviço + leva e traz que falta
-  (`booking_transport_due` = taxa − `bookings.transport_discount` − já recebido, `booking_transport_paid`; vale também na
-  sessão de pacote, 108). Linha e dados por `booking_transport_charge`; desconto próprio (R$ ou %) só por
+  (`booking_transport_due` = taxa − `bookings.transport_discount` − já recebido, `booking_transport_paid`; 0 quando
+  `transport_in_package`, 108). Linha e dados por `booking_transport_charge`; desconto próprio (R$ ou %) só por
   `booking_set_transport_discount` (pending/confirmed, `can_manage_booking`, profissional até `staff_discount_max_pct` da
   taxa; gatilho `guard_booking_transport_discount`, sinal `genix.transport_edit`; insert nasce 0). `complete_booking`
   (mesma assinatura): as formas pagam primeiro o serviço e o resto vai para `leva_e_traz` com `transport_booking_id` +

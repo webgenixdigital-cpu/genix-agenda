@@ -294,6 +294,7 @@ export default async function ClientePage({ params }: Props) {
     // 86: leva e traz fixo (antes da migration, as colunas não vêm)
     transport?: "nenhum" | "busca" | "entrega" | "busca_entrega" | null;
     transport_fee?: number | null;
+    transport_total?: number | null;
   };
   const renewRows = (pkgModes ?? []) as PkgRenew[];
   const renewById = new Map(renewRows.map((m) => [m.id, m]));
@@ -376,6 +377,7 @@ export default async function ClientePage({ params }: Props) {
     lastEdit: lastEditByPkg.get(p.id) ?? null,
     transport: renewById.get(p.id)?.transport ?? "nenhum",
     transport_fee: Number(renewById.get(p.id)?.transport_fee ?? 0),
+    transport_total: Number(renewById.get(p.id)?.transport_total ?? 0),
     items: items
       .filter((i) => i.customer_package_id === p.id)
       .map(({ id, service_name, sessions_total, used, remaining }) => ({ id, service_name, sessions_total, used, remaining })),

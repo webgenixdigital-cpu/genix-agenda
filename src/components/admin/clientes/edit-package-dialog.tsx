@@ -87,7 +87,7 @@ export function EditPackageDialog({
   if (open && pkg && loadedId !== pkg.id) {
     setLoadedId(pkg.id);
     setSessions(Object.fromEntries(pkg.items.map((i) => [i.id, i.sessions_total])));
-    setPrice(toMask(pkg.price));
+    setPrice(toMask(pkg.price - Number(pkg.transport_total ?? 0)));
     setAutoRenew(pkg.autoRenew);
     setPetId(pkg.petId ?? null);
     setUsages(pkg.usages);
@@ -101,7 +101,10 @@ export function EditPackageDialog({
 
   // já pago: pacote sem pendência foi pago por inteiro (venda paga na hora ou quitado)
   const paid = pkg.paymentPending ? pkg.amountPaid : pkg.price;
-  const newPrice = parseMoney(price);
+  // 108: o campo é o preço dos serviços; o leva e traz soma por cima
+  const transport = Number(pkg.transport_total ?? 0);
+  const servicePrice = parseMoney(price);
+  const newPrice = Math.round((servicePrice + transport) * 100) / 100;
   const total = pkg.items.reduce((s, i) => s + (sessions[i.id] ?? i.sessions_total), 0);
   const itemsChanged = pkg.items.filter((i) => (sessions[i.id] ?? i.sessions_total) !== i.sessions_total);
   const priceChanged = Math.round(newPrice * 100) !== Math.round(pkg.price * 100);
@@ -189,7 +192,7 @@ export function EditPackageDialog({
       const done: string[] = [];
       if (itemsChanged.length > 0 || priceChanged) {
         const r = await editPackage(customerId, id, {
-          price: priceChanged ? newPrice : null,
+          price: priceChanged ? servicePrice : null,
           items: itemsChanged.map((i) => ({ item_id: i.id, sessions: sessions[i.id] })),
         });
         if (!r) return; // demonstração: o servidor redirecionou
@@ -470,7 +473,7 @@ export function EditPackageDialog({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="edit-pk-price">Preço do pacote</Label>
+            <Label htmlFor="edit-pk-price">{transport > 0 ? "Preço dos serviços do pacote" : "Preço do pacote"}</Label>
             <div className="relative">
               <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">R$</span>
               <Input
@@ -484,6 +487,7 @@ export function EditPackageDialog({
               />
             </div>
             <p className={cn("text-xs", belowPaid ? "text-destructive" : "text-muted-foreground")} data-testid="editar-pacote-pago">
+              {transport > 0 && <>Total com {brl(transport)} de leva e traz: {brl(newPrice)}. </>}
               Já pago: {brl(paid)}.{" "}
               {belowPaid
                 ? "O preço não pode ficar abaixo do que já foi pago."

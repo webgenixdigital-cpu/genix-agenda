@@ -1532,7 +1532,7 @@ export function NewBookingDialog({
                       <p className="text-xs text-muted-foreground">Motorista: <strong>{drivers[0].name}</strong></p>
                     )}
                     <p className="text-xs text-muted-foreground">
-                      A taxa soma na comanda, na hora de concluir (também em combo e pacote). O endereço fica salvo na ficha do tutor.
+                      A taxa soma na comanda do dia (no pacote com leva e traz fixo, no total do pacote). Sem taxa, fica isento. O endereço fica salvo na ficha do tutor.
                     </p>
                   </div>
                 )}

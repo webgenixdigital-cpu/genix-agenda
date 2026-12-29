@@ -97,6 +97,8 @@ export type CustomerPackage = {
   /** 86: leva e traz fixo (banho e tosa): tipo, taxa por sessão e parte do preço */
   transport?: TransportKind;
   transport_fee?: number | null;
+  /** 108: parte do total (price) que é leva e traz; serviços = price − transport_total */
+  transport_total?: number | null;
   lastEdit?: { at: string; by: string | null } | null;
 };
 
@@ -321,7 +323,10 @@ export function PackagesCard({
                           data-testid={`leva-traz-pacote-${p.id}`}
                         >
                           <Car className="h-3 w-3" aria-hidden /> Leva e traz fixo: {TRANSPORT_LABEL[p.transport]}
-                          {Number(p.transport_fee ?? 0) > 0 ? ` · ${brl(Number(p.transport_fee))} por visita, à parte` : " · sem taxa"}
+                          {Number(p.transport_fee ?? 0) > 0 ? ` · ${brl(Number(p.transport_fee))} por visita` : " · isento"}
+                          {Number(p.transport_total ?? 0) > 0
+                            ? ` · total: ${brl(p.price - Number(p.transport_total))} dos serviços + ${brl(Number(p.transport_total))} de leva e traz`
+                            : ""}
                         </p>
                       )}
                       {p.lastEdit && (
@@ -979,10 +984,15 @@ export function SellPackageDialog({
     rows.push({ label: "Pacote", value: `${t.name}${variant}` });
     rows.push({ label: "Sessões", value: t.services.map((x) => `${x.sessions}× ${x.name}`).join(", ") });
     if (mode === "fixed" && checks) rows.push({ label: "Agenda", value: `${okCount} ${okCount === 1 ? "data marcada" : "datas marcadas"} agora` });
-    rows.push({ label: "Valor", value: brl(t.price) });
+    rows.push(
+      trTotal > 0
+        ? { label: "Total", value: `${brl(t.price)} + ${brl(trTotal)} de leva e traz = ${brl(t.price + trTotal)}` }
+        : { label: "Valor", value: brl(t.price) },
+    );
     if (t.price > 0) rows.push({ label: "Pagamento", value: method === "pendente" ? "Pendente (receber depois)" : method ? METHOD_LABEL[method] : "" });
+    else if (trTotal > 0) rows.push({ label: "Pagamento", value: "Leva e traz pendente (receber depois)" });
     if (transportCtx && tr.transport !== "nenhum") {
-      rows.push({ label: "Leva e traz", value: `${TRANSPORT_LABEL[tr.transport] ?? tr.transport}${moneyNumber(tr.fee) > 0 ? ` · ${brl(moneyNumber(tr.fee))} por visita, cobrado à parte` : " · sem taxa"}` });
+      rows.push({ label: "Leva e traz", value: `${TRANSPORT_LABEL[tr.transport] ?? tr.transport}${moneyNumber(tr.fee) > 0 ? ` · ${brl(moneyNumber(tr.fee))} × ${saleVisits}` : " · isento de taxa"}` });
     }
     if (renewEnabled && autoRenew) rows.push({ label: "Renovação", value: "Automática ao fim do ciclo" });
     return rows;
@@ -992,6 +1002,12 @@ export function SellPackageDialog({
   const marked = visits ? markedCount(visits) : {};
   const counters = t ? t.services.map((s) => ({ ...s, left: Math.max(s.sessions - (marked[s.id] ?? 0), 0) })) : [];
   const leftovers = counters.filter((s) => s.left > 0);
+  // 108: visitas do pacote (com data + as que faltam marcar) e o leva e traz que soma no total
+  const saleVisits =
+    mode === "fixed" && visits
+      ? visits.filter((v) => v.service_ids.length > 0).length + Math.max(0, ...counters.map((s) => s.left))
+      : Math.max(0, ...(t?.services.map((x) => x.sessions) ?? []));
+  const trTotal = transportCtx && tr.transport !== "nenhum" && moneyNumber(tr.fee) > 0 ? Math.round(moneyNumber(tr.fee) * saleVisits * 100) / 100 : 0;
   const issueOf = (i: number) => checks?.find((c) => c.idx === i)?.issue ?? null;
   const withServices = visits?.filter((v) => v.service_ids.length > 0).length ?? 0;
   const okCount = checks?.filter((c) => !c.issue).length ?? 0;
@@ -1522,7 +1538,8 @@ export function SellPackageDialog({
                 address={trAddr}
                 onAddress={setTrAddr}
                 districts={transportCtx.districts}
-                sessions={mode === "fixed" && visits ? withServices : Math.max(0, ...t.services.map((x) => x.sessions))}
+                sessions={saleVisits}
+                price={t.price}
                 testPrefix="venda"
               />
             </div>
@@ -1566,9 +1583,9 @@ export function SellPackageDialog({
                 ? "Gere as datas para vender"
                 : !checks
                   ? "Confira os horários para vender"
-                  : `Vender e agendar ${okCount} · ${brl(t.price)}`
+                  : `Vender e agendar ${okCount} · ${brl(t.price + trTotal)}`
             ) : t ? (
-              `Revisar venda · ${brl(t.price)}`
+              `Revisar venda · ${brl(t.price + trTotal)}`
             ) : (
               "Confirmar venda"
             )}

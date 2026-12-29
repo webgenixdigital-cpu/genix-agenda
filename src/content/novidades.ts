@@ -62,9 +62,9 @@ export const NOVIDADES: Novidade[] = [
     plano: "basico",
     papeis: ["matriz", "recepcao"],
     textos: () => ({
-      titulo: "Leva e traz sempre somado na comanda",
+      titulo: "Leva e traz sempre somado na conta",
       texto:
-        "O leva e traz agora soma na comanda também nas visitas de pacote. O que ficar sem pagar aparece no “Em aberto” da ficha do tutor. Confira a ficha: visitas antigas com taxa não registrada como paga também aparecem lá.",
+        "No pacote, o leva e traz agora soma no total, só pelas visitas em que for usado. No avulso, ele soma na comanda do dia. O que ficar sem pagar aparece no “Em aberto” da ficha do tutor, inclusive de visitas antigas.",
       acao: CLIENTES,
     }),
   },

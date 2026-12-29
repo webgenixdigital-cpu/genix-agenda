@@ -1,8 +1,8 @@
 "use client";
 
 // 86 — Leva e traz fixo no pacote (banho e tosa): campos usados na venda e no
-// botão “Leva e traz fixo” do card. 108: o valor nunca faz parte do preço do
-// pacote; cada visita cobra a sua taxa na comanda (Concluir).
+// botão “Leva e traz fixo” do card. 108: o valor soma no total do pacote
+// (serviços + leva e traz das visitas usadas); quem calcula o total é o banco.
 import { AddressFields } from "@/components/admin/clientes/address-fields";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -48,6 +48,7 @@ export function PackageTransportFields({
   onAddress,
   districts,
   sessions,
+  price,
   testPrefix,
 }: {
   value: PackageTransportValue;
@@ -55,8 +56,10 @@ export function PackageTransportFields({
   address: AddressValue;
   onAddress: (a: AddressValue) => void;
   districts: District[];
-  /** visitas do pacote (previsão = taxa × visitas) */
-  sessions: number;
+  /** visitas do pacote na venda (null = pacote já vendido: o banco conta as visitas) */
+  sessions: number | null;
+  /** preço dos serviços do pacote (null = não mostra a soma) */
+  price: number | null;
   testPrefix: string;
 }) {
   const autoFee = (transport: TransportKind, a: AddressValue) => {
@@ -118,12 +121,19 @@ export function PackageTransportFields({
           </div>
           {fee > 0 ? (
             <p className="text-xs text-muted-foreground">
-              Cobrado à parte: {brl(fee)} em cada visita, na comanda do Concluir. Não entra no preço do pacote.
-              {sessions > 1 && <> Previsão para {sessions} visitas: {brl(fee * sessions)}.</>}
+              {sessions != null && price != null ? (
+                <>
+                  Total do pacote: {brl(price)} dos serviços + {brl(fee * sessions)} de leva e traz ({sessions}{" "}
+                  {sessions === 1 ? "visita" : "visitas"} × {brl(fee)}) = <strong>{brl(price + fee * sessions)}</strong>.{" "}
+                </>
+              ) : (
+                <>O valor soma no total do pacote. </>
+              )}
+              Só entra o que for usado: se uma visita não tiver leva e traz, o total diminui.
             </p>
           ) : (
             <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900" data-testid={`aviso-${testPrefix}-sem-taxa`}>
-              Sem taxa, o leva e traz não soma na comanda. Informe o valor por visita para cobrar.
+              Sem taxa, o leva e traz fica isento e não soma no total do pacote.
             </p>
           )}
         </>

@@ -10,6 +10,7 @@ import {
   PET_NICHE_ID,
   PET_SEXES,
   PET_SPECIES,
+  petIncomplete,
   petSizeCoatProblem,
   type PetInput,
 } from "@/lib/pets";
@@ -131,6 +132,90 @@ export async function deletePet(customerId: string, petId: string): Promise<Resu
   if (error || !count) return { ok: false, error: "Não foi possível excluir o pet." };
   revalidatePath(`/admin/clientes/${customerId}`);
   return { ok: true };
+}
+
+/** true só com certeza: o tutor não tem outro pet (nem arquivado), agendamento ou pacote */
+async function tutorHasOnlyThisPet(businessId: string, customerId: string, petId: string): Promise<boolean> {
+  const supabase = createClient();
+  const [pets, bookings, packages] = await Promise.all([
+    supabase.from("pets").select("id").eq("business_id", businessId).eq("customer_id", customerId).neq("id", petId).limit(1),
+    supabase.from("bookings").select("id").eq("business_id", businessId).eq("customer_id", customerId).limit(1),
+    supabase.from("customer_packages").select("id").eq("business_id", businessId).eq("customer_id", customerId).limit(1),
+  ]);
+  if (pets.error || bookings.error || packages.error) return false;
+  return pets.data.length === 0 && bookings.data.length === 0 && packages.data.length === 0;
+}
+
+/** Antes da confirmação: dá para oferecer a exclusão do tutor junto? (só leitura) */
+export async function canRemoveTutorToo(petId: string): Promise<boolean> {
+  const { business, role } = await getEditorContext();
+  if (role !== "owner" || business.subcategory !== PET_NICHE_ID) return false;
+  const { data: pet } = await createClient()
+    .from("pets").select("customer_id").eq("id", petId).eq("business_id", business.id).maybeSingle();
+  return !!pet && tutorHasOnlyThisPet(business.id, pet.customer_id, petId);
+}
+
+/**
+ * “Excluir” da lista de pets incompletos (só a matriz).
+ * O tutor só sai com `withTutor` e se não tiver mais nada (conferido de novo aqui); senão, nada é apagado.
+ * Agendamento em aberto ou pacote com sessões = recusa. Com histórico = arquiva, porque apagar
+ * tiraria o nome do pet dos atendimentos e pacotes (pet_id é "on delete set null"). Sem nada = apaga.
+ */
+export async function removeIncompletePet(
+  petId: string,
+  withTutor = false
+): Promise<{ ok: true; mode: "excluido" | "arquivado" | "com_tutor" } | { ok: false; error: string }> {
+  const { business, role } = await getEditorContext();
+  if (business.subcategory !== PET_NICHE_ID) return { ok: false, error: "Pets só estão disponíveis para banho e tosa." };
+  if (role !== "owner") return { ok: false, error: "Só a matriz pode excluir um pet." };
+  const failed = { ok: false as const, error: "Não foi possível excluir o pet. Tente de novo." };
+  const supabase = createClient();
+
+  const { data: pet, error: petError } = await supabase
+    .from("pets").select("id, customer_id, size, coat_type")
+    .eq("id", petId).eq("business_id", business.id).eq("active", true).maybeSingle();
+  if (petError) return failed;
+  if (!pet) return { ok: false, error: "Este pet já saiu da lista. Atualize a página." };
+  if (!petIncomplete(pet)) return { ok: false, error: "Este pet já foi completado. Para excluir, use a ficha do tutor." };
+
+  if (withTutor) {
+    if (!(await tutorHasOnlyThisPet(business.id, pet.customer_id, petId))) {
+      return { ok: false, error: "Este tutor tem outro pet, atendimento ou pacote. Nada foi excluído; tente de novo só com o pet." };
+    }
+    // O pet sai junto (pets.customer_id é "on delete cascade"): uma operação só
+    const { error, count } = await supabase
+      .from("customers").delete({ count: "exact" }).eq("id", pet.customer_id).eq("business_id", business.id);
+    if (error || !count) return failed;
+    revalidatePath("/admin/clientes");
+    return { ok: true, mode: "com_tutor" };
+  }
+
+  const [bookings, open, packages] = await Promise.all([
+    supabase.from("bookings").select("id").eq("business_id", business.id).eq("pet_id", petId).limit(1),
+    supabase.from("bookings").select("id").eq("business_id", business.id).eq("pet_id", petId)
+      .in("status", ["pending", "confirmed"]).limit(1),
+    supabase.from("customer_packages").select("id").eq("business_id", business.id).eq("pet_id", petId),
+  ]);
+  // Sem certeza do que está ligado ao pet, não apaga nada
+  if (bookings.error || open.error || packages.error) return failed;
+  if (open.data.length > 0) {
+    return { ok: false, error: "Este pet tem agendamento em aberto. Conclua ou cancele antes de excluir." };
+  }
+  if (packages.data.length > 0) {
+    const active = await supabase
+      .from("customer_package_balance").select("id")
+      .in("id", packages.data.map((p) => p.id)).eq("effective_status", "active").limit(1);
+    if (active.error) return failed;
+    if (active.data.length > 0) {
+      return { ok: false, error: "Este pet tem pacote com sessões a usar. Cancele o pacote na ficha do tutor antes de excluir." };
+    }
+  }
+
+  const keep = bookings.data.length > 0 || packages.data.length > 0;
+  const r = keep ? await archivePet(pet.customer_id, petId) : await deletePet(pet.customer_id, petId);
+  if (!r.ok) return failed;
+  revalidatePath("/admin/clientes");
+  return { ok: true, mode: keep ? "arquivado" : "excluido" };
 }
 
 // ---------------------------------------------------------------------

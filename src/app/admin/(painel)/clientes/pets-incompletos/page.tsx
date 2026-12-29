@@ -46,7 +46,7 @@ export default async function PetsIncompletosPage() {
           Porte e pelagem definem o valor e o tempo de cada serviço. Complete aqui, um depois do outro.
         </p>
       </header>
-      <PetsIncompleteList pets={pets} canEdit={role !== "viewer"} />
+      <PetsIncompleteList pets={pets} canEdit={role !== "viewer"} canDelete={role === "owner"} />
     </main>
   );
 }

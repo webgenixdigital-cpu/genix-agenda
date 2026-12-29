@@ -31,7 +31,7 @@ export function hoursSummary(hours: Hour[]) {
 }
 
 /** posições na semana (0 = seg) → "seg a sex", "seg, qua", "ter a qui, sáb" */
-function dayRanges(positions: number[]) {
+export function dayRanges(positions: number[]) {
   const ranges: string[] = [];
   let start = 0;
   for (let i = 1; i <= positions.length; i++) {

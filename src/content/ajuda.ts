@@ -728,6 +728,23 @@ const AJUDA_TEXTOS = {
       planNote("pacotes"),
     ],
   },
+  "agente-whatsapp": {
+    titulo: "Agente do WhatsApp",
+    serve:
+      "Prepara os textos para o agente de IA do aplicativo WhatsApp Business responder como o seu espaço: serviços, preços, horários, regras e o link para agendar.",
+    passos: [
+      "Em Completar, preencha o que o sistema não sabe, como formas de pagamento e regra de cancelamento, e salve.",
+      "Em Copiar, baixe o PDF e envie na tela Conhecimento do agente, no WhatsApp Business.",
+      "Copie cada texto, cole na tela indicada e toque em “Já colei”.",
+      "Em Testar, mande as mensagens de exemplo pelo “Testar sua IA” antes de ligar o agente.",
+    ],
+    atencao: [
+      "O WhatsApp não recebe as mudanças sozinho. Quando um serviço, preço ou horário mudar, a tela avisa quais textos colar de novo.",
+      "O agente não vê a sua agenda. Os horários livres aparecem só no seu link.",
+      "O agente responde no WhatsApp. A Nix atendente responde na sua página e monta o pedido de agendamento.",
+      "O agente é do WhatsApp Business. Os nomes das telas e a disponibilidade podem mudar.",
+    ],
+  },
   "avaliacao-google": {
     titulo: "Avaliações no Google",
     serve:

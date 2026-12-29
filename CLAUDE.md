@@ -239,6 +239,12 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
     assim marca `reminder_sent_at` dos agendamentos do cliente naquele dia. O lembrete único da 99 vale em **todos os
     segmentos** (mesmo cliente + mesmo dia = 1 mensagem com a lista). Timeout/rede no envio **não** tem 2ª tentativa
     (a mensagem pode ter saído). Cancelar e marcar outro gera confirmação nova: para mudar horário, Remarcar.
+- **Agente do WhatsApp (109):** Configurações → Agente do WhatsApp monta os textos para o agente de IA **do aplicativo
+  WhatsApp Business** (não é a Nix nem envia nada sozinho: a matriz copia e cola). Todos os planos. `buildAgentPack`
+  (`lib/agente-whatsapp.ts`, puro) é a fonte única da tela e do PDF (`/admin/agente-whatsapp/pdf`, `lib/simple-pdf.ts`, sem
+  biblioteca); dados em `lib/agente-whatsapp-data.ts`, com as regras da vitrine. Só dado público: nunca cliente, caixa, motivo de
+  bloqueio nem horário livre (quem mostra é o link). `whatsapp_agent_profiles`: `answers` = o que o sistema não sabe;
+  `pasted` = hash do que foi colado, para avisar “Mudou, cole de novo”.
 - Recebimento de **sinal via Pix** do cliente final: decisão adiada (avaliar subcontas Asaas).
 
 ## 5. Segurança e banco

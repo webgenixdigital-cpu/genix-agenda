@@ -988,9 +988,12 @@ const AJUDA_TEXTOS = {
       "Confira o porte (quando o pet tem peso, ele já vem sugerido) e escolha a pelagem.",
       "Toque em “Salvar”. O pet sai da lista e você segue para o próximo.",
       "Use a busca para achar um pet ou tutor específico.",
+      "Cliente que não volta mais? A matriz pode tocar em “Excluir” para tirar o pet da lista.",
     ],
     atencao: [
       "Agendamentos e pacotes que já existem não mudam de valor.",
+      "Ao excluir, o pet que já teve atendimento ou pacote só sai das listas e o histórico fica guardado; o que nunca teve é apagado de vez. O cadastro do tutor continua.",
+      "Pet com agendamento em aberto ou pacote com sessões a usar não pode ser excluído por aqui.",
       "Também dá para completar na ficha do tutor ou na hora de agendar.",
     ],
   },

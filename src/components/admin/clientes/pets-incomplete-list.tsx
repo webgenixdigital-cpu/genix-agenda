@@ -2,11 +2,14 @@
 
 // 90: lista dos pets sem porte ou sem pelagem. Cada linha salva sozinha (completePet)
 // e some da lista; o porte já vem sugerido pelo peso quando existe.
+// “Excluir” (só a matriz): removeIncompletePet apaga ou, com histórico, arquiva.
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import { Check, Loader2, Search } from "lucide-react";
+import { Check, Loader2, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { completePet } from "@/app/admin/(painel)/clientes/pet-actions";
+import { completePet, removeIncompletePet } from "@/app/admin/(painel)/clientes/pet-actions";
+import { usePlanFlags } from "@/components/admin/plan-flags";
+import { useConfirm } from "@/components/use-confirm";
 import { PetSizeCoatFields } from "@/components/pet-size-coat-fields";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,16 +30,46 @@ export type IncompletePet = {
 const PAGE = 30;
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-export function PetsIncompleteList({ pets, canEdit }: { pets: IncompletePet[]; canEdit: boolean }) {
+export function PetsIncompleteList({
+  pets,
+  canEdit,
+  canDelete,
+}: {
+  pets: IncompletePet[];
+  canEdit: boolean;
+  canDelete: boolean;
+}) {
+  const { readOnly } = usePlanFlags();
+  const [ask, confirmDialog] = useConfirm();
+  const [removed, setRemoved] = useState<Set<string>>(() => new Set());
+  const [removing, startRemove] = useTransition();
   const [done, setDone] = useState<Set<string>>(() => new Set());
   const [q, setQ] = useState("");
   const [limit, setLimit] = useState(PAGE);
 
-  const left = useMemo(() => pets.filter((p) => !done.has(p.id)), [pets, done]);
+  const left = useMemo(() => pets.filter((p) => !done.has(p.id) && !removed.has(p.id)), [pets, done, removed]);
   const shown = useMemo(() => {
     const t = norm(q.trim());
     return t ? left.filter((p) => norm(`${p.name} ${p.tutor} ${p.breed ?? ""}`).includes(t)) : left;
   }, [left, q]);
+
+  async function remove(p: IncompletePet) {
+    const yes = await ask(
+      `${p.name} sai da lista e não aparece mais para agendar. Se já teve atendimento ou pacote, o histórico fica guardado. Se não teve, o cadastro é apagado de vez.\n\nO cadastro do tutor (${p.tutor}) continua em Clientes.`,
+      { title: `Excluir ${p.name}?`, confirmLabel: "Excluir", destructive: true, testId: "confirmar-excluir-pet-incompleto" }
+    );
+    if (!yes) return;
+    startRemove(async () => {
+      const r = await removeIncompletePet(p.id);
+      if (!r) return; // demonstração: o servidor redirecionou
+      if (!r.ok) {
+        toast.error(r.error);
+        return;
+      }
+      toast.success(r.mode === "arquivado" ? `${p.name} saiu da lista; o histórico foi guardado` : `${p.name} excluído`);
+      setRemoved((d) => new Set(d).add(p.id));
+    });
+  }
 
   if (pets.length === 0 || left.length === 0) {
     return (
@@ -53,6 +86,7 @@ export function PetsIncompleteList({ pets, canEdit }: { pets: IncompletePet[]; c
         <p className="text-sm" data-testid="pets-incompletos-total">
           Faltam <strong>{left.length}</strong> {left.length === 1 ? "pet" : "pets"}
           {done.size > 0 && <span className="text-muted-foreground"> · {done.size} completados agora</span>}
+          {removed.size > 0 && <span className="text-muted-foreground"> · {removed.size} excluídos agora</span>}
         </p>
         <div className="relative w-full sm:w-64">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -71,7 +105,14 @@ export function PetsIncompleteList({ pets, canEdit }: { pets: IncompletePet[]; c
 
       <ul className="space-y-3">
         {shown.slice(0, limit).map((p) => (
-          <PetRow key={p.id} pet={p} canEdit={canEdit} onDone={() => setDone((d) => new Set(d).add(p.id))} />
+          <PetRow
+            key={p.id}
+            pet={p}
+            canEdit={canEdit}
+            onDone={() => setDone((d) => new Set(d).add(p.id))}
+            onRemove={canDelete && !readOnly ? () => remove(p) : undefined}
+            removing={removing}
+          />
         ))}
       </ul>
 
@@ -81,11 +122,24 @@ export function PetsIncompleteList({ pets, canEdit }: { pets: IncompletePet[]; c
         </Button>
       )}
       {shown.length === 0 && <p className="text-center text-sm text-muted-foreground">Nenhum pet encontrado com essa busca.</p>}
+      {confirmDialog}
     </div>
   );
 }
 
-function PetRow({ pet, canEdit, onDone }: { pet: IncompletePet; canEdit: boolean; onDone: () => void }) {
+function PetRow({
+  pet,
+  canEdit,
+  onDone,
+  onRemove,
+  removing,
+}: {
+  pet: IncompletePet;
+  canEdit: boolean;
+  onDone: () => void;
+  onRemove?: () => void;
+  removing: boolean;
+}) {
   const [size, setSize] = useState(pet.size ?? petSizeFromWeight(pet.weight_kg));
   const [coat, setCoat] = useState(pet.coat_type ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -125,9 +179,24 @@ function PetRow({ pet, canEdit, onDone }: { pet: IncompletePet; canEdit: boolean
         <div className="space-y-3">
           <PetSizeCoatFields size={size} coatType={coat} onSize={setSize} onCoatType={setCoat} idPrefix={`pi-${pet.id}`} />
           {error && <p className="rounded-lg bg-red-50 p-2 text-sm text-destructive">{error}</p>}
-          <Button className="h-11 w-full sm:w-auto" disabled={pending || !ready} onClick={save} data-testid={`btn-salvar-pet-incompleto-${pet.id}`}>
-            {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Salvar"}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button className="h-11 flex-1 sm:flex-none" disabled={pending || removing || !ready} onClick={save} data-testid={`btn-salvar-pet-incompleto-${pet.id}`}>
+              {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Salvar"}
+            </Button>
+            {onRemove && (
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 flex-1 text-destructive sm:flex-none"
+                disabled={pending || removing}
+                onClick={onRemove}
+                aria-label={`Excluir ${pet.name}`}
+                data-testid={`btn-excluir-pet-incompleto-${pet.id}`}
+              >
+                <Trash2 className="mr-1.5 h-4 w-4" /> Excluir
+              </Button>
+            )}
+          </div>
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">Porte: {pet.size ?? "—"} · Pelagem: {pet.coat_type ?? "—"}</p>

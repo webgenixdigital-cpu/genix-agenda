@@ -54,6 +54,21 @@ const ATE_1 = "2026-12-26";
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: "2026-12-pet-leva-traz-a-parte",
+    data: "2026-12-29",
+    ate: "2027-01-05",
+    icone: "carro",
+    nicho: "pet",
+    plano: "basico",
+    papeis: ["matriz", "recepcao"],
+    textos: () => ({
+      titulo: "Leva e traz sempre somado na conta",
+      texto:
+        "No pacote, o leva e traz agora soma no total, só pelas visitas em que for usado. No avulso, ele soma na comanda do dia. O que ficar sem pagar aparece no “Em aberto” da ficha do tutor, inclusive de visitas antigas.",
+      acao: CLIENTES,
+    }),
+  },
+  {
     id: "2026-12-menu-novo",
     data: "2026-12-18",
     ate: ATE_1,

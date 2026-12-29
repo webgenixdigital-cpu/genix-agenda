@@ -61,7 +61,7 @@ const packageError = (message?: string) =>
 // depois de criado o agendamento. O banco confere pet ↔ tutor ↔ pacote.
 // ---------------------------------------------------------------------
 /** petId = pet já cadastrado do tutor; newPetName = cadastra o pet junto (tutor novo ou pet novo).
- *  transport (4a): leva e traz; a taxa fica registrada e é cobrada à parte (não entra no total). */
+ *  transport (4a): leva e traz; a taxa fica registrada e soma na comanda do Concluir (no pacote com leva e traz fixo, no total do pacote, 108). */
 export type PetChoice = {
   petId?: string | null;
   newPetName?: string;
@@ -304,6 +304,8 @@ export type PackageDue = {
   total: number;
   paid: number;
   remaining: number;
+  /** 108: quanto do total é leva e traz */
+  transport_total: number;
   /** matriz/recepção no plano pago: pode lançar no mesmo Concluir */
   can_pay: boolean;
 };
@@ -313,10 +315,10 @@ export async function getBookingPackageDue(id: string): Promise<PackageDue | nul
   const { data, error } = await createClient().rpc("booking_package_due", { p_booking: id });
   if (error || !data) return null; // antes da migration 72: sem o bloco
   const d = data as PackageDue;
-  return { ...d, total: Number(d.total), paid: Number(d.paid), remaining: Number(d.remaining) };
+  return { ...d, total: Number(d.total), paid: Number(d.paid), remaining: Number(d.remaining), transport_total: Number(d.transport_total ?? 0) };
 }
 
-/** 92: leva e traz avulso do agendamento, para a linha do Concluir (fee 0 = sem linha) */
+/** 92: leva e traz do agendamento (avulso ou de pacote, 108), para a linha do Concluir (fee 0 = sem valor informado) */
 export type TransportCharge = {
   transport: "nenhum" | "busca" | "entrega" | "busca_entrega" | null;
   fee: number;
@@ -326,6 +328,9 @@ export type TransportCharge = {
   paid: number;
   /** o que falta receber (entra no valor do Concluir) */
   remaining: number;
+  /** 108: visita de pacote com leva e traz fixo: o valor está no total do pacote (fee = 0) */
+  in_package: boolean;
+  package_fee: number;
   /** null = sem limite (matriz/recepção); número = % do profissional */
   discount_limit: number | null;
 };
@@ -335,8 +340,7 @@ export async function getBookingTransportCharge(id: string): Promise<TransportCh
   const { data, error } = await createClient().rpc("booking_transport_charge", { p_booking: id });
   if (error || !data) return null; // antes da migration 92: sem a linha
   const d = data as TransportCharge;
-  const fee = Number(d.fee);
-  if (!(fee > 0)) return null;
+  const fee = Number(d.fee); // 0 = leva e traz sem valor informado (108: o Concluir avisa)
   return {
     ...d,
     fee,
@@ -344,12 +348,14 @@ export async function getBookingTransportCharge(id: string): Promise<TransportCh
     due: Number(d.due),
     paid: Number(d.paid),
     remaining: Number(d.remaining),
+    in_package: !!d.in_package,
+    package_fee: Number(d.package_fee ?? 0),
     discount_limit: d.discount_limit === null || d.discount_limit === undefined ? null : Number(d.discount_limit),
   };
 }
 
 const TRANSPORT_DISCOUNT_ERRORS: Record<string, string> = {
-  SEM_LEVA_E_TRAZ: "Este agendamento não tem leva e traz avulso para descontar.",
+  SEM_LEVA_E_TRAZ: "Este agendamento não tem taxa de leva e traz para descontar.",
   DESCONTO_INVALIDO: "Informe um desconto válido (em % no máximo 100).",
   STATUS_INVALIDO: "Só dá para dar desconto antes de concluir o atendimento.",
   SEM_PERMISSAO: "Você não pode editar este agendamento.",

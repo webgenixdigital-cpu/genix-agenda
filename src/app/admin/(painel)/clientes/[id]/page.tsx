@@ -336,15 +336,15 @@ export default async function ClientePage({ params }: Props) {
   if (renewRows.some((m) => m.auto_renew)) {
     const { data: hs } = await supabase
       .from("package_holds")
-      .select("customer_package_id, hold_date, start_time, service_name, issue")
+      .select("customer_package_id, hold_date, start_time, service_name, issue, professional_id, from_date, from_time")
       .eq("customer_id", c.id)
       .gte("hold_date", todayInZone(business.timezone))
       .order("hold_date")
       .order("start_time");
-    for (const h of (hs ?? []) as { customer_package_id: string; hold_date: string; start_time: string; service_name: string; issue: string | null }[]) {
+    for (const h of (hs ?? []) as { customer_package_id: string; hold_date: string; start_time: string; service_name: string; issue: string | null; professional_id: string; from_date: string; from_time: string }[]) {
       holdsByPkg.set(h.customer_package_id, [
         ...(holdsByPkg.get(h.customer_package_id) ?? []),
-        { date: h.hold_date, time: h.start_time.slice(0, 5), services: h.service_name, issue: h.issue },
+        { date: h.hold_date, time: h.start_time.slice(0, 5), services: h.service_name, issue: h.issue, professionalId: h.professional_id, fromDate: h.from_date, fromTime: h.from_time.slice(0, 5) },
       ]);
     }
   }
@@ -564,6 +564,7 @@ export default async function ClientePage({ params }: Props) {
           today={todayInZone(business.timezone)}
           pets={isPet ? ((pets ?? []) as Pet[]).filter((p) => p.active).map((p) => ({ id: p.id, name: p.name, size: p.size ?? null, coat_type: p.coat_type ?? null })) : undefined}
           businessName={business.name}
+          customerName={c.name}
           transportCtx={isPet ? { address: addressFromRow(tutorAddress as AddressRow | null), districts } : undefined}
         />
       )}

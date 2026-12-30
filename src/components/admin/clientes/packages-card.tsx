@@ -33,6 +33,7 @@ import type { CoatKey, PetSize } from "@/lib/pet-price";
 import { PaymentPendingBadge } from "@/components/admin/payment-pending-badge";
 import { PanelCard } from "@/components/ui/panel-card";
 import { RegisterPaymentDialog, type PaymentTarget } from "@/components/admin/register-payment-dialog";
+import { AdjustDateDialog, type AdjustTarget } from "@/components/admin/clientes/adjust-date-dialog";
 import { EditPackageDialog } from "@/components/admin/clientes/edit-package-dialog";
 import {
   NO_PACKAGE_TRANSPORT,
@@ -85,7 +86,11 @@ export type CustomerPackage = {
   /** datas do ciclo que a renovação não conseguiu marcar */
   renewalSkipped: { date: string; time: string; services: string | null; issue: string | null }[];
   /** 110: próximas datas seguradas para a renovação (issue = não coube) */
-  holds: { date: string; time: string; services: string; issue: string | null }[];
+  holds: {
+    date: string; time: string; services: string; issue: string | null; professionalId: string;
+    /** 111: data fixa de onde veio (diferente de date/time quando foi trocada) */
+    fromDate: string; fromTime: string;
+  }[];
   /** era para renovar e não deu: MODELO_INATIVO | PLANO | MODELO_INVALIDO | ERRO */
   renewalFailed: string | null;
   /** 74: baixas manuais ativas (sessão usada fora da agenda) */
@@ -157,6 +162,7 @@ export function PackagesCard({
   renewEnabled = false,
   transportCtx,
   businessName = "",
+  customerName = "",
 }: {
   customerId: string;
   packages: CustomerPackage[];
@@ -174,6 +180,8 @@ export function PackagesCard({
   transportCtx?: TransportCtx;
   /** 87: nome do espaço (mensagem de remarcação no WhatsApp) */
   businessName?: string;
+  /** 111: nome do cliente (título do ajuste de data quando não há pet) */
+  customerName?: string;
 }) {
   const [sellOpen, setSellOpen] = useState(false);
   // 86: leva e traz fixo (diálogo fora da lista, com cópia do pacote)
@@ -198,6 +206,23 @@ export function PackagesCard({
       setFixedOpen(true);
     });
   }
+  // 111: ajustar data da renovação / agendar sessão sem data (diálogo fora da lista)
+  const [adjust, setAdjust] = useState<AdjustTarget | null>(null);
+  const [adjustOpen, setAdjustOpen] = useState(false);
+  const canAdjust = canSell && !locked;
+  function openAdjust(x: AdjustTarget) {
+    setAdjust(x);
+    setAdjustOpen(true);
+  }
+  const holdTarget = (p: CustomerPackage, h: CustomerPackage["holds"][number]): AdjustTarget => ({
+    kind: "hold", who: p.pet_name ?? customerName, packageId: p.id, packageName: p.name, services: h.services,
+    fromDate: h.fromDate, fromTime: h.fromTime, date: h.date, time: h.time, professionalId: h.professionalId, issue: h.issue,
+  });
+  const sessionTarget = (p: CustomerPackage): AdjustTarget => ({
+    kind: "session", who: p.pet_name ?? customerName, packageId: p.id, packageName: p.name,
+    items: p.items.filter((i) => i.remaining > 0).map((i) => ({ id: i.id, name: i.service_name })),
+    date: p.renewalSkipped.map((s) => s.date).find((d) => d >= today) ?? null,
+  });
   const [toStop, setToStop] = useState<CustomerPackage | null>(null);
   // 73: editar pacote vendido (diálogo fora da lista, com cópia do pacote)
   const [toEdit, setToEdit] = useState<CustomerPackage | null>(null);
@@ -375,17 +400,18 @@ export function PackagesCard({
 
                 {/* datas fixas: sessão que ficou sem data (conflito, cancelada ou saldo sobrando) */}
                 {p.fixed && p.effective_status === "active" && p.remaining > 0 && (
-                  <Link
-                    href="/admin/agenda"
-                    className="mt-3 flex min-h-[44px] items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900 hover:bg-amber-100"
-                    data-testid={`link-agendar-sem-data-${p.id}`}
+                  <div
+                    className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900"
+                    data-testid={`sem-data-${p.id}`}
                   >
                     <AlertTriangle className="h-4 w-4 shrink-0" />
-                    <span>
-                      <strong>{p.remaining} {p.remaining === 1 ? "sessão sem data" : "sessões sem data"}</strong> — agendar
-                      <span className="block text-xs">No novo agendamento, o pacote aparece ao informar o WhatsApp da cliente.</span>
-                    </span>
-                  </Link>
+                    <strong className="min-w-0 flex-1">{p.remaining} {p.remaining === 1 ? "sessão sem data" : "sessões sem data"}</strong>
+                    {canAdjust && (
+                      <Button size="sm" className="h-11" onClick={() => openAdjust(sessionTarget(p))} data-testid={`btn-agendar-sem-data-${p.id}`}>
+                        <CalendarClock className="mr-1.5 h-4 w-4" /> Agendar agora
+                      </Button>
+                    )}
+                  </div>
                 )}
 
                 {/* 72: datas que a renovação não conseguiu marcar */}
@@ -410,18 +436,49 @@ export function PackagesCard({
                     <p className="flex items-center font-semibold">
                       Próximas datas reservadas, aguardando a renovação <Ajuda id="reserva-renovacao" className="-my-2" />
                     </p>
-                    <p className="text-xs">
-                      {p.holds.filter((h) => !h.issue).map((h) => `${br(h.date).slice(0, 5)} às ${h.time}`).join(" · ")}
-                    </p>
+                    <ul className="mt-1 flex flex-wrap gap-2">
+                      {p.holds.filter((h) => !h.issue).map((h) => {
+                        const moved = h.date !== h.fromDate || h.time !== h.fromTime;
+                        const text = `${br(h.date).slice(0, 5)} às ${h.time}`;
+                        return (
+                          <li key={`${h.fromDate}-${h.fromTime}`}>
+                            {canAdjust ? (
+                              <button
+                                type="button"
+                                className="min-h-11 rounded-lg border border-pink-300 bg-white px-2.5 text-xs font-medium hover:bg-pink-100"
+                                aria-label={`Mudar a data ${text}`}
+                                onClick={() => openAdjust(holdTarget(p, h))}
+                                data-testid={`btn-reserva-${p.id}-${h.fromDate}`}
+                              >
+                                {text}
+                                {moved && <span className="block font-normal opacity-80">era {br(h.fromDate).slice(0, 5)} às {h.fromTime}</span>}
+                              </button>
+                            ) : (
+                              <span className="text-xs">{text}</span>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
                   </div>
                 )}
                 {p.holds.some((h) => h.issue) && (
                   <div className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid={`reservas-sem-vaga-${p.id}`}>
-                    <p className="font-semibold">Datas da renovação que não deu para reservar:</p>
-                    <ul className="mt-1 space-y-0.5 text-xs">
+                    <p className="flex items-center font-semibold">
+                      Datas da renovação que precisam de ajuste <Ajuda id="ajustar-data-renovacao" className="-my-2" />
+                    </p>
+                    <ul className="mt-1 space-y-1.5 text-xs">
                       {p.holds.filter((h) => h.issue).map((h) => (
-                        <li key={`${h.date}-${h.time}`}>
-                          {br(h.date)} às {h.time} · {h.services} — {SKIP_REASON[h.issue ?? ""] ?? "horário indisponível"}
+                        <li key={`${h.fromDate}-${h.fromTime}`} className="flex flex-wrap items-center gap-2">
+                          <span className="min-w-0 flex-1 basis-40">
+                            <strong className="text-sm">{br(h.date)} às {h.time}</strong>
+                            <span className="block">{h.services} — {SKIP_REASON[h.issue ?? ""] ?? "horário indisponível"}</span>
+                          </span>
+                          {canAdjust && (
+                            <Button size="sm" className="h-11" onClick={() => openAdjust(holdTarget(p, h))} data-testid={`btn-ajustar-data-${p.id}-${h.fromDate}`}>
+                              <CalendarClock className="mr-1.5 h-4 w-4" /> Ajustar
+                            </Button>
+                          )}
                         </li>
                       ))}
                     </ul>
@@ -574,6 +631,17 @@ export function PackagesCard({
             );
           })}
         </ul>
+      )}
+
+      {adjust && (
+        <AdjustDateDialog
+          open={adjustOpen}
+          onOpenChange={setAdjustOpen}
+          target={adjust}
+          today={today}
+          businessName={businessName}
+          professionals={professionals.map((x) => ({ id: x.id, name: x.name, serviceIds: x.serviceIds.length ? x.serviceIds : null }))}
+        />
       )}
 
       <RegisterPaymentDialog open={payOpen} onOpenChange={setPayOpen} target={payTarget} today={today} />

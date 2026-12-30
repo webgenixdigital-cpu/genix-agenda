@@ -768,6 +768,21 @@ const AJUDA_TEXTOS = {
       "Recurso dos planos Profissional e Equipe, como os pacotes.",
     ],
   },
+  "ajustar-data-renovacao": {
+    titulo: "Ajustar data da renovação",
+    serve:
+      "Escolhe outro dia ou horário para a data que não coube na agenda (horário ocupado, bloqueado ou reservado para outro pacote), sem sair da ficha do cliente.",
+    passos: [
+      "Toque em um dos horários livres mais próximos ou escolha o dia no calendário e depois o horário.",
+      "Se outro atendimento estiver no caminho, toque em “Remarcar” na agenda do dia. O horário que ele deixar passa a aparecer livre.",
+      "Escolha “Só esta data” ou “Todas as datas da renovação” e toque em “Reservar”.",
+    ],
+    atencao: [
+      "A data trocada continua sendo uma reserva: vira sessão quando o pacote renovar.",
+      "“Todas as datas da renovação” muda o horário fixo dali para frente. As sessões já agendadas ficam como estão.",
+      "Em “Sessão sem data”, o botão “Agendar agora” já cria o agendamento usando o pacote.",
+    ],
+  },
   "reserva-renovacao": {
     titulo: "Horário reservado para a renovação",
     serve:

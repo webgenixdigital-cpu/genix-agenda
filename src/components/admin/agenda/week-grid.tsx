@@ -24,6 +24,7 @@ import { formatPhone } from "@/lib/phone";
 import { blockAppliesOn, sessionCount, type AgendaBlock, type AgendaHold, type AgendaHour, type AgendaItem } from "@/lib/agenda";
 import { HoldChip, HoldDetails, HOLD_TEXT, holdName } from "@/components/admin/agenda/hold-card";
 import { HOLD_STYLE, OVERLAY_STYLE, PACKAGE_CHIP, PACKAGE_STRIPE, STATUS_STYLE, TRANSPORT_CHIP, visualStatus } from "@/components/admin/agenda/status-colors";
+import { WeekDayList } from "@/components/admin/agenda/week-day-list";
 import { cn } from "@/lib/utils";
 
 // ---------------------------------------------------------------------
@@ -289,7 +290,7 @@ export function WeekGrid(props: Props) {
       )}
 
       {canDrag && (
-        <p className="text-xs text-muted-foreground">Dica: arraste um agendamento para remarcar.</p>
+        <p className="hidden text-xs text-muted-foreground lg:block">Dica: arraste um agendamento para remarcar.</p>
       )}
 
       {layout.days.length === 0 ? (
@@ -298,10 +299,26 @@ export function WeekGrid(props: Props) {
           <p className="mt-2 text-muted-foreground">Todos os dias estão fechados e não há agendamentos.</p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border bg-card" data-testid="grade-semana">
+        <>
+        {/* celular e tablet: um dia embaixo do outro */}
+        <div className="lg:hidden">
+          <WeekDayList
+            days={layout.days}
+            today={today}
+            hiddenIds={hiddenIds}
+            sessionLabel={props.sessionLabel}
+            colorOf={props.showProfessionalColors ? colorOf : undefined}
+            professionalName={(id) => professionals.find((p) => p.id === id)?.name}
+            onBooking={setSelectedId}
+            onHold={setHoldId}
+            onNew={(date) => setNewSlot({ date, time: "", professionalId: defaultPro })}
+          />
+        </div>
+        {/* computador: os dias dividem a largura da tela (sem rolagem lateral) */}
+        <div className="hidden overflow-hidden rounded-2xl border bg-card lg:block" data-testid="grade-semana">
           <div
-            className="grid min-w-max"
-            style={{ gridTemplateColumns: `3.5rem repeat(${layout.days.length}, minmax(9.5rem, 1fr))` }}
+            className="grid"
+            style={{ gridTemplateColumns: `3rem repeat(${layout.days.length}, minmax(0, 1fr))` }}
           >
             {/* cabeçalho */}
             <div className="sticky left-0 z-20 border-b bg-card" />
@@ -462,6 +479,7 @@ export function WeekGrid(props: Props) {
             })}
           </div>
         </div>
+        </>
       )}
 
       {/* ações do agendamento (as mesmas da visão Dia) */}
@@ -636,6 +654,17 @@ function BookingBlock(props: {
 }) {
   const { b, lane, lanes } = props.p;
   const compact = props.height < 60;
+  const transport = !!b.transport && b.transport !== "nenhum";
+  const unpaid = b.status === "completed" && b.payment_status === "pending";
+  const icons = (b.customer_package_id || b.grooming || transport || b.series_id || unpaid) && (
+    <span className="flex flex-wrap items-center gap-1">
+      {b.customer_package_id && props.label && <span className="font-bold text-teal-800">{sessionCount(props.label)}</span>}
+      {transport && <Car className="h-3 w-3 text-sky-800" aria-label="Leva e traz" />}
+      {b.grooming && <GroomingIcon grooming={b.grooming} />}
+      {b.series_id && <Repeat className="h-3 w-3" aria-label="Recorrente" />}
+      {unpaid && <Clock className="h-3 w-3" aria-label="Pagamento pendente" />}
+    </span>
+  );
   return (
     <button
       type="button"
@@ -664,22 +693,20 @@ function BookingBlock(props: {
     >
       <p className="truncate font-semibold">
         {b.overlay && <Layers2 className="mr-0.5 inline h-3 w-3" aria-hidden />}
-        {b.start_time.slice(0, 5)}–{b.end_time.slice(0, 5)} {compact && <span className="font-normal">{attendeeName(b)}</span>}
+        {b.start_time.slice(0, 5)}
+        <span className={cn(lanes > 1 && "hidden 2xl:inline")}>–{b.end_time.slice(0, 5)}</span>{" "}
+        {compact && <span className="font-normal">{attendeeName(b)}</span>}
       </p>
       {/* 84: bloco curto: só os ícones (pacote com a contagem, carro, tesoura) */}
-      {compact && (b.customer_package_id || b.grooming || (b.transport && b.transport !== "nenhum")) && (
-        <p className="flex items-center gap-1">
-          {b.customer_package_id && props.label && <span className="font-bold text-teal-800">{sessionCount(props.label)}</span>}
-          {b.transport && b.transport !== "nenhum" && <Car className="h-3 w-3 text-sky-800" aria-label="Leva e traz" />}
-          {b.grooming && <GroomingIcon grooming={b.grooming} />}
-        </p>
-      )}
+      {compact && icons}
       {!compact && (
         <>
           <p className="truncate font-medium">{attendeeName(b)}</p>
           {tutorLine(b) && <p className="truncate opacity-80">{tutorLine(b)}</p>}
           <p className="truncate opacity-80">{b.service_name}</p>
-          <div className="mt-0.5 flex flex-wrap gap-1">
+          {/* coluna estreita (dois lado a lado ou tela menor): ícones no lugar dos selos escritos */}
+          <div className={cn("mt-0.5", lanes === 1 && "xl:hidden")}>{icons}</div>
+          <div className={cn("mt-0.5 hidden flex-wrap gap-1", lanes === 1 && "xl:flex")}>
             {b.overlay && (
               <Badge icon={<Layers2 className="h-3 w-3" />} testId={`selo-encaixe-${b.id}`}>
                 Encaixe

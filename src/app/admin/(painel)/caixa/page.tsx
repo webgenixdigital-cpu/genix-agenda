@@ -128,7 +128,7 @@ export default async function CaixaPage({ searchParams }: Props) {
         </div>
       </section>
 
-      <div className="grid gap-6">
+      <div className="grid grid-cols-1 gap-6">
         <PanelCard title="Por forma de pagamento" icon={CreditCard} bodyClassName="p-5">
           {methodRows.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nenhum lançamento no período.</p>

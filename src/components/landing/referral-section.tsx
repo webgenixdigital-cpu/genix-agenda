@@ -8,7 +8,7 @@ export function ReferralSection() {
   const r = LANDING_REFERRAL;
   return (
     <section id="indique" className={`${lpSection} scroll-mt-[72px] art-bg-alt`} data-testid="secao-indique">
-      <div className={cn(lpWrap, "grid items-center gap-8 min-[761px]:grid-cols-[1fr_1.2fr] min-[761px]:gap-16")}>
+      <div className={cn(lpWrap, "grid grid-cols-1 items-center gap-8 min-[761px]:grid-cols-[1fr_1.2fr] min-[761px]:gap-16")}>
         <div>
           <p className={cn(lpSeloGreen, "mb-4 -rotate-1 text-sm")}>{r.selo}</p>
           <h2 className="text-[length:clamp(28px,4vw,44px)] font-bold leading-[1.15]">{r.title}</h2>

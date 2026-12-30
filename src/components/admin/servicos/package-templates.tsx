@@ -135,9 +135,9 @@ export function PackageTemplates({
       ) : (
         <ul className="divide-y">
           {templates.map((t) => (
-            <li key={t.id} className={cn("flex items-center gap-3 p-4", !t.active && "bg-stone-50")} data-testid={`pacote-modelo-${t.id}`}>
+            <li key={t.id} className={cn("flex flex-wrap items-center justify-end gap-3 p-4 sm:flex-nowrap", !t.active && "bg-stone-50")} data-testid={`pacote-modelo-${t.id}`}>
               <Package className="h-5 w-5 shrink-0 text-primary" />
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 basis-[calc(100%-2.5rem)] sm:basis-0">
                 <p className={cn("font-semibold", !t.active && "text-muted-foreground")}>{t.name}</p>
                 <p className="text-sm text-muted-foreground">
                   {t.pet_size && (

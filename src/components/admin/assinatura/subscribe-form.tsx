@@ -96,7 +96,7 @@ export function SubscribeForm({ quotes, planIds, limits, discounts, activePros, 
       {/* 1. Plano */}
       <fieldset>
         <legend className="mb-3 text-sm font-semibold text-primary">1. Escolha o plano</legend>
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {KINDS.map((k) => {
             const disabled = blocked(k.id);
             const d = discounts?.[k.id][cycle] ?? null;

@@ -515,7 +515,7 @@ export function PackagesCard({
                 )}
 
                 {p.items.length > 1 && (
-                  <ul className="mt-3 grid gap-2 sm:grid-cols-2" data-testid={`saldo-servicos-${p.id}`}>
+                  <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2" data-testid={`saldo-servicos-${p.id}`}>
                     {p.items.map((i) => (
                       <li key={i.id} className="flex items-center justify-between gap-3 rounded-xl bg-secondary/50 px-3 py-2 text-sm">
                         <span className="min-w-0 truncate">{i.service_name}</span>
@@ -1325,7 +1325,7 @@ export function SellPackageDialog({
 
                     <div className="space-y-1.5">
                       <Label>Serviços na mesma visita</Label>
-                      <div className="grid gap-2 sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         {t.services.map((s) => {
                           const can = proDoes(pro, s.id);
                           return (
@@ -1446,7 +1446,7 @@ export function SellPackageDialog({
               {visits && t && (
                 <div className="space-y-3" data-testid="previa-datas-pacote">
                   {/* contador por serviço: não deixa marcar além do saldo */}
-                  <ul className="grid gap-2 sm:grid-cols-2" data-testid="contador-servicos-pacote">
+                  <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2" data-testid="contador-servicos-pacote">
                     {counters.map((s) => (
                       <li key={s.id} className="rounded-xl bg-secondary/50 px-3 py-2 text-sm">
                         <span className="block truncate font-medium">{s.name}</span>

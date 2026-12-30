@@ -40,7 +40,7 @@ export const ActionTile = React.forwardRef<HTMLButtonElement, TileProps>(functio
       <span className="flex h-5 w-5 items-center justify-center [&_svg]:h-5 [&_svg]:w-5" aria-hidden>
         {icon}
       </span>
-      <span className={cn("whitespace-nowrap text-[11px] font-medium leading-tight", iconOnlyOnMobile && "sr-only sm:not-sr-only")}>
+      <span className={cn("whitespace-nowrap text-[11px] max-[359px]:text-[10px] font-medium leading-tight", iconOnlyOnMobile && "sr-only sm:not-sr-only")}>
         {label}
       </span>
     </>

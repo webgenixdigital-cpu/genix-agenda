@@ -65,7 +65,7 @@ export function ProfileFieldsManager({
         </Button>
       </div>
 
-      <ul className="grid items-start gap-3 lg:grid-cols-2">
+      <ul className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
         {niches.map((n) => {
           const list = fields.filter((f) => f.niche_id === n.id);
           return (

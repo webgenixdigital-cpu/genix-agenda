@@ -275,7 +275,7 @@ export function BookingWizard({ slug, businessName, whatsapp, services, professi
             <DialogDescription className="mt-2">
               No momento, {businessName} não está recebendo agendamentos pela vitrine. Fale com o espaço para marcar seu horário.
             </DialogDescription>
-            <div className="mt-6 grid gap-2">
+            <div className="mt-6 grid grid-cols-1 gap-2">
               {whatsappLink(whatsapp, `Olá, ${businessName}! Gostaria de marcar um horário.`) && (
                 <Button asChild className="h-12 bg-whatsapp text-base text-white hover:bg-whatsapp-hover">
                   <a
@@ -317,7 +317,7 @@ export function BookingWizard({ slug, businessName, whatsapp, services, professi
               <Row label="Valor" value={brl(done.price)} />
             </dl>
 
-            <div className="mt-6 grid gap-2">
+            <div className="mt-6 grid grid-cols-1 gap-2">
               {waConfirm && (
                 <Button asChild className="h-12 bg-whatsapp text-base text-white hover:bg-whatsapp-hover">
                   <a href={waConfirm} target="_blank" rel="noopener noreferrer" data-testid="btn-whatsapp-confirmacao">
@@ -666,6 +666,8 @@ export function TurnstileWidget({ onToken }: { onToken: (t: string) => void }) {
     widgetId.current = window.turnstile.render(ref.current, {
       sitekey: TURNSTILE_SITE_KEY,
       language: "pt-br",
+      // o widget normal tem 300 px fixos: em tela muito estreita entra o compacto, para não passar da janela
+      size: ref.current.clientWidth < 300 ? "compact" : "normal",
       callback: (t: string) => onToken(t),
       // token vale 5 min: ao expirar, trava o botão e o widget renova sozinho
       "refresh-expired": "auto",

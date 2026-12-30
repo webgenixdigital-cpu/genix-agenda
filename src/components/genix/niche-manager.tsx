@@ -106,7 +106,7 @@ export function NicheManager({ niches }: { niches: AdminNiche[] }) {
         return (
           <section key={seg} className="space-y-3">
             <h2 className="text-2xl">{SEGMENT_LABEL[seg]}</h2>
-            <ul className="grid items-start gap-3 lg:grid-cols-2">
+            <ul className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
               {list.map((n) => (
                 <li key={n.id} className={cn("rounded-2xl border bg-card", !n.active && "bg-stone-100")} data-testid={`nicho-${n.id}`}>
                   {/* Linha compacta (clique para abrir/fechar) */}
@@ -258,7 +258,7 @@ function NicheDialog({ state, onClose }: { state: { open: boolean; niche: AdminN
             );
           }}
         >
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="nc-name">Nome</Label>
               <Input id="nc-name" className="h-11" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value.slice(0, 60) })} />
@@ -270,7 +270,7 @@ function NicheDialog({ state, onClose }: { state: { open: boolean; niche: AdminN
               {n && <p className="text-xs text-muted-foreground">Fixo depois de criado.</p>}
             </div>
           </div>
-          <div className="grid gap-3 sm:grid-cols-[1fr_100px]">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_100px]">
             <div className="space-y-1.5">
               <Label>Segmento</Label>
               <Select value={f.segment} onValueChange={(v) => setF({ ...f, segment: v })}>
@@ -312,7 +312,7 @@ function NicheDialog({ state, onClose }: { state: { open: boolean; niche: AdminN
             </p>
           </div>
           {/* Destaque nos círculos da página principal */}
-          <div className="grid gap-3 rounded-xl bg-secondary/60 p-3 sm:grid-cols-[1fr_120px] sm:items-end">
+          <div className="grid grid-cols-1 gap-3 rounded-xl bg-secondary/60 p-3 sm:grid-cols-[1fr_120px] sm:items-end">
             <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium">
               <Switch checked={f.featured} onCheckedChange={(v) => setF({ ...f, featured: v })} data-testid="switch-nicho-destaque" />
               Destaque na página principal

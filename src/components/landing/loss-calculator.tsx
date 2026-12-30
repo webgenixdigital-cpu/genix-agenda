@@ -20,7 +20,7 @@ export function LossCalculator({ title }: { title: string }) {
   const year = num(misses) * num(price) * c.weeksPerYear;
 
   return (
-    <div className="lp-reveal mt-12 grid items-center gap-x-12 gap-y-6 rounded-[26px] art-bg-dark p-6 text-[#f3ece4] min-[761px]:grid-cols-2 md:p-11" data-testid="calculadora-faltas">
+    <div className="lp-reveal mt-12 grid grid-cols-1 items-center gap-x-12 gap-y-6 rounded-[26px] art-bg-dark p-6 text-[#f3ece4] min-[761px]:grid-cols-2 md:p-11" data-testid="calculadora-faltas">
       <div className="grid gap-5">
       <h3 className="text-[length:clamp(24px,3vw,32px)] font-bold leading-tight text-white">{title}</h3>
       <div>

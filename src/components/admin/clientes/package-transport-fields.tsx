@@ -105,7 +105,7 @@ export function PackageTransportFields({
         <>
           <p className="text-sm font-medium">Endereço do tutor</p>
           <AddressFields value={address} onChange={changeAddress} districts={districts} testPrefix={`input-${testPrefix}-endereco`} />
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor={`${testPrefix}-taxa`}>Taxa por visita (R$)</Label>
               <Input

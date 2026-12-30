@@ -108,7 +108,7 @@ export function LandingPricing({ plans, offer: serverOffer = null }: { plans: Pl
         </div>
       </div>
 
-      <div className="mx-auto grid max-w-md items-stretch gap-6 min-[900px]:max-w-none min-[900px]:grid-cols-3">
+      <div className="mx-auto grid grid-cols-1 max-w-md items-stretch gap-6 min-[900px]:max-w-none min-[900px]:grid-cols-3">
         {/* ---------- BÁSICO ---------- */}
         {basic && (
           <div className={cn(lpCard, "lp-reveal flex flex-col")} data-testid="card-plano-basico">

@@ -334,7 +334,7 @@ export default async function AssinaturaPage({ searchParams }: { searchParams: {
           <p className="font-heading text-2xl">{statusTitle}</p>
           <p className="mt-1 text-muted-foreground">{statusText}</p>
           {!plan.internal && (
-            <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
+            <dl className="mt-4 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
               {facts.map((f) => (
                 <div key={f.label} className="rounded-xl bg-secondary px-3 py-2" data-testid={f.testid}>
                   <dt className="flex items-center text-xs text-muted-foreground">

@@ -293,7 +293,7 @@ export default async function VitrinePage({ params }: Props) {
           </div>
         </section>
 
-        <div className="mx-auto grid max-w-6xl gap-12 px-4 py-16 md:px-6 md:py-20 lg:grid-cols-[1fr_320px]">
+        <div className="mx-auto grid grid-cols-1 max-w-6xl gap-12 px-4 py-16 md:px-6 md:py-20 lg:grid-cols-[1fr_320px]">
           {/* ---------- COLUNA PRINCIPAL ---------- */}
           <div className="space-y-16">
             {b.description && (
@@ -426,7 +426,7 @@ export default async function VitrinePage({ params }: Props) {
             {professionals.length > 0 && (
               <section aria-labelledby="equipe">
                 <h2 id="equipe" className="text-center text-3xl">Equipe</h2>
-                <div className="mt-8 grid gap-4 sm:grid-cols-2">
+                <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
                   {professionals.map((p) => (
                     <div key={p.id} className="flex gap-4 rounded-2xl border bg-card p-5">
                       <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-full bg-secondary font-heading text-xl text-primary">
@@ -460,7 +460,7 @@ export default async function VitrinePage({ params }: Props) {
             {reviews.length > 0 && (
               <section aria-labelledby="avaliacoes">
                 <h2 id="avaliacoes" className="text-center text-3xl">O que dizem os clientes</h2>
-                <div className="mt-8 grid gap-4 sm:grid-cols-2">
+                <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
                   {reviews.map((r) => (
                     <figure key={r.id} className="rounded-2xl bg-secondary/70 p-5">
                       <div className="flex gap-0.5" aria-label={`${r.rating} de 5 estrelas`}>

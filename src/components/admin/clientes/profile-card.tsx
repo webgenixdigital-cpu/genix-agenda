@@ -78,7 +78,7 @@ export function ProfileCard({
       {filled.length === 0 ? (
         <p className="mt-4 text-sm text-muted-foreground">Nada preenchido ainda. Anote aqui o que ajuda no próximo atendimento.</p>
       ) : (
-        <dl className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+        <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
           {filled.map((f) => (
             <div key={f.key} className={f.type === "textarea" ? "sm:col-span-2" : ""}>
               <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{f.label}</dt>

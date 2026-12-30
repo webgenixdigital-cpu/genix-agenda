@@ -76,7 +76,7 @@ export function ReferralCard({
         <p className="break-all rounded-lg bg-secondary px-3 py-2 text-sm" data-testid="link-indicacao">
           {link}
         </p>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <Button variant="outline" className="h-11" onClick={copy} data-testid="btn-copiar-indicacao">
             {copied ? <Check className="mr-2 h-4 w-4" /> : <Copy className="mr-2 h-4 w-4" />}
             {copied ? "Copiado" : "Copiar link"}

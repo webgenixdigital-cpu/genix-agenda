@@ -40,13 +40,13 @@ export function ConfirmDialog({
           <DialogTitle className="font-heading text-2xl">{title}</DialogTitle>
           {description && <DialogDescription asChild><div className="space-y-2">{description}</div></DialogDescription>}
         </DialogHeader>
-        <DialogFooter className="gap-2 sm:gap-0">
-          <Button variant="outline" className="h-11" disabled={pending} onClick={() => onOpenChange(false)} data-testid={`${testId}-nao`}>
+        <DialogFooter className="gap-2 sm:flex-wrap sm:space-x-0">
+          <Button variant="outline" className="h-auto min-h-11 whitespace-normal" disabled={pending} onClick={() => onOpenChange(false)} data-testid={`${testId}-nao`}>
             {cancelLabel}
           </Button>
           <Button
             variant={destructive ? "destructive" : "default"}
-            className="h-11"
+            className="h-auto min-h-11 whitespace-normal"
             disabled={pending}
             onClick={onConfirm}
             data-testid={`${testId}-sim`}

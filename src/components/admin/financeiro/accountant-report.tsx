@@ -34,7 +34,7 @@ export function AccountantReport({ businessName, fiscal, report, generatedAt }: 
         className={PRINT_CARD}
         bodyClassName={PRINT_BODY}
       >
-        <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
           <Info label="Espaço" value={businessName} />
           <Info label="CNPJ" value={formatCnpj(fiscal.cnpj) || "Não informado"} />
           <Info label="Enquadramento" value={fiscal.regime ? REGIME_LABEL[fiscal.regime] : "Não definido"} />
@@ -65,26 +65,26 @@ export function AccountantReport({ businessName, fiscal, report, generatedAt }: 
             {months.map((m) => (
               <tr key={m.month} className="border-b last:border-0">
                 <td className="px-2 py-1.5 capitalize">{monthLabel(m.month)}</td>
-                <td className={td}>{brl(m.services)}</td>
-                <td className={td}>{brl(m.products)}</td>
-                <td className={td}>{brl(m.other)}</td>
-                <td className={`${td} font-semibold`}>{brl(m.income)}</td>
-                {usesPartner && <td className={td}>{brl(m.partner)}</td>}
-                {usesPartner && <td className={`${td} font-semibold`}>{brl(m.salonShare)}</td>}
-                {isSimples && <td className={td}>{brl(rbt12[m.month])}</td>}
+                <td data-label="Serviços e pacotes" className={td}>{brl(m.services)}</td>
+                <td data-label="Produtos" className={td}>{brl(m.products)}</td>
+                <td data-label="Outras entradas*" className={td}>{brl(m.other)}</td>
+                <td data-label="Receita total" className={`${td} font-semibold`}>{brl(m.income)}</td>
+                {usesPartner && <td data-label="Repasse parceiros" className={td}>{brl(m.partner)}</td>}
+                {usesPartner && <td data-label="Cota-parte do salão" className={`${td} font-semibold`}>{brl(m.salonShare)}</td>}
+                {isSimples && <td data-label="RBT12" className={td}>{brl(rbt12[m.month])}</td>}
               </tr>
             ))}
           </tbody>
           <tfoot>
             <tr className="border-t-2 font-semibold">
               <td className="px-2 py-2">Total</td>
-              <td className={td}>{brl(totals.services)}</td>
-              <td className={td}>{brl(totals.products)}</td>
-              <td className={td}>{brl(totals.other)}</td>
-              <td className={td}>{brl(totals.income)}</td>
-              {usesPartner && <td className={td}>{brl(totals.partner)}</td>}
-              {usesPartner && <td className={td}>{brl(totals.salonShare)}</td>}
-              {isSimples && <td className={td}>—</td>}
+              <td data-label="Serviços e pacotes" className={td}>{brl(totals.services)}</td>
+              <td data-label="Produtos" className={td}>{brl(totals.products)}</td>
+              <td data-label="Outras entradas*" className={td}>{brl(totals.other)}</td>
+              <td data-label="Receita total" className={td}>{brl(totals.income)}</td>
+              {usesPartner && <td data-label="Repasse parceiros" className={td}>{brl(totals.partner)}</td>}
+              {usesPartner && <td data-label="Cota-parte do salão" className={td}>{brl(totals.salonShare)}</td>}
+              {isSimples && <td data-label="RBT12" className={td}>—</td>}
             </tr>
           </tfoot>
         </Table>
@@ -109,14 +109,14 @@ export function AccountantReport({ businessName, fiscal, report, generatedAt }: 
             {months.map((m) => (
               <tr key={m.month} className="border-b last:border-0">
                 <td className="px-2 py-1.5 capitalize">{monthLabel(m.month)}</td>
-                {METHODS.map((k) => <td key={k} className={td}>{brl(m.byMethod[k])}</td>)}
+                {METHODS.map((k) => <td key={k} data-label={METHOD_LABEL[k]} className={td}>{brl(m.byMethod[k])}</td>)}
               </tr>
             ))}
           </tbody>
           <tfoot>
             <tr className="border-t-2 font-semibold">
               <td className="px-2 py-2">Total</td>
-              {METHODS.map((k) => <td key={k} className={td}>{brl(totals.byMethod[k])}</td>)}
+              {METHODS.map((k) => <td key={k} data-label={METHOD_LABEL[k]} className={td}>{brl(totals.byMethod[k])}</td>)}
             </tr>
           </tfoot>
         </Table>
@@ -149,7 +149,7 @@ export function AccountantReport({ businessName, fiscal, report, generatedAt }: 
 
       {/* Totais */}
       <Block title="Totais do período">
-        <dl className="grid gap-3 sm:grid-cols-3">
+        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Total label="Receita total" value={totals.income} />
           <Total label="Despesas" value={totals.expense} />
           <Total label="Entradas − despesas" value={totals.income - totals.expense} />
@@ -159,7 +159,7 @@ export function AccountantReport({ businessName, fiscal, report, generatedAt }: 
       {/* Salão-parceiro */}
       {usesPartner && (
         <Block title="Salão-parceiro (Lei 13.352/2016)">
-          <dl className="grid gap-3 sm:grid-cols-3">
+          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Total label="Receita total" value={totals.income} />
             <Total label="Repasse aos parceiros" value={totals.partner} />
             <Total label="Cota-parte do salão" value={totals.salonShare} />
@@ -188,10 +188,10 @@ export function AccountantReport({ businessName, fiscal, report, generatedAt }: 
             {report.years.map(({ year, summary }) => (
               <tr key={year} className="border-b last:border-0">
                 <td className="px-2 py-1.5">{year}</td>
-                <td className={td}>{brl(summary.services)}</td>
-                <td className={td}>{brl(summary.products)}</td>
-                <td className={td}>{brl(summary.other)}</td>
-                <td className={`${td} font-semibold`}>{brl(summary.base)}</td>
+                <td data-label="Serviços e pacotes" className={td}>{brl(summary.services)}</td>
+                <td data-label="Revenda de produtos" className={td}>{brl(summary.products)}</td>
+                <td data-label="Outras entradas*" className={td}>{brl(summary.other)}</td>
+                <td data-label={usesPartner ? "Cota-parte do salão" : "Receita bruta"} className={`${td} font-semibold`}>{brl(summary.base)}</td>
               </tr>
             ))}
           </tbody>
@@ -223,8 +223,8 @@ function Block({ title, children }: { title: string; children: React.ReactNode }
 
 function Table({ children }: { children: React.ReactNode }) {
   return (
-    <div className="scroll-shadow-x print:overflow-visible print:bg-none">
-      <table className="w-full min-w-[520px] border-collapse text-xs sm:text-sm print:min-w-0 print:text-[10px]">{children}</table>
+    <div className="stack-table">
+      <table className="w-full border-collapse text-xs sm:text-sm print:text-[10px]">{children}</table>
     </div>
   );
 }

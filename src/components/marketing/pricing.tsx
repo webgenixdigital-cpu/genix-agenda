@@ -104,7 +104,7 @@ export function Pricing({ plans, offer: serverOffer = null }: { plans: Plan[]; o
         {bonus && <p className="text-sm font-semibold text-green-700">{bonus} no plano anual</p>}
       </div>
 
-      <div className="mt-10 grid items-start gap-8 md:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-10 grid grid-cols-1 items-start gap-8 md:grid-cols-2 lg:grid-cols-3">
         {/* ---------- BÁSICO ---------- */}
         {basic && (
           <div className="relative rounded-3xl border bg-card p-6 md:p-8" data-testid="card-plano-basico">

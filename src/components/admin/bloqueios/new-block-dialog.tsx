@@ -166,7 +166,7 @@ export function NewBlockDialog({
             {mode === "dates" ? (
               <div className="space-y-1.5">
                 <Label>Período (toque no primeiro e no último dia)</Label>
-                <div className="flex justify-center rounded-xl border">
+                <div className="flex justify-center rounded-xl border max-[359px]:border-0">
                   <Calendar
                     mode="range"
                     locale={ptBR}

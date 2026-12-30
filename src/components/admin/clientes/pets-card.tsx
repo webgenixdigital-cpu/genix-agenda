@@ -165,7 +165,7 @@ export function PetsCard({ customerId, pets, canDelete }: { customerId: string; 
       {active.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nenhum pet cadastrado. Adicione os pets deste tutor.</p>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {active.map((p) => {
             const info = [
               labelOf(PET_SPECIES, p.species),
@@ -238,7 +238,7 @@ export function PetsCard({ customerId, pets, canDelete }: { customerId: string; 
               <Input id="pet-nome" className="h-11" value={values.name} maxLength={60}
                 onChange={(e) => set({ name: e.target.value })} data-testid="pet-nome" />
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="pet-especie">Espécie</Label>
                 <Select value={values.species} onValueChange={(v) => set({ species: v })}>
@@ -313,7 +313,7 @@ export function PetsCard({ customerId, pets, canDelete }: { customerId: string; 
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-medium" data-testid="btn-pet-mais-detalhes">
                 Mais detalhes <span className="font-normal text-muted-foreground">sexo, castrado, nascimento</span>
               </summary>
-              <div className="mt-3 grid gap-4 sm:grid-cols-2">
+              <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="pet-sexo">Sexo</Label>
                   <OptSelect id="pet-sexo" value={values.sex} onChange={(v) => set({ sex: v })} options={[...PET_SEXES]} />

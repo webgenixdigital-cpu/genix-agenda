@@ -1,5 +1,5 @@
 // Tabela comparativa dos planos (Assinatura). Textos em src/content/planos.ts;
-// preços da tabela plans. Rola só dentro da tabela no celular (.scroll-shadow-x).
+// preços da tabela plans. No celular, o recurso ocupa a linha de cima e os planos ficam embaixo, sem rolagem lateral.
 import { Check, Minus } from "lucide-react";
 import { LAUNCH_TEXT, PLAN_ORDER, planFeatureRows, yearlyBonus, type PlanCell } from "@/content/planos";
 import { PLAN_NAMES, type PlanKind } from "@/content/planos";
@@ -47,39 +47,42 @@ export function PlansComparison({
     if (full == null) return null;
     const p = promo(k, c);
     return p == null ? (
-      <>{brl(full)}{per}</>
+      <>{brl(full)}<wbr />{per}</>
     ) : (
       <>
         <s className="relative font-normal text-muted-foreground">
           <span className="sr-only">{LAUNCH_TEXT.wasLabel(brl(full))}</span>
           <span aria-hidden>{brl(full)}</span>
         </s>{" "}
-        {brl(p)}{per}
+        {brl(p)}<wbr />{per}
       </>
     );
   };
 
+  const row = cn("grid md:table-row", columns.length === 4 ? "grid-cols-4" : "grid-cols-3");
+
   return (
-    <div className="scroll-shadow-x rounded-2xl border bg-card" data-testid="tabela-planos">
-      <table className="w-full min-w-[640px] border-collapse text-left">
+    <div className="rounded-2xl border bg-card" data-testid="tabela-planos">
+      <table role="table" className="block w-full border-collapse text-left md:table">
         <caption className="sr-only">O que cada plano inclui e não inclui</caption>
-        <thead>
-          <tr className="border-b">
-            <th scope="col" className="p-3 text-sm font-semibold text-muted-foreground">Recurso</th>
+        <thead role="rowgroup" className="block md:table-header-group">
+          <tr role="row" className={cn(row, "border-b")}>
+            <th role="columnheader" scope="col" className="sr-only md:not-sr-only md:p-3 md:text-sm md:font-semibold text-sm font-semibold text-muted-foreground">Recurso</th>
             {columns.map((k) => (
               <th
                 key={k}
+                role="columnheader"
                 scope="col"
-                className={cn("p-3 text-center align-top", current === k && "bg-primary/5")}
+                className={cn("min-w-0 px-1 py-3 text-center align-top md:p-3", current === k && "bg-primary/5")}
                 data-testid={`coluna-plano-${k}`}
               >
-                <span className="block font-heading text-lg">{PLAN_NAMES[k]}</span>
+                <span className={cn("block md:font-heading md:text-lg", columns.length === 4 ? "text-xs font-semibold" : "font-heading text-sm min-[360px]:text-base")}>{PLAN_NAMES[k]}</span>
                 {current === k && (
                   <span className="mt-1 inline-block rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground">
                     Seu plano
                   </span>
                 )}
-                <span className="mt-1 block text-sm font-semibold" data-testid={`preco-tabela-${k}`}>
+                <span className="mt-1 block text-xs font-semibold min-[390px]:text-sm" data-testid={`preco-tabela-${k}`}>
                   {k === "gratis" ? "R$ 0" : priceText(k, "MONTHLY", "/mês") ?? "—"}
                 </span>
                 <span className="block text-xs font-normal text-muted-foreground">
@@ -89,12 +92,12 @@ export function PlansComparison({
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup" className="block md:table-row-group">
           {rows.map((r) => (
-            <tr key={r.label} className="border-b last:border-0">
-              <th scope="row" className="p-3 text-sm font-normal">{r.label}</th>
+            <tr key={r.label} role="row" className={cn(row, "border-b last:border-0")}>
+              <th role="rowheader" scope="row" className="col-span-full px-3 pt-3 text-sm font-medium md:p-3 md:font-normal">{r.label}</th>
               {columns.map((k) => (
-                <td key={k} className={cn("p-3 text-center", current === k && "bg-primary/5")}>
+                <td key={k} role="cell" className={cn("min-w-0 px-1 py-2 text-center md:p-3", current === k && "bg-primary/5")}>
                   <Cell v={r.values[k]} />
                 </td>
               ))}

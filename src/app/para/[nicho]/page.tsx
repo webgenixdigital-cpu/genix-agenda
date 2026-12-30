@@ -72,7 +72,7 @@ export default async function NichoPage({ params }: Props) {
       <main className="pb-24 md:pb-0">
         {/* ---------- HERO EM DUAS COLUNAS ---------- */}
         <section className="border-b bg-secondary/60">
-          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 md:px-6 md:py-24 lg:grid-cols-[1.1fr_1fr]">
+          <div className="mx-auto grid grid-cols-1 max-w-6xl items-center gap-12 px-4 py-16 md:px-6 md:py-24 lg:grid-cols-[1.1fr_1fr]">
             <div className="text-center">
               <span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm font-semibold text-primary ring-1 ring-primary/20">
                 <NicheIcon name={niche.icon} className="h-4 w-4" /> Para {niche.name.toLowerCase()}
@@ -149,7 +149,7 @@ export default async function NichoPage({ params }: Props) {
         {/* ---------- COMO FUNCIONA ---------- */}
         <section className="mx-auto max-w-6xl px-4 py-20 text-center md:px-6 md:py-24">
           <h2 className="text-3xl md:text-[42px]">Como funciona</h2>
-          <ol className="mt-10 grid gap-8 md:grid-cols-3">
+          <ol className="mt-10 grid grid-cols-1 gap-8 md:grid-cols-3">
             {STEPS.map((s, i) => (
               <li key={s.title} className="rounded-2xl border bg-card p-6 md:p-7">
                 <span className="font-heading text-5xl text-primary/40">{i + 1}</span>
@@ -163,7 +163,7 @@ export default async function NichoPage({ params }: Props) {
         {/* ---------- SERVIÇOS PRONTOS ---------- */}
         {services.length > 0 && (
           <section className="border-y bg-secondary/50">
-            <div className="mx-auto grid max-w-6xl gap-10 px-4 py-20 md:px-6 md:py-24 lg:grid-cols-[1fr_1.1fr] lg:items-center">
+            <div className="mx-auto grid grid-cols-1 max-w-6xl gap-10 px-4 py-20 md:px-6 md:py-24 lg:grid-cols-[1fr_1.1fr] lg:items-center">
               <div className="text-center">
                 <h2 className="text-3xl md:text-[42px] md:leading-tight">Sua conta já nasce com estes serviços</h2>
                 <p className="copy mt-4 text-muted-foreground">

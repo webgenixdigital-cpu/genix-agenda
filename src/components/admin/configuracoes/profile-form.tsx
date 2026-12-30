@@ -77,7 +77,7 @@ export function ProfileForm({
         save();
       }}
     >
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Nome do espaço" id="cf-name">
           <Input id="cf-name" className="h-11" value={f.name} onChange={(e) => set("name")(e.target.value.slice(0, 80))} data-testid="input-config-nome" />
         </Field>
@@ -119,7 +119,7 @@ export function ProfileForm({
         <Textarea id="cf-desc" rows={3} value={f.description} onChange={(e) => set("description")(e.target.value.slice(0, 500))} />
       </Field>
 
-      <div className="grid gap-4 sm:grid-cols-[1fr_180px_80px]">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_180px_80px]">
         <Field label="Endereço" id="cf-addr">
           <Input id="cf-addr" className="h-11" value={f.address} onChange={(e) => set("address")(e.target.value.slice(0, 120))} />
         </Field>
@@ -131,7 +131,7 @@ export function ProfileForm({
         </Field>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Instagram" id="cf-ig">
           <Input id="cf-ig" className="h-11" placeholder="@seuperfil" value={f.instagram} onChange={(e) => set("instagram")(e.target.value.slice(0, 60))} />
         </Field>

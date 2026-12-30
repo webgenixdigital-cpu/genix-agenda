@@ -35,7 +35,7 @@ export function NixSection() {
         </div>
 
         <h3 className="mb-6 mt-16 text-center text-[length:clamp(24px,3vw,32px)] font-bold text-[#FAF7F2]">{n.plansTitle}</h3>
-        <ul className="mx-auto grid max-w-[560px] gap-9 lg:max-w-none lg:grid-cols-3 lg:gap-7">
+        <ul className="mx-auto grid grid-cols-1 max-w-[560px] gap-9 lg:max-w-none lg:grid-cols-3 lg:gap-7">
           {n.plans.map((l) => (
             <li key={l.id} className="lp-reveal" data-testid={`nix-nivel-${l.id}`}>
               <div

@@ -1509,7 +1509,7 @@ export function NewBookingDialog({
                   <div className="space-y-3 rounded-xl border bg-secondary/30 p-3">
                     <p className="text-sm font-medium">Endereço do tutor</p>
                     <AddressFields value={address} onChange={changeAddress} districts={districts} testPrefix="input-endereco-tutor" />
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div className="space-y-1.5">
                         <Label htmlFor="nb-taxa">Taxa (R$)</Label>
                         <Input id="nb-taxa" className="h-11" inputMode="decimal" placeholder="0,00" value={fee}

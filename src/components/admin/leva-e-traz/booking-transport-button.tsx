@@ -146,7 +146,7 @@ export function BookingTransportButton({
               <>
                 <p className="text-sm font-medium">Endereço do tutor</p>
                 <AddressFields value={addr} onChange={changeAddr} districts={districts} testPrefix="input-editar-endereco" />
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label htmlFor="lt-taxa">Taxa (R$)</Label>
                     <Input id="lt-taxa" className="h-11" inputMode="decimal" placeholder="0,00" value={v.fee}

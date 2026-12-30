@@ -901,6 +901,7 @@ const AJUDA_TEXTOS = {
     passos: [
       "Confira cliente, data, o que foi feito e o valor.",
       "Quando o cliente pagar, toque em “Registrar pagamento”.",
+      "No banho e tosa, a lista vem por tutor: todos os pets, os pacotes e o leva e traz numa fatura só, com um botão “Receber”.",
     ],
     atencao: ["O profissional vê só os atendimentos dele; pacotes, só a matriz e a recepção."],
   },
@@ -1056,11 +1057,27 @@ const AJUDA_TEXTOS = {
       "Reabrir o atendimento desfaz também o leva e traz lançado na conclusão.",
     ],
   },
+  "juntar-pets-tutor": {
+    titulo: "Juntar pets do mesmo tutor",
+    serve:
+      "Avisa quando dois ou mais pets do mesmo tutor estão em agendamentos separados no mesmo dia e deixa juntar tudo numa visita só.",
+    passos: [
+      "Toque em “Ver e juntar” e confira os pets, os horários e os profissionais.",
+      "“Juntar e escolher um horário para todos” mostra os horários em que eles cabem um depois do outro, com o mesmo profissional.",
+      "“Juntar sem mudar os horários” só liga os agendamentos: cada um continua no horário e com o profissional que já tinha.",
+    ],
+    atencao: [
+      "Valor, pacote e leva e traz de cada pet não mudam.",
+      "“Agora não” fecha a janela. Ela só volta se os horários desse tutor mudarem; o aviso na agenda continua.",
+      "O sistema reconhece o tutor pelo cadastro. Se a mesma pessoa tiver dois cadastros (dois WhatsApp), os pets não são reconhecidos como do mesmo tutor.",
+    ],
+  },
   "fatura-tutor": {
     titulo: "Em aberto: fatura do tutor",
     serve:
       "Junta tudo o que o cliente ainda não pagou, de todos os pets: atendimentos, pacotes e leva e traz, com a data e o serviço.",
     passos: [
+      "Ela aparece na ficha do tutor, em Pagamentos pendentes e no Concluir (“Concluir e receber tudo junto”).",
       "Marque o que o cliente está pagando agora (vem tudo marcado).",
       "Toque em “Receber”, escolha a forma (dá para dividir) e a data.",
       "Confirme. Cada item ganha o seu lançamento no caixa, ligados ao mesmo recebimento.",

@@ -352,6 +352,17 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   plano pago) reparte do mais antigo ao mais novo chamando `register_booking_payment`/`register_package_payment`;
   todos os lançamentos ganham o mesmo `cash_entries.receipt_id` (GUC `genix.receipt_id`). Ficha: bloco “Em aberto”
   (`OpenItemsCard`) + “Receber”. Ajudas `visita-varios-pets` e `fatura-tutor`.
+- **Juntar pets do mesmo tutor e fatura única em toda tela (112, pedido de 30/12, nicho pet):** `tutorDays` (`lib/tutor-day.ts`,
+  puro) acha, de hoje em diante, o mesmo `customer_id` com 2+ pets ativos no mesmo dia que não são uma visita só. `TutorDayWatcher`
+  (nas 3 visões da Agenda, fora das listas; demo não) mostra a faixa do período e abre a janela sozinho na visão Dia ou quando o caso
+  acabou de surgir, esperando outra janela fechar; “Agora não” fica no aparelho (`localStorage`, volta se o horário mudar).
+  `joinTutorDay` só grava o `visit_id` (horário, valor e pacote não mudam); “escolher um horário para todos” abre depois o
+  Remarcar visita (99). Fatura: `TutorReceiveDialog` (`components/admin/clientes/tutor-receive-dialog.tsx`) é o **único** diálogo de
+  receber do tutor (ficha, Pagamentos pendentes e Concluir). Concluir: bloco “Mesmo tutor” (`getTutorBill`, matriz e recepção) com
+  “Concluir e receber tudo junto” = conclui como pendente e abre a fatura relida. Pagamentos pendentes: 1 cartão por tutor
+  (`TutorBillsList`) por `business_open_items(bid)` (112, só leitura; a regra do que está em aberto segue só em
+  `customer_open_items`), com o leva e traz; o Início conta por ela também. Sem a 112, vale a lista antiga. O tutor é o
+  cadastro: dois cadastros da mesma pessoa não se juntam. Ajuda `juntar-pets-tutor`.
 - **Lembrete único e visita na Agenda (99, nicho pet):** grupo do lembrete = agendamentos **confirmados do mesmo
   cliente no mesmo dia** (não só a visita; decisão de 15/12). Automático: `whatsapp_group_lead(id)` (o que começa
   primeiro) é o único que recebe confirmação/antes/véspera; os outros viram `skipped`/`MESMO_TUTOR` e voltam à fila se

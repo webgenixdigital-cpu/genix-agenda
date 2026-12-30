@@ -14,16 +14,20 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
-import { BadgePercent, Car, CheckCheck, Loader2, Plus, RefreshCw } from "lucide-react";
+import { BadgePercent, Car, CheckCheck, Loader2, PawPrint, Plus, RefreshCw } from "lucide-react";
 import { TRANSPORT_LABEL, attendeeText } from "@/lib/pets";
+import { useNicheFlags } from "@/components/admin/niche-flags";
+import { openItemsTotal, type TutorInvoice } from "@/components/admin/clientes/tutor-receive-dialog";
 import { toast } from "sonner";
 import {
   cancelSeriesFuture,
   completeBooking,
   getBookingPackageDue,
   getBookingTransportCharge,
+  getTutorBill,
   updateBookingStatus,
   type PackageDue,
+  type TutorBill,
   type TransportCharge,
   type PaymentPart,
 } from "@/app/admin/(painel)/agenda/actions";
@@ -44,6 +48,7 @@ import type { AgendaBooking, RescheduleProps } from "@/components/admin/agenda/b
 
 // Remarcar (calendário) e Registrar pagamento só baixam na 1ª vez que abrem (etapa 6: Início e Agenda mais leves)
 const RescheduleDialog = dynamic(() => import("@/components/admin/agenda/reschedule-dialog").then((m) => m.RescheduleDialog), { ssr: false });
+const TutorReceiveDialog = dynamic(() => import("@/components/admin/clientes/tutor-receive-dialog").then((m) => m.TutorReceiveDialog), { ssr: false });
 const RegisterPaymentDialog = dynamic(() => import("@/components/admin/register-payment-dialog").then((m) => m.RegisterPaymentDialog), { ssr: false });
 
 export type BookingDialogKind = "complete" | "edit" | "reschedule" | "cancel" | "cancel-series" | "reopen" | "payment";
@@ -262,6 +267,45 @@ function CompleteDialog({ active, open, onClose }: { active: Active; open: boole
   const pkgPay = splitSummary(pkgRows, due?.remaining ?? 0);
   const pkgInvalid = pkgRows.length > 0 && !pkgPay.valid;
 
+  // nicho pet: o que o tutor tem em aberto dos outros pets, para receber tudo numa fatura só
+  const { petMode } = useNicheFlags();
+  const [bill, setBill] = useState<TutorBill | null>(null);
+  const [invoice, setInvoice] = useState<TutorInvoice | null>(null);
+  const [receiveOpen, setReceiveOpen] = useState(false);
+  const fullAccess = active.ctx.fullAccess;
+  useEffect(() => {
+    if (!open || !petMode || !fullAccess) return;
+    let alive = true;
+    setBill(null);
+    void getTutorBill(b.id).then((r) => {
+      if (alive) setBill(r ?? null);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [open, petMode, fullAccess, b.id]);
+  const billTotal = bill ? openItemsTotal(bill.items) : 0;
+
+  /** Conclui deixando o valor em aberto e abre a fatura do tutor com tudo junto */
+  async function finishAndReceiveAll() {
+    if (!(await confirmFree())) return;
+    onClose();
+    start(async () => {
+      const r = await completeBooking(b.id, askMethod ? "pendente" : null);
+      if (!r) return; // demonstração: o servidor redirecionou
+      if (!r.ok) return void toast.error(r.error);
+      // relê depois de concluir: já com este atendimento, o leva e traz e um pacote que tenha renovado
+      const after = await getTutorBill(b.id);
+      if (!after || after.items.length === 0) {
+        toast.success("Atendimento concluído");
+        return;
+      }
+      toast.success("Atendimento concluído. Agora receba tudo junto.");
+      setInvoice({ customerId: after.customerId, customerName: after.customerName, items: after.items });
+      setReceiveOpen(true);
+    });
+  }
+
   /** partes do pacote (vazio = fica pendente) ou a mensagem do que falta preencher */
   function packageParts(): PaymentPart[] | undefined | string {
     if (!payPkg || !due || pkgRows.length === 0) return undefined;
@@ -474,6 +518,51 @@ function CompleteDialog({ active, open, onClose }: { active: Active; open: boole
             </div>
           )}
 
+          {/* nicho pet: fatura única do tutor */}
+          {bill && (bill.items.length > 0 || bill.sameDay.length > 0) && (
+            <div className="min-w-0 space-y-2 rounded-xl border border-primary/30 bg-secondary/50 p-3 text-sm" data-testid={`concluir-fatura-tutor-${b.id}`}>
+              <div className="flex items-start gap-2">
+                <PawPrint className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+                <p className="min-w-0 flex-1 font-semibold">Mesmo tutor: {bill.customerName}</p>
+                <Ajuda id="fatura-tutor" className="-my-2" />
+              </div>
+              {bill.items.length > 0 && (
+                <ul className="space-y-1">
+                  {bill.items.map((i) => (
+                    <li key={`${i.kind}-${i.id}`} className="flex justify-between gap-2">
+                      <span className="min-w-0 truncate">
+                        {i.pet_name ? `${i.pet_name}: ` : ""}
+                        {i.description} · {i.ref_date.slice(8, 10)}/{i.ref_date.slice(5, 7)}
+                      </span>
+                      <span className="shrink-0 text-muted-foreground">{brl(i.balance)}</span>
+                    </li>
+                  ))}
+                  <li className="flex justify-between gap-2 border-t pt-1 font-semibold">
+                    <span>Já em aberto</span>
+                    <span>{brl(billTotal)}</span>
+                  </li>
+                </ul>
+              )}
+              {bill.sameDay.length > 0 && (
+                <p className="text-xs text-muted-foreground" data-testid={`concluir-outros-pets-${b.id}`}>
+                  Ainda por concluir neste dia: {bill.sameDay.map((o) => `${o.pet} (${o.time})`).join(", ")}.
+                  {askMethod && " Para receber tudo junto no fim, toque em “Escolher depois”."}
+                </p>
+              )}
+              {bill.items.length > 0 && (
+                <Button
+                  variant="outline"
+                  className="h-auto min-h-11 w-full whitespace-normal bg-white"
+                  disabled={pending || !summary.info}
+                  onClick={finishAndReceiveAll}
+                  data-testid={`btn-concluir-receber-tudo-${b.id}`}
+                >
+                  Concluir e receber tudo junto ({brl(Math.round((charge + billTotal) * 100) / 100)})
+                </Button>
+              )}
+            </div>
+          )}
+
           {/* Desconto negociado na hora: direto aqui, sem abrir o Editar */}
           {summary.info && canDiscountHere && !discountOpen && (
             <Button
@@ -634,6 +723,13 @@ function CompleteDialog({ active, open, onClose }: { active: Active; open: boole
           )}
         </DialogContent>
       </Dialog>
+
+      <TutorReceiveDialog
+        open={receiveOpen}
+        onClose={() => setReceiveOpen(false)}
+        invoice={invoice}
+        today={active.ctx.reschedule?.today ?? todayISO()}
+      />
 
       {/* Editar por cima do Concluir: ao fechar, o Concluir continua aberto e recarrega o resumo */}
       <EditBookingDialog

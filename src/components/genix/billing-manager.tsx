@@ -60,7 +60,7 @@ export function BillingManager({ rows }: { rows: BillingOverview[] }) {
         {outOfSync === 0 ? "Todas as assinaturas estão com o valor esperado." : `${outOfSync} fora de sincronia.`} O valor no Asaas é lido
         agora, na abertura desta aba.
       </p>
-      <ul className="grid gap-3 md:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {rows.map((r) => {
           const bad = r.sync_status === "pendente" || !same(r.expected, r.asaas_value ?? r.amount);
           return (

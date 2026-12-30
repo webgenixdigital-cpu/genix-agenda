@@ -77,6 +77,10 @@
   p, li, summary, dd {
     text-wrap: pretty;
   }
+  /* o padrão do navegador (min-content) deixa o fieldset mais largo que a janela */
+  fieldset {
+    min-width: 0;
+  }
 }
 
 @layer components {
@@ -102,14 +106,30 @@
     transform: translate(-50%, -50%);
   }
 
-  /* Rolagem lateral só dentro do bloco (tabelas largas no celular), com sombra na borda que tem mais conteúdo */
-  .scroll-shadow-x {
-    overflow-x: auto;
-    background:
-      linear-gradient(to right, hsl(var(--card)) 30%, transparent) left / 2rem 100% no-repeat local,
-      linear-gradient(to left, hsl(var(--card)) 30%, transparent) right / 2rem 100% no-repeat local,
-      radial-gradient(farthest-side at 0 50%, rgb(28 25 23 / 0.18), transparent) left / 0.75rem 100% no-repeat scroll,
-      radial-gradient(farthest-side at 100% 50%, rgb(28 25 23 / 0.18), transparent) right / 0.75rem 100% no-repeat scroll;
+  /* Tabela que vira cartões quando a caixa dela é estreita: uma linha embaixo da outra, cada célula com o seu
+     título (data-label). Sem rolagem lateral; na impressão continua tabela. */
+  .stack-table {
+    container-type: inline-size;
+  }
+  @media screen {
+    @container (max-width: 760px) {
+      .stack-table thead { display: none; }
+      .stack-table table, .stack-table tbody, .stack-table tfoot, .stack-table tr { display: block; }
+      .stack-table tr { padding: 0.5rem 0; }
+      .stack-table td {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.125rem 0;
+      }
+      .stack-table td:not([data-label]):first-child { font-weight: 600; }
+      .stack-table td[data-label]::before {
+        content: attr(data-label);
+        text-align: left;
+        font-weight: 400;
+        color: hsl(var(--muted-foreground));
+      }
+    }
   }
 }
 

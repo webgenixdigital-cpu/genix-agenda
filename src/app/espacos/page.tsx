@@ -124,7 +124,7 @@ export default async function EspacosPage({ searchParams }: Props) {
         <section className="border-y bg-secondary/50">
           <div className="mx-auto max-w-6xl px-4 py-20 text-center md:px-6 md:py-24">
             <h2 className="text-3xl md:text-[42px]">Como agendar</h2>
-            <ol className="mt-10 grid gap-8 md:grid-cols-3">
+            <ol className="mt-10 grid grid-cols-1 gap-8 md:grid-cols-3">
               {HOW.map(({ icon: Icon, title, text }, i) => (
                 <li key={title} className="rounded-2xl bg-white p-6 md:p-7">
                   <span className="flex items-center justify-center gap-3">

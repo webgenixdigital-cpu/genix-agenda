@@ -113,7 +113,7 @@ export function NixAtendenteCard(p: NixAtendenteCardProps) {
           className="relative overflow-hidden rounded-2xl bg-[#1C1917] bg-none p-5 text-[#F5D9B4] sm:p-6"
           data-testid="nix-atendente-destaque"
         >
-          <div className="grid items-center gap-5 sm:grid-cols-[1fr_auto]">
+          <div className="grid grid-cols-1 items-center gap-5 sm:grid-cols-[1fr_auto]">
             <div className="min-w-0">
               <p className="text-xs font-semibold uppercase tracking-wide text-[#F2C078]">{T.promo.kicker}</p>
               <p className="mt-1 font-heading text-2xl leading-tight text-white sm:text-3xl">{T.promo.headline}</p>
@@ -132,7 +132,7 @@ export function NixAtendenteCard(p: NixAtendenteCardProps) {
             />
           </div>
 
-          <ul className="mt-5 grid gap-3 sm:grid-cols-3" data-testid="nix-atendente-vantagens">
+          <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3" data-testid="nix-atendente-vantagens">
             {T.promo.highlights.map(({ title, text }, i) => {
               const Icon = HIGHLIGHT_ICONS[i] ?? Sparkles;
               return (

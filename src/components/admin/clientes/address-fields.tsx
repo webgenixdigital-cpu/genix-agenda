@@ -48,7 +48,7 @@ export function AddressFields({
             onChange={(e) => set({ number: e.target.value })} data-testid={`${testPrefix}-numero`} />
         </div>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor={`${id}-bairro`}>Bairro</Label>
           {options.length > 0 && (
@@ -89,7 +89,7 @@ export function AddressFields({
             onChange={(e) => set({ complement: e.target.value })} data-testid={`${testPrefix}-complemento`} />
         </div>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor={`${id}-ref`}>Referência (opcional)</Label>
           <Input id={`${id}-ref`} className="h-11" maxLength={120} placeholder="ex.: portão azul" value={v.ref}

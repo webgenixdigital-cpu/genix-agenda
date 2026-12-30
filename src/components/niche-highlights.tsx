@@ -8,23 +8,20 @@ export function NicheHighlights({
   niches,
   activeId,
   basePath = "/explorar",
-  singleRow = false,
   className,
 }: {
   niches: Niche[];
   activeId?: string;
   /** destino de cada círculo: `${basePath}/${id}` */
   basePath?: string;
-  /** uma linha só: rolagem lateral no celular, centralizada no desktop */
-  singleRow?: boolean;
   className?: string;
 }) {
   // sem repetição, mesmo que a lista venha duplicada
   const list = niches.filter((n, i) => niches.findIndex((x) => x.id === n.id) === i);
 
   return (
-    <nav aria-label="Tipos de atendimento" className={cn("-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0", className)}>
-      <ul className={cn("flex gap-4 pb-2", singleRow ? "mx-auto w-max flex-nowrap md:gap-5" : "md:flex-wrap md:gap-5")}>
+    <nav aria-label="Tipos de atendimento" className={className}>
+      <ul className="flex flex-wrap justify-center gap-x-2 gap-y-4 pb-2 md:justify-start md:gap-5">
         {list.map((n) => {
           const active = n.id === activeId;
           return (

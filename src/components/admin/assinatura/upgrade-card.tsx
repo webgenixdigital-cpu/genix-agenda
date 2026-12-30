@@ -37,11 +37,11 @@ export function UpgradeCard({
       data-testid={`card-upgrade-${where}`}
     >
       {plan.billing === "gratis" && !plan.freeOver && <p className="copy text-sm text-muted-foreground">{PLAN_PROMISE.freeIsBasic}</p>}
-      <div className="mt-4 grid gap-5 sm:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2">
         {(["profissional", "equipe"] as const).map((k) => (
           <div key={k} data-testid={`upgrade-lista-${k}-${where}`}>
             <p className="font-semibold">{k === "profissional" ? "O Profissional acrescenta" : "O Equipe acrescenta (além do Profissional)"}</p>
-            <ul className="mt-2 grid gap-1.5 text-sm">
+            <ul className="mt-2 grid grid-cols-1 gap-1.5 text-sm">
               {lists[k].map((item) => (
                 <li key={item} className="flex gap-2">
                   <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden /> {item}

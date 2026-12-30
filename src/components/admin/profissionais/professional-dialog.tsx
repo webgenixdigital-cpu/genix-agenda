@@ -139,7 +139,7 @@ export function ProfessionalDialog({
             submit();
           }}
         >
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="pf-name">Nome</Label>
               <Input id="pf-name" className="h-11" value={name} onChange={(e) => setName(e.target.value.slice(0, 60))} data-testid="input-profissional-nome" />
@@ -177,7 +177,7 @@ export function ProfessionalDialog({
             />
           </div>
 
-          <div className={cn("grid gap-3", teamFeatures && "sm:grid-cols-[1fr_120px]")}>
+          <div className={cn("grid grid-cols-1 gap-3", teamFeatures && "sm:grid-cols-[1fr_120px]")}>
             <div className="space-y-1.5">
               <Label htmlFor="pf-spec">Especialidades (separe por vírgula)</Label>
               <Input id="pf-spec" className="h-11" placeholder="Cortes, Coloração" value={specialties} onChange={(e) => setSpecialties(e.target.value)} />
@@ -219,7 +219,7 @@ export function ProfessionalDialog({
             </label>
 
             {!allServices && (
-              <div className="grid gap-2 border-t pt-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2 border-t pt-3 sm:grid-cols-2">
                 {services.map((s) => {
                   const on = selected.includes(s.id);
                   return (

@@ -196,7 +196,7 @@ export function RenewalDialog({ data, businessName, slug }: { data: RenewalNotic
           </div>
         </dl>
 
-        <div className="grid gap-2">
+        <div className="grid grid-cols-1 gap-2">
           {invoiceUrl ? (
             <Button asChild className="h-12 w-full text-base" data-testid="btn-pagar-renovacao">
               <a href={invoiceUrl} target="_blank" rel="noopener noreferrer" onClick={() => (wentToPay.current = true)}>
@@ -215,7 +215,7 @@ export function RenewalDialog({ data, businessName, slug }: { data: RenewalNotic
               {checking ? T.checking : T.paid}
             </Button>
             {blocked ? (
-              <Button asChild variant="outline" className="h-11" data-testid="btn-bloqueio-assinatura">
+              <Button asChild variant="outline" className="h-auto min-h-11 whitespace-normal text-center" data-testid="btn-bloqueio-assinatura">
                 <Link href={SUBSCRIPTION_PATH}>{T.blocked.plan}</Link>
               </Button>
             ) : (

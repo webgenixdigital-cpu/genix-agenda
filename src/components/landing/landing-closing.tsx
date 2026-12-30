@@ -48,7 +48,7 @@ export function ClosingCta() {
   const c = LANDING_CLOSING;
   return (
     <section className="overflow-hidden pt-16 art-bg-dark text-[#f3ece4] md:pt-24" data-testid="secao-fechamento">
-      <div className={`${lpWrap} grid items-center gap-10 text-center min-[761px]:grid-cols-[1.1fr_0.9fr] min-[761px]:text-left`}>
+      <div className={`${lpWrap} grid grid-cols-1 items-center gap-10 text-center min-[761px]:grid-cols-[1.1fr_0.9fr] min-[761px]:text-left`}>
         <div>
           <h2 className="text-[length:clamp(32px,4.6vw,54px)] font-bold leading-[1.12] text-white">{c.title}</h2>
           <p className="mb-7 mt-5 text-[19px] text-[#F5D9B4]">{c.nix}</p>

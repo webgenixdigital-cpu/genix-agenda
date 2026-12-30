@@ -79,7 +79,7 @@ export default async function FaturamentoPage() {
       )}
 
       {/* Receita */}
-      <section className="grid gap-4 sm:grid-cols-3">
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Stat label={`Mês atual (${monthLabel(current)})`} value={month.base} total={usesPartner ? month.income : null} testId="faturamento-mes" />
         <Stat label={`Ano de ${year}`} value={ytd.base} total={usesPartner ? ytd.income : null} testId="faturamento-ano" />
         <Stat label="Últimos 12 meses" value={last12.base} total={usesPartner ? last12.income : null} testId="faturamento-12-meses" />
@@ -143,7 +143,7 @@ export default async function FaturamentoPage() {
           bodyClassName="space-y-3 p-5 md:p-6"
           data-testid="painel-salao-parceiro"
         >
-          <dl className="grid gap-3 sm:grid-cols-3">
+          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Line label="Receita total" value={ytd.income} />
             <Line label="Repasse aos parceiros" value={ytd.partner} />
             <Line label="Cota-parte do salão" value={ytd.salonShare} strong />

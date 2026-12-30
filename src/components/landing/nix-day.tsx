@@ -27,7 +27,7 @@ export function NixDay() {
   }
 
   return (
-    <div className="lp-reveal grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-12" data-testid="nix-dia">
+    <div className="lp-reveal grid grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-12" data-testid="nix-dia">
       <div role="tablist" aria-label={d.label} onKeyDown={onKey} className="grid grid-cols-2 gap-3 lg:grid-cols-1">
         {d.moments.map((m, i) => (
           <button

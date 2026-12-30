@@ -31,7 +31,7 @@ export function PainsSection() {
     <section className={`${lpSection} art-bg-alt`} data-testid="secao-dores">
       <div className={lpWrap}>
         <SectionHead title={p.title} text={p.lead} />
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {p.items.map((d) => (
             <a
               key={d.href}

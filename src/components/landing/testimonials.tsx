@@ -32,7 +32,7 @@ export function Testimonials() {
           </a>
         </div>
 
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {p.reviews.map((r) => (
             <figure key={r.name} className={`lp-reveal ${lpCard}`}>
               <p className="mb-4 text-base">

@@ -267,11 +267,11 @@ export function AdjustDateDialog({
               </div>
             )}
 
-            <div className="grid gap-4 sm:grid-cols-[auto_minmax(0,1fr)]">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-[auto_minmax(0,1fr)]">
               <Calendar
                 mode="single"
                 locale={ptBR}
-                className="mx-auto rounded-xl border sm:mx-0"
+                className="mx-auto rounded-xl border max-[359px]:border-0 sm:mx-0"
                 selected={parseISO(day)}
                 defaultMonth={parseISO(day)}
                 key={day.slice(0, 7)}
@@ -362,7 +362,7 @@ export function AdjustDateDialog({
               )}
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="ajustar-outro-horario">Outro horário (opcional)</Label>
                 <Input
@@ -396,7 +396,7 @@ export function AdjustDateDialog({
             {t.kind === "hold" && (
               <div className="space-y-2 rounded-xl border p-3" data-testid="ajustar-escopo">
                 <Label>Aplicar em</Label>
-                <div className="grid gap-2 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {([[false, "Só esta data"], [true, "Todas as datas da renovação"]] as const).map(([v, label]) => (
                     <button
                       key={String(v)}

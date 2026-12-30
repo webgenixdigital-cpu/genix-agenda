@@ -248,7 +248,7 @@ export function ReceptionSection({ members, canInvite }: { members: AccessInfo[]
       {members.length === 0 ? (
         <p className="rounded-2xl border border-dashed bg-white p-5 text-sm text-muted-foreground">Nenhuma pessoa na recepção.</p>
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {members.map((m) => (
             <PanelCard key={m.userId} as="li" headingLevel={3} title={m.name} icon={ConciergeBell} bodyClassName="p-4">
               <AccessStatus info={m} />

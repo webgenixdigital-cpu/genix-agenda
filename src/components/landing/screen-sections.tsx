@@ -96,7 +96,7 @@ export function MoneySection() {
     <section id="dinheiro" className={`${lpSection} scroll-mt-[72px] art-bg`} data-testid="secao-dinheiro">
       <div className={lpWrap}>
         <SectionHead title={m.title} />
-        <div className="grid gap-6 min-[761px]:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 min-[761px]:grid-cols-2">
           {panels.map((p) => (
             <div key={p.title} className={cn("flex flex-col items-start overflow-hidden rounded-[30px] px-6 pt-7 lg:px-11 lg:pt-11", p.tone)}>
               <p className={cn(lpSeloGreen, "mb-4 -rotate-1 bg-white text-sm")}>{p.q}</p>
@@ -123,7 +123,7 @@ export function PriceSection() {
       <div className={lpWrap}>
         <SectionHead title={p.title} text={p.lead} dark />
         <Image src="/landing/preco.webp" alt={p.alt} width={2260} height={1800} sizes="(min-width: 960px) 960px, 100vw" className="mx-auto mb-9 h-auto w-full max-w-[960px]" />
-        <div className="grid gap-7 min-[761px]:grid-cols-3">
+        <div className="grid grid-cols-1 gap-7 min-[761px]:grid-cols-3">
           {p.steps.map((s) => (
             <div key={s.title} className="lp-reveal">
               <h3 className="mb-2 text-[22px] font-bold text-[#F2C078]">{s.title}</h3>
@@ -144,7 +144,7 @@ export function MoreSection() {
     <section className={`${lpSection} art-bg`} data-testid="secao-mais-recursos">
       <div className={lpWrap}>
         <SectionHead title={m.title} />
-        <ul className="grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
           {m.items.map((i) => (
             <li key={i.title} className="border-t border-[#d9b98f] pb-6 pt-5">
               <h3 className="text-[21px] font-bold">{i.title}</h3>

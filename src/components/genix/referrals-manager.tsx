@@ -69,7 +69,7 @@ export function ReferralsManager({ rows }: { rows: GenixReferral[] }) {
         {rows.length} {rows.length === 1 ? "indicação" : "indicações"} · {count("guardado")} guardados · {count("aplicado")} aplicados ·{" "}
         {count("cancelado")} cancelados · {count("bloqueado")} bloqueados
       </p>
-      <ul className="grid gap-3 md:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {rows.map((r) => (
           <li
             key={r.id}

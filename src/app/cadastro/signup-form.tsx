@@ -249,7 +249,7 @@ export function SignupForm({
           <p className="text-xs text-muted-foreground">Usamos para sugerir os serviços mais comuns do seu tipo de espaço.</p>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label>Segmento</Label>
             <Select

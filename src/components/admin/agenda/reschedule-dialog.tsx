@@ -379,7 +379,7 @@ export function RescheduleDialog({
                   <Label>Aplicar em</Label>
                   <Ajuda id="remarcar-proximas" />
                 </div>
-                <div className="grid gap-2 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {([
                     ["one", "Só esta data"],
                     ["following", following === null ? "Esta e as próximas (…)" : `Esta e as próximas (${following})`],

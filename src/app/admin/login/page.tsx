@@ -12,7 +12,7 @@ export default function LoginPage({ searchParams }: Props) {
   const next = searchParams.next?.startsWith("/admin") ? searchParams.next : "/admin";
 
   return (
-    <div className="grid min-h-svh lg:grid-cols-2">
+    <div className="grid grid-cols-1 min-h-svh lg:grid-cols-2">
       {/* ---------- PAINEL INSTITUCIONAL ---------- */}
       <aside className="relative hidden flex-col justify-between bg-foreground p-12 text-background lg:flex">
         <Link href="/" className="flex min-h-11 w-fit items-center" data-testid="link-home-aside">

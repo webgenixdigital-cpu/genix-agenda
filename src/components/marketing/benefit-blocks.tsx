@@ -59,7 +59,7 @@ const TAG: Record<PlanKind, string> = {
 
 export function BenefitBlocks({ className }: { className?: string }) {
   return (
-    <div className={cn("grid gap-8 lg:grid-cols-3", className)}>
+    <div className={cn("grid grid-cols-1 gap-8 lg:grid-cols-3", className)}>
       {BLOCKS.map(({ icon: Icon, title, text, items }) => (
         <div key={title} className="flex flex-col rounded-2xl border bg-card p-6 text-center md:p-7" data-testid={`bloco-${title.split(" ")[0].toLowerCase()}`}>
           <span className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-secondary text-primary">

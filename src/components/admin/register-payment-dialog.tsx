@@ -113,7 +113,7 @@ export function RegisterPaymentDialog({
 
         <div className="space-y-4">
           {balance ? (
-            <dl className="grid grid-cols-3 gap-2 rounded-xl border p-3 text-center text-sm" data-testid="saldo-pagamento">
+            <dl className="grid grid-cols-3 gap-1 rounded-xl border px-1 py-3 text-center text-sm max-[359px]:text-[13px] sm:gap-2 sm:px-3" data-testid="saldo-pagamento">
               <div className="min-w-0">
                 <dt className="text-xs text-muted-foreground">Total</dt>
                 <dd className="font-semibold">{brl(balance.total)}</dd>

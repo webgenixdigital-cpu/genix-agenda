@@ -174,7 +174,7 @@ export function RoutesBoard({ businessId, groups, drivers, canManage }: {
                 </div>
 
                 {canManage ? (
-                  <div className="grid gap-2 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <Select value={g.driverId ?? NONE} disabled={pending}
                       onValueChange={(v) => run(() => assignDriver(g.routeIds, v === NONE ? null : v), "Motorista atualizado")}>
                       <SelectTrigger className="h-11" aria-label="Motorista" data-testid="select-parada-motorista"><SelectValue /></SelectTrigger>

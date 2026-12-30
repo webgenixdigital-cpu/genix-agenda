@@ -138,7 +138,7 @@ export default async function ExplorarNichoPage({ params, searchParams }: Props)
           </div>
         </section>
 
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 md:px-6 lg:grid-cols-[1fr_300px]">
+        <div className="mx-auto grid grid-cols-1 max-w-6xl gap-8 px-4 py-10 md:px-6 lg:grid-cols-[1fr_300px]">
           {/* ---------- RESULTADOS ---------- */}
           <section id="resultados" className="scroll-mt-20">
             <h2 className="text-2xl">

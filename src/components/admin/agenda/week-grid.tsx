@@ -21,8 +21,9 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { addDaysISO } from "@/lib/dates";
 import { brl } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
-import { blockAppliesOn, sessionCount, type AgendaBlock, type AgendaHour, type AgendaItem } from "@/lib/agenda";
-import { OVERLAY_STYLE, PACKAGE_CHIP, PACKAGE_STRIPE, STATUS_STYLE, TRANSPORT_CHIP, visualStatus } from "@/components/admin/agenda/status-colors";
+import { blockAppliesOn, sessionCount, type AgendaBlock, type AgendaHold, type AgendaHour, type AgendaItem } from "@/lib/agenda";
+import { HoldChip, HoldDetails, HOLD_TEXT, holdName } from "@/components/admin/agenda/hold-card";
+import { HOLD_STYLE, OVERLAY_STYLE, PACKAGE_CHIP, PACKAGE_STRIPE, STATUS_STYLE, TRANSPORT_CHIP, visualStatus } from "@/components/admin/agenda/status-colors";
 import { cn } from "@/lib/utils";
 
 // ---------------------------------------------------------------------
@@ -34,6 +35,8 @@ type Props = {
   bookings: AgendaItem[];
   sessionLabel: Record<string, string>;
   blocks: AgendaBlock[];
+  /** 110: horários reservados para a renovação de pacotes */
+  holds: AgendaHold[];
   hours: AgendaHour[];
   slotStep: number;
   professionals: { id: string; name: string }[];
@@ -60,15 +63,16 @@ const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 const toTime = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const weekdayOf = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay();
 
-type Placed = { b: AgendaItem; start: number; end: number; lane: number; lanes: number };
+type Timed = { start_time: string; end_time: string };
+type Placed<T extends Timed = AgendaItem> = { b: T; start: number; end: number; lane: number; lanes: number };
 
 /** Lado a lado: agrupa os que se cruzam e divide a largura em faixas */
-function placeOverlaps(items: AgendaItem[]): Placed[] {
+function placeOverlaps<T extends Timed>(items: T[]): Placed<T>[] {
   const sorted = items
     .map((b) => ({ b, start: toMin(b.start_time), end: toMin(b.end_time) }))
     .sort((x, y) => x.start - y.start || y.end - x.end);
-  const out: Placed[] = [];
-  let group: Placed[] = [];
+  const out: Placed<T>[] = [];
+  let group: Placed<T>[] = [];
   let groupEnd = -1;
   const flush = () => {
     const lanes = Math.max(1, ...group.map((g) => g.lane + 1));
@@ -102,13 +106,15 @@ type Drag = {
 // PARTE 2 — Componente
 // ---------------------------------------------------------------------
 export function WeekGrid(props: Props) {
-  const { weekStart, today, bookings, blocks, hours, slotStep, professionals, selectedProfessional } = props;
+  const { weekStart, today, bookings, blocks, holds, hours, slotStep, professionals, selectedProfessional } = props;
   const router = useRouter();
   const [, startTransition] = useTransition();
 
   // guarda só o id: o diálogo acompanha a lista nova (cancelado some, remarcado atualiza)
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = selectedId ? bookings.find((b) => b.id === selectedId) ?? null : null;
+  const [holdId, setHoldId] = useState<string | null>(null);
+  const openHold = holdId ? holds.find((h) => h.id === holdId) ?? null : null;
   // cancelados na hora (antes da resposta do servidor)
   const [hiddenIds, setHiddenIds] = useState<string[]>([]);
   const [newSlot, setNewSlot] = useState<{ date: string; time: string; professionalId: string | null } | null>(null);
@@ -155,12 +161,13 @@ export function WeekGrid(props: Props) {
         open: closed ? null : toMin(h!.open_time!),
         close: closed ? null : toMin(h!.close_time!),
         items,
+        holds: holds.filter((h) => h.hold_date === date),
         blocks: dayBlocks,
       };
     });
 
     // dia fechado só some se não tiver nada (encaixe num domingo fechado aparece)
-    const visible = days.filter((d) => !d.closed || d.items.length > 0 || d.blocks.length > 0);
+    const visible = days.filter((d) => !d.closed || d.items.length > 0 || d.holds.length > 0 || d.blocks.length > 0);
 
     // faixa = expediente ∪ agendamentos ∪ bloqueios com horário (encaixe às 20:30 aparece)
     const starts: number[] = [];
@@ -170,7 +177,7 @@ export function WeekGrid(props: Props) {
         starts.push(d.open);
         ends.push(d.close);
       }
-      d.items.forEach((b) => {
+      [...d.items, ...d.holds].forEach((b) => {
         starts.push(toMin(b.start_time));
         ends.push(toMin(b.end_time));
       });
@@ -188,7 +195,7 @@ export function WeekGrid(props: Props) {
     if (to <= from) to = from + slotStep;
 
     return { days: visible, from, to, rows: (to - from) / slotStep };
-  }, [weekStart, hours, bookings, blocks, selectedProfessional, slotStep]);
+  }, [weekStart, hours, bookings, blocks, holds, selectedProfessional, slotStep]);
 
   const { from, rows } = layout;
   const heightOf = (minutes: number) => (minutes / slotStep) * ROW;
@@ -327,7 +334,10 @@ export function WeekGrid(props: Props) {
 
             {/* dias */}
             {layout.days.map((d) => {
-              const placed = placeOverlaps(d.items.filter((b) => b.id !== moving?.id && !hiddenIds.includes(b.id)));
+              const placed = placeOverlaps<AgendaItem | AgendaHold>([
+                ...d.items.filter((b) => b.id !== moving?.id && !hiddenIds.includes(b.id)),
+                ...d.holds,
+              ]);
               const ghostMoving = moving && moving.date === d.date ? bookings.find((b) => b.id === moving.id) : null;
               const ghostDrag =
                 drag?.moved && drag.target?.date === d.date ? bookings.find((b) => b.id === drag.id) : null;
@@ -396,7 +406,21 @@ export function WeekGrid(props: Props) {
                   })}
 
                   {/* agendamentos */}
-                  {placed.map((p) => (
+                  {placed.map((placedItem) => {
+                    if ("hold_date" in placedItem.b) {
+                      return (
+                        <HoldBlock
+                          key={`reserva-${placedItem.b.id}`}
+                          p={placedItem as Placed<AgendaHold>}
+                          top={topOf(placedItem.start)}
+                          height={heightOf(placedItem.end - placedItem.start)}
+                          color={props.showProfessionalColors ? colorOf.get(placedItem.b.professional_id) : undefined}
+                          onClick={() => setHoldId(placedItem.b.id)}
+                        />
+                      );
+                    }
+                    const p = placedItem as Placed;
+                    return (
                     <BookingBlock
                       key={p.b.id}
                       p={p}
@@ -418,7 +442,8 @@ export function WeekGrid(props: Props) {
                         setSelectedId(p.b.id);
                       }}
                     />
-                  ))}
+                    );
+                  })}
 
                   {/* destino do arraste / remarcação aguardando o servidor */}
                   {ghostDrag && drag?.target && (
@@ -518,6 +543,30 @@ export function WeekGrid(props: Props) {
         </DialogContent>
       </Dialog>
 
+      {/* 110: reserva da renovação */}
+      <Dialog open={!!openHold} onOpenChange={(o) => !o && setHoldId(null)}>
+        <DialogContent className="max-w-lg rounded-2xl" data-testid="dialogo-reserva">
+          {openHold && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="font-heading text-2xl">{holdName(openHold)}</DialogTitle>
+                <DialogDescription>
+                  {format(parseISO(openHold.hold_date), "EEEE, dd/MM", { locale: ptBR })} ·{" "}
+                  {openHold.start_time.slice(0, 5)}–{openHold.end_time.slice(0, 5)}
+                </DialogDescription>
+              </DialogHeader>
+              <div><HoldChip /></div>
+              <HoldDetails
+                key={openHold.id}
+                hold={openHold}
+                canRelease={props.canEdit && (props.reschedule?.canChooseProfessional ?? false)}
+                onReleased={() => setHoldId(null)}
+              />
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
       {/* novo agendamento num horário vazio (reaproveita o diálogo da Agenda) */}
       <NewBookingDialog
         defaultDate={newSlot?.date ?? today}
@@ -537,6 +586,40 @@ export function WeekGrid(props: Props) {
 // ---------------------------------------------------------------------
 // PARTE 3 — Subcomponentes
 // ---------------------------------------------------------------------
+function HoldBlock(props: { p: Placed<AgendaHold>; top: number; height: number; color?: string; onClick: () => void }) {
+  const { b: h, lane, lanes } = props.p;
+  const compact = props.height < 60;
+  return (
+    <button
+      type="button"
+      className={cn(
+        "absolute z-[2] overflow-hidden rounded-lg px-1.5 py-1 text-left text-xs hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+        HOLD_STYLE
+      )}
+      style={{
+        top: props.top + 1,
+        height: Math.max(props.height - 2, 24),
+        left: `calc(${(lane / lanes) * 100}% + 2px)`,
+        width: `calc(${100 / lanes}% - 4px)`,
+        borderLeft: props.color ? `4px solid ${props.color}` : undefined,
+      }}
+      onClick={props.onClick}
+      aria-label={`${h.start_time.slice(0, 5)} a ${h.end_time.slice(0, 5)}, ${holdName(h)}, ${h.service_name}. ${HOLD_TEXT}`}
+      data-testid={`bloco-reserva-${h.id}`}
+    >
+      <p className="truncate font-semibold">
+        {h.start_time.slice(0, 5)}–{h.end_time.slice(0, 5)} {compact && <span className="font-normal">{holdName(h)}</span>}
+      </p>
+      {!compact && (
+        <>
+          <p className="truncate font-medium">{holdName(h)}</p>
+          <p className="line-clamp-2 leading-tight">Reservado, aguardando renovação</p>
+        </>
+      )}
+    </button>
+  );
+}
+
 function BookingBlock(props: {
   p: Placed;
   top: number;

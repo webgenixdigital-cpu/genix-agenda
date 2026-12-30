@@ -404,6 +404,17 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   renovação que falhou: “Renovar agora” na ficha → `package_renew_now` (matriz/recepção; `package_renew_core(p, true)`,
   datas a partir da última da série ou de hoje; erros `CICLO_EM_ANDAMENTO`, `JA_RENOVADO`, `RENOVACAO_PARADA`...).
   Ajuda `renovacao-automatica`.
+- **Horário fixo reservado para a renovação (110, pedido de 30/12):** pacote com `auto_renew` e datas fixas segura na agenda as datas
+  depois da última sessão: `package_holds` (1 linha por data; `issue` null = reservada, senão o motivo de não caber, aviso na ficha).
+  **Não é agendamento** (fora de caixa, saldo, relatórios e WhatsApp). Vale o próximo ciclo inteiro e, se curto, até 90 dias à
+  frente. Só o banco escreve: `package_holds_refresh(pacote)`, por gatilhos **adiados para o fim da transação** (`package_holds_touch`
+  em `bookings`, `customer_packages`, `booking_series`, `businesses`) e pelo cron `reservas-renovacao` (03:40). Ocupa o horário por
+  `slot_conflicts_block` (= `slot_has_block` or `slot_has_hold`); `booking_slot_issue_except` separa `RESERVADO` de `BLOQUEIO` e ignora a
+  reserva do próprio pacote (Remarcar). **Datas da renovação = datas reservadas** (`package_series_visits`/`package_series_dates`,
+  usadas também pelo `package_renew_core`): dia fixo = o da `booking_series.start_date` (sessão mudada só naquele dia não muda;
+  “Esta e as próximas” muda), só datas futuras, quantidade = `occurrences` da série. Liberar uma data: `package_hold_release`
+  (matriz/recepção; guarda em `package_hold_releases` para não voltar). Tela: rosa tracejado (`HOLD_STYLE`), `HoldCard`/`HoldDetails`
+  (`components/admin/agenda/hold-card.tsx`) em Dia, Semana e Mês. Ajuda `reserva-renovacao`.
 - **Editar pacote vendido (73):** botão “Editar” no card da ficha (`EditPackageDialog`, matriz/recepção,
   Profissional+, não cancelado). `edit_customer_package(p, preço|null, [{item_id, sessions}])`: sessões por serviço
   entre o reservado (`package_item_used`) e 100, total ≤ 100 (`SESSOES_ABAIXO_DO_USADO`/`SESSOES_INVALIDAS`);

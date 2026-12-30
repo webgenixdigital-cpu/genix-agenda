@@ -38,3 +38,7 @@ export const PACKAGE_STRIPE = "border-r-4 border-r-teal-500";
 export const PACKAGE_CHIP = "inline-flex items-center gap-1 rounded-full bg-teal-600 font-bold text-white";
 /** leva e traz em destaque */
 export const TRANSPORT_CHIP = "inline-flex items-center gap-1 rounded-full bg-sky-100 font-semibold text-sky-900";
+/** 110: horário reservado para a renovação do pacote — rosa tracejado, cor que nenhum status usa */
+export const HOLD_STYLE = "border-2 border-dashed border-pink-400 bg-pink-50 text-pink-950";
+export const HOLD_DOT = "bg-pink-500";
+export const HOLD_CHIP = "inline-flex items-center gap-1 rounded-full bg-pink-600 font-bold text-white";

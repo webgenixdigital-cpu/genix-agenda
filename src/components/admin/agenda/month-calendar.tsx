@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { CalendarPlus, Car, ChevronLeft, ChevronRight, Clock, Layers, Layers2, Package, Repeat, X } from "lucide-react";
+import { CalendarClock, CalendarPlus, Car, ChevronLeft, ChevronRight, Clock, Layers, Layers2, Package, Repeat, X } from "lucide-react";
 import { attendeeName } from "@/lib/pets";
 import { BlockNotice, BookingCard } from "@/components/admin/agenda/booking-card";
 import { NewBookingDialog } from "@/components/admin/agenda/new-booking-dialog";
@@ -20,9 +20,11 @@ import {
   monthTitle,
   sessionCount,
   type AgendaBlock,
+  type AgendaHold,
   type AgendaItem,
 } from "@/lib/agenda";
-import { OVERLAY_STYLE, PACKAGE_STRIPE, STATUS_DOT, STATUS_STYLE, visualStatus } from "@/components/admin/agenda/status-colors";
+import { HoldCard, HOLD_TEXT, holdName } from "@/components/admin/agenda/hold-card";
+import { HOLD_DOT, HOLD_STYLE, OVERLAY_STYLE, PACKAGE_STRIPE, STATUS_DOT, STATUS_STYLE, visualStatus } from "@/components/admin/agenda/status-colors";
 import { GroomingIcon } from "@/components/admin/agenda/grooming-badge";
 import { cn } from "@/lib/utils";
 
@@ -35,6 +37,8 @@ type Props = {
   bookings: AgendaItem[];
   sessionLabel: Record<string, string>;
   blocks: AgendaBlock[];
+  /** 110: horários reservados para a renovação de pacotes */
+  holds: AgendaHold[];
   services: { id: string; name: string; price: number; duration_min: number; kind?: string | null }[];
   professionals: { id: string; name: string }[];
   /** profissional filtrado (staff: sempre o próprio) */
@@ -45,15 +49,15 @@ type Props = {
   reschedule: RescheduleProps;
 };
 
-type Day = { date: string; inMonth: boolean; items: AgendaItem[]; blocks: AgendaBlock[]; active: number };
+type Day = { date: string; inMonth: boolean; items: AgendaItem[]; holds: AgendaHold[]; blocks: AgendaBlock[]; active: number };
 
 const WEEKDAYS = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
 const STATUS_ORDER = ["in_service", "pending", "confirmed", "completed", "cancelled"];
 const MAX_ITEMS = 3;
 
 /** Dias da grade com os agendamentos e bloqueios de cada um (1 passada nos agendamentos) */
-function useMonthDays(p: Pick<Props, "month" | "bookings" | "blocks" | "selectedProfessional">) {
-  const { month, bookings, blocks, selectedProfessional } = p;
+function useMonthDays(p: Pick<Props, "month" | "bookings" | "blocks" | "holds" | "selectedProfessional">) {
+  const { month, bookings, blocks, holds, selectedProfessional } = p;
   return useMemo(() => {
     const byDate = new Map<string, AgendaItem[]>();
     for (const b of bookings) {
@@ -72,18 +76,26 @@ function useMonthDays(p: Pick<Props, "month" | "bookings" | "blocks" | "selected
         date: d,
         inMonth: d.startsWith(month),
         items,
+        holds: holds.filter((h) => h.hold_date === d),
         blocks: proBlocks.filter((k) => blockAppliesOn(k, d)),
         active: items.filter((b) => b.status !== "cancelled").length,
       });
     }
     return days;
-  }, [month, bookings, blocks, selectedProfessional]);
+  }, [month, bookings, blocks, holds, selectedProfessional]);
 }
 
 function dayLabel(d: Day, today: string) {
   const n = d.items.length;
   const count = n === 0 ? "nenhum agendamento" : `${n} ${n === 1 ? "agendamento" : "agendamentos"}`;
-  return `${longDate(d.date)}${d.date === today ? " (hoje)" : ""}: ${count}${d.blocks.length ? ", com bloqueio" : ""}`;
+  return `${longDate(d.date)}${d.date === today ? " (hoje)" : ""}: ${count}${d.holds.length ? `, ${d.holds.length} ${d.holds.length === 1 ? "horário reservado" : "horários reservados"} para renovação` : ""}${d.blocks.length ? ", com bloqueio" : ""}`;
+}
+
+/** Agendamentos e reservas do dia na ordem do horário */
+function dayEntries(d: Day): ({ b: AgendaItem; h: null } | { b: null; h: AgendaHold })[] {
+  return [...d.items.map((b) => ({ b, h: null })), ...d.holds.map((h) => ({ b: null, h }))].sort((x, y) =>
+    (x.b ?? x.h!).start_time.localeCompare((y.b ?? y.h!).start_time)
+  );
 }
 
 const dayNumber = (iso: string) => Number(iso.slice(8, 10));
@@ -100,14 +112,17 @@ function DayList(props: Props & { day: Day; onNew: () => void }) {
         <CalendarPlus className="h-4 w-4" /> Novo agendamento
       </Button>
       <BlockNotice blocks={day.blocks} professionals={props.professionals} />
-      {day.items.length === 0 ? (
+      {day.items.length === 0 && day.holds.length === 0 ? (
         <div className="rounded-2xl border border-dashed bg-white p-8 text-center">
           <p className="font-heading text-xl">Dia livre</p>
           <p className="mt-1 text-sm text-muted-foreground">Nenhum atendimento com esses filtros.</p>
         </div>
       ) : (
         <ul className="space-y-3" data-testid="lista-dia-mes">
-          {day.items.map((b) => (
+          {dayEntries(day).map(({ b, h }) =>
+            h ? (
+              <HoldCard key={`reserva-${h.id}`} hold={h} canRelease={props.reschedule?.canChooseProfessional ?? false} />
+            ) : (
             <BookingCard
               key={b.id}
               booking={b}
@@ -117,7 +132,8 @@ function DayList(props: Props & { day: Day; onNew: () => void }) {
               fullAccess={props.fullAccess}
               reschedule={props.reschedule}
             />
-          ))}
+            )
+          )}
         </ul>
       )}
     </div>
@@ -166,7 +182,7 @@ export function MonthCalendar(props: Props) {
         </div>
         <div className="grid grid-cols-7">
           {days.map((d, i) => {
-            const extra = d.items.length - MAX_ITEMS;
+            const extra = d.items.length + d.holds.length - MAX_ITEMS;
             return (
               <button
                 key={d.date}
@@ -200,7 +216,19 @@ export function MonthCalendar(props: Props) {
                   </span>
                   {d.blocks.length > 0 && <span className="truncate text-[11px] text-stone-600">Bloqueio</span>}
                 </span>
-                {d.items.slice(0, MAX_ITEMS).map((b) => (
+                {dayEntries(d).slice(0, MAX_ITEMS).map(({ b, h }) =>
+                  h ? (
+                  <span
+                    key={`reserva-${h.id}`}
+                    className={cn("flex items-center gap-1 truncate rounded px-1 py-0.5 text-[11px] leading-tight", HOLD_STYLE)}
+                    title={HOLD_TEXT}
+                    data-testid={`reserva-mes-${h.id}`}
+                  >
+                    <span className="font-semibold">{h.start_time.slice(0, 5)}</span>
+                    <span className="truncate">{holdName(h)}</span>
+                    <CalendarClock className="ml-auto h-3 w-3 shrink-0" aria-label={HOLD_TEXT} />
+                  </span>
+                  ) : (
                   <span
                     key={b.id}
                     className={cn("flex items-center gap-1 truncate rounded border px-1 py-0.5 text-[11px] leading-tight", STATUS_STYLE[visualStatus(b)], b.overlay && OVERLAY_STYLE, b.customer_package_id && PACKAGE_STRIPE)}
@@ -225,7 +253,8 @@ export function MonthCalendar(props: Props) {
                       )}
                     </span>
                   </span>
-                ))}
+                  )
+                )}
                 {extra > 0 && (
                   <span className="px-1 text-[11px] font-semibold text-primary" data-testid={`mais-dia-${d.date}`}>
                     +{extra} mais
@@ -374,6 +403,7 @@ export function MobileCalendar(props: Props & { currentDate: string; showCancell
                         {statuses.map((s) => (
                           <span key={s} className={cn("h-1.5 w-1.5 rounded-full", STATUS_DOT[s])} />
                         ))}
+                        {d.holds.length > 0 && <span className={cn("h-1.5 w-1.5 rounded-full", HOLD_DOT)} />}
                       </span>
                       {d.items.length > 0 && (
                         <span className="text-[10px] leading-none text-muted-foreground">{d.items.length}</span>
@@ -394,6 +424,9 @@ export function MobileCalendar(props: Props & { currentDate: string; showCancell
                     <span className={cn("h-2 w-2 rounded-full", STATUS_DOT[s])} /> {label}
                   </li>
                 ))}
+                <li className="flex items-center gap-1.5">
+                  <span className={cn("h-2 w-2 rounded-full", HOLD_DOT)} /> Reservado (renovação)
+                </li>
                 <li className="flex items-center gap-1.5">
                   <span className="h-2 w-3 rounded-sm bg-stone-300" /> Bloqueio
                 </li>

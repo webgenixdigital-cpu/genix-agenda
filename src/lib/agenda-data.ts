@@ -5,7 +5,7 @@ import type { AdminContext } from "@/lib/admin";
 import { todayInZone } from "@/lib/dates";
 import { allows, getPlanContext } from "@/lib/plan";
 import type { RescheduleProps } from "@/components/admin/agenda/booking-actions";
-import type { AgendaBlock, AgendaHour, AgendaItem } from "@/lib/agenda";
+import type { AgendaBlock, AgendaHold, AgendaHour, AgendaItem } from "@/lib/agenda";
 import { PET_NICHE_ID } from "@/lib/pets";
 
 export { blockAppliesOn } from "@/lib/agenda";
@@ -70,7 +70,7 @@ export async function loadAgenda(ctx: AdminContext, wholeTeam: boolean, o: Optio
     return { data: rows };
   };
 
-  const [{ data: bookings }, { data: allServices }, { data: professionals }, { data: blocks }, { data: hours }, { data: comboItems }, plan] =
+  const [{ data: bookings }, { data: allServices }, { data: professionals }, { data: blocks }, { data: hours }, { data: comboItems }, plan, { data: holds }] =
     await Promise.all([
       allBookings(),
       supabase.from("services").select("id, kind, name, price, duration_min")
@@ -87,6 +87,22 @@ export async function loadAgenda(ctx: AdminContext, wholeTeam: boolean, o: Optio
         : Promise.resolve({ data: [] }),
       supabase.from("combo_items").select("combo_id, service_id").eq("business_id", business.id),
       getPlanContext(business.id),
+      // 110: horários reservados para a renovação (só sem filtro de status; antes da migration a tabela não existe)
+      o.pendingMode || o.status !== "all"
+        ? Promise.resolve({ data: [] })
+        : (() => {
+            const today = todayInZone(business.timezone);
+            const q = supabase
+              .from("package_holds")
+              .select("id, customer_package_id, customer_id, professional_id, professional_name, customer_name, pet_name, package_name, service_name, hold_date, start_time, end_time")
+              .eq("business_id", business.id)
+              .is("issue", null)
+              .gte("hold_date", o.from > today ? o.from : today)
+              .lte("hold_date", o.to)
+              .order("hold_date")
+              .order("start_time");
+            return o.prof === "all" ? q : q.eq("professional_id", o.prof);
+          })(),
     ]);
 
   // 84: tipo de tosa por serviço (consulta à parte: booking_items tem 2 ligações com services,
@@ -165,6 +181,7 @@ export async function loadAgenda(ctx: AdminContext, wholeTeam: boolean, o: Optio
     services,
     pros,
     blocks: (blocks ?? []) as AgendaBlock[],
+    holds: (holds ?? []) as AgendaHold[],
     hours: (hours ?? []) as AgendaHour[],
     reschedule,
   };

@@ -415,6 +415,15 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   “Esta e as próximas” muda), só datas futuras, quantidade = `occurrences` da série. Liberar uma data: `package_hold_release`
   (matriz/recepção; guarda em `package_hold_releases` para não voltar). Tela: rosa tracejado (`HOLD_STYLE`), `HoldCard`/`HoldDetails`
   (`components/admin/agenda/hold-card.tsx`) em Dia, Semana e Mês. Ajuda `reserva-renovacao`.
+- **Ajustar datas da renovação pela ficha (111, pedido de 30/12):** cada data reservada ou que não coube abre o `AdjustDateDialog`
+  (`components/admin/clientes/adjust-date-dialog.tsx`; actions em `clientes/hold-actions.ts`; matriz/recepção, Profissional+): horários
+  mais próximos (`package_hold_nearest`, ±7 dias), calendário com os livres do dia (`package_hold_slots`, tempo da reserva), agenda do dia
+  com “Remarcar” de quem está no caminho. `package_hold_move(pacote, data fixa, hora fixa, profissional, data, hora, p_all, p_fit)`: só a
+  data → `package_hold_moves` (chave = data FIXA + cliente + pet; a renovação marca na data trocada e a cadência não muda); `p_all` →
+  `booking_series.next_start` + horário (vale da renovação em diante; “Esta e as próximas” limpa). Não coube = nada é gravado. A reserva
+  é sempre achada pela data fixa (`package_holds.from_*`): o `id` muda quando ela é refeita. Vagou um horário (agendamento ou reserva) →
+  quem esperava tenta de novo na hora (`package_holds_waiting`). Ciclo já concluído que não renovou não segura horário. “Sessão sem
+  data” → “Agendar agora” no mesmo diálogo (`createManualBooking` com o pacote). Ajuda `ajustar-data-renovacao`.
 - **Editar pacote vendido (73):** botão “Editar” no card da ficha (`EditPackageDialog`, matriz/recepção,
   Profissional+, não cancelado). `edit_customer_package(p, preço|null, [{item_id, sessions}])`: sessões por serviço
   entre o reservado (`package_item_used`) e 100, total ≤ 100 (`SESSOES_ABAIXO_DO_USADO`/`SESSOES_INVALIDAS`);

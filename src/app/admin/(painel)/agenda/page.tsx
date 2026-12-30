@@ -9,6 +9,7 @@ import { monthOf, monthRange, monthTitle } from "@/lib/agenda";
 import { brl, longDate } from "@/lib/format";
 import { AgendaToolbar } from "@/components/admin/agenda/agenda-toolbar";
 import { BlockNotice, BookingCard, VisitGroup, visitGroups } from "@/components/admin/agenda/booking-card";
+import { HoldCard } from "@/components/admin/agenda/hold-card";
 import { MobileCalendar, MonthCalendar } from "@/components/admin/agenda/month-calendar";
 import { ViewPreference } from "@/components/admin/agenda/view-preference";
 import { WeekGrid } from "@/components/admin/agenda/week-grid";
@@ -120,6 +121,7 @@ export default async function AgendaPage({ searchParams }: Props) {
           bookings={data.list}
           sessionLabel={data.sessionLabel}
           blocks={data.blocks}
+          holds={data.holds}
           services={data.services}
           professionals={data.pros}
           selectedProfessional={prof === "all" ? null : prof}
@@ -178,6 +180,7 @@ export default async function AgendaPage({ searchParams }: Props) {
           bookings={data.list}
           sessionLabel={data.sessionLabel}
           blocks={data.blocks}
+          holds={data.holds}
           hours={data.hours}
           slotStep={(business as { slot_step_min?: number }).slot_step_min ?? 30}
           professionals={data.pros}
@@ -201,7 +204,7 @@ export default async function AgendaPage({ searchParams }: Props) {
   // celular: calendário do mês em janela tela cheia (?calendario=yyyy-mm)
   const calMonth = monthOf(searchParams.calendario);
 
-  const [{ list, sessionLabel, services, pros, blocks, reschedule }, monthData] = await Promise.all([
+  const [{ list, sessionLabel, services, pros, blocks, holds, reschedule }, monthData] = await Promise.all([
     loadAgenda(ctx, wholeTeam, {
       from: pendingMode ? today : date,
       to: date,
@@ -223,6 +226,8 @@ export default async function AgendaPage({ searchParams }: Props) {
     (acc[b.booking_date] ??= []).push(b);
     return acc;
   }, {});
+  // 110: horários reservados para renovação entram na ordem do dia (fora da contagem)
+  if (holds.length > 0) byDay[date] ??= [];
 
   const activeCount = list.filter((b) => b.status !== "cancelled").length;
   // sessão de pacote já foi paga na venda: não entra no previsto do dia
@@ -287,7 +292,7 @@ export default async function AgendaPage({ searchParams }: Props) {
 
       <BlockNotice blocks={dayBlocks} professionals={pros} />
 
-      {list.length === 0 && (
+      {list.length === 0 && holds.length === 0 && (
         <div className="rounded-2xl border border-dashed bg-white p-10 text-center">
           <p className="font-heading text-2xl">{pendingMode ? "Nenhum pedido pendente" : "Dia livre"}</p>
           <p className="mt-2 text-muted-foreground">
@@ -303,8 +308,15 @@ export default async function AgendaPage({ searchParams }: Props) {
           {pendingMode && <h2 className="font-sans text-sm font-semibold first-letter:uppercase">{longDate(day)}</h2>}
           <ul className="space-y-3">
             {/* 99: pets da mesma visita ficam juntos, com as ações da visita inteira */}
-            {visitGroups(items).map((g) =>
-              g.length === 1 ? (
+            {[
+              ...visitGroups(items).map((g) => ({ at: g[0].start_time, g, h: null })),
+              ...holds.filter((h) => h.hold_date === day).map((h) => ({ at: h.start_time, g: null, h })),
+            ]
+              .sort((x, y) => x.at.localeCompare(y.at))
+              .map(({ g, h }) =>
+              h ? (
+                <HoldCard key={`reserva-${h.id}`} hold={h} canRelease={role === "owner" || role === "reception"} />
+              ) : g.length === 1 ? (
                 <BookingCard
                   key={g[0].id}
                   booking={g[0]}
@@ -345,6 +357,7 @@ export default async function AgendaPage({ searchParams }: Props) {
           bookings={monthData.list}
           sessionLabel={monthData.sessionLabel}
           blocks={monthData.blocks}
+          holds={monthData.holds}
           services={monthData.services}
           professionals={monthData.pros}
           selectedProfessional={prof === "all" ? null : prof}

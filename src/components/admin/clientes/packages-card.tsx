@@ -84,6 +84,8 @@ export type CustomerPackage = {
   renewed: boolean;
   /** datas do ciclo que a renovação não conseguiu marcar */
   renewalSkipped: { date: string; time: string; services: string | null; issue: string | null }[];
+  /** 110: próximas datas seguradas para a renovação (issue = não coube) */
+  holds: { date: string; time: string; services: string; issue: string | null }[];
   /** era para renovar e não deu: MODELO_INATIVO | PLANO | MODELO_INVALIDO | ERRO */
   renewalFailed: string | null;
   /** 74: baixas manuais ativas (sessão usada fora da agenda) */
@@ -397,6 +399,29 @@ export function PackagesCard({
                         <li key={`${s.date}-${s.time}`}>
                           {br(s.date)} às {s.time}
                           {s.services ? ` · ${s.services}` : ""} — {SKIP_REASON[s.issue ?? ""] ?? "recusado pelo sistema"}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {/* 110: horário fixo segurado para a renovação */}
+                {p.holds.some((h) => !h.issue) && (
+                  <div className="mt-3 rounded-xl border-2 border-dashed border-pink-400 bg-pink-50 px-3 py-2 text-sm text-pink-950" data-testid={`reservas-pacote-${p.id}`}>
+                    <p className="flex items-center font-semibold">
+                      Próximas datas reservadas, aguardando a renovação <Ajuda id="reserva-renovacao" className="-my-2" />
+                    </p>
+                    <p className="text-xs">
+                      {p.holds.filter((h) => !h.issue).map((h) => `${br(h.date).slice(0, 5)} às ${h.time}`).join(" · ")}
+                    </p>
+                  </div>
+                )}
+                {p.holds.some((h) => h.issue) && (
+                  <div className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid={`reservas-sem-vaga-${p.id}`}>
+                    <p className="font-semibold">Datas da renovação que não deu para reservar:</p>
+                    <ul className="mt-1 space-y-0.5 text-xs">
+                      {p.holds.filter((h) => h.issue).map((h) => (
+                        <li key={`${h.date}-${h.time}`}>
+                          {br(h.date)} às {h.time} · {h.services} — {SKIP_REASON[h.issue ?? ""] ?? "horário indisponível"}
                         </li>
                       ))}
                     </ul>

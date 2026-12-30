@@ -759,12 +759,32 @@ const AJUDA_TEXTOS = {
     ],
     atencao: [
       "O pacote novo nasce com Pagamento pendente; nada entra no caixa até você receber.",
+      "As próximas datas já ficam reservadas na Agenda (rosa tracejado) até a renovação.",
       "Data com bloqueio ou horário ocupado não é marcada: aparece como aviso na ficha e a sessão fica para agendar.",
       "“Parar renovação” na ficha: o ciclo atual continua, só o próximo não nasce. Cancelar o pacote também para.",
       "Reabrir a última sessão desfaz a renovação se o ciclo novo ainda não tem sessão concluída nem pagamento; se tiver, ela é mantida.",
       "Ciclo que terminou sem todas as sessões concluídas (falta, cancelada ou pacote vencido) não renova sozinho: a ficha avisa e mostra “Renovar agora”.",
       "Se a renovação der erro, o atendimento é concluído normalmente e a ficha mostra o aviso com “Renovar agora”.",
       "Recurso dos planos Profissional e Equipe, como os pacotes.",
+    ],
+  },
+  "reserva-renovacao": {
+    titulo: "Horário reservado para a renovação",
+    serve:
+      "Segura o dia e o horário fixo de quem tem pacote com renovação automática, para ninguém marcar no lugar antes de o pacote renovar.",
+    passos: [
+      "Não precisa fazer nada: as datas depois da última sessão do pacote aparecem sozinhas na Agenda, em rosa tracejado.",
+      "Ao concluir a última sessão, o pacote renova e as datas reservadas viram sessões confirmadas. As seguintes já ficam reservadas.",
+      "Para usar um horário reservado com outro cliente, abra a reserva e toque em “Liberar horário”.",
+    ],
+    atencao: [
+      "Fica reservado o próximo ciclo inteiro e, se ele for curto, as datas até 90 dias à frente.",
+      "Reserva não é agendamento: não conta no caixa, no saldo do pacote nem nos relatórios, e o cliente não recebe mensagem.",
+      "O horário reservado não aparece livre na vitrine, no Novo agendamento nem no Remarcar de outros clientes.",
+      "Mudar uma sessão “Só esta data” não muda o horário fixo; “Esta e as próximas” muda também as reservas.",
+      "Data liberada que continuar livre volta a ser marcada para o cliente quando o pacote renovar.",
+      "“Parar renovação” ou cancelar o pacote libera todas as datas.",
+      "Se a data já estava ocupada ou bloqueada, a ficha do cliente avisa que não deu para reservar.",
     ],
   },
   "servicos-pacote-data": {

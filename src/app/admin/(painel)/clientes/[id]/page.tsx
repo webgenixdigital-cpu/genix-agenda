@@ -331,6 +331,23 @@ export default async function ClientePage({ params }: Props) {
       }
     }
   }
+  // 110: datas seguradas para a renovação (antes da migration, a tabela não existe e vem vazio)
+  const holdsByPkg = new Map<string, CustomerPackage["holds"]>();
+  if (renewRows.some((m) => m.auto_renew)) {
+    const { data: hs } = await supabase
+      .from("package_holds")
+      .select("customer_package_id, hold_date, start_time, service_name, issue")
+      .eq("customer_id", c.id)
+      .gte("hold_date", todayInZone(business.timezone))
+      .order("hold_date")
+      .order("start_time");
+    for (const h of (hs ?? []) as { customer_package_id: string; hold_date: string; start_time: string; service_name: string; issue: string | null }[]) {
+      holdsByPkg.set(h.customer_package_id, [
+        ...(holdsByPkg.get(h.customer_package_id) ?? []),
+        { date: h.hold_date, time: h.start_time.slice(0, 5), services: h.service_name, issue: h.issue },
+      ]);
+    }
+  }
   const renewedIds = new Set(renewRows.map((m) => m.renewed_from).filter((x): x is string => !!x));
   const petByPkg = new Map(((pkgModes ?? []) as { id: string; pet_id: string | null }[]).map((m) => [m.id, m.pet_id ? petNameById.get(m.pet_id) ?? null : null]));
 
@@ -372,6 +389,7 @@ export default async function ClientePage({ params }: Props) {
     renewedFrom: renewById.get(p.id)?.renewed_from ?? null,
     renewed: renewedIds.has(p.id),
     renewalSkipped: renewById.get(p.id)?.renewal_note?.skipped ?? [],
+    holds: holdsByPkg.get(p.id) ?? [],
     renewalFailed: renewById.get(p.id)?.renewal_failed ?? null,
     petId: renewById.get(p.id)?.pet_id ?? null,
     lastEdit: lastEditByPkg.get(p.id) ?? null,

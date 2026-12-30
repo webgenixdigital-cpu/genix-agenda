@@ -15,6 +15,22 @@ export type AgendaBlock = {
   weekdays: number[] | null;
 };
 
+/** 110: data segurada para a renovação automática de um pacote (não é agendamento) */
+export type AgendaHold = {
+  id: string;
+  customer_package_id: string;
+  customer_id: string;
+  professional_id: string;
+  professional_name: string;
+  customer_name: string;
+  pet_name: string | null;
+  package_name: string;
+  service_name: string;
+  hold_date: string;
+  start_time: string;
+  end_time: string;
+};
+
 export type AgendaHour = { weekday: number; open_time: string | null; close_time: string | null; closed: boolean };
 
 /** Bloqueio vale neste dia? (recorrentes só nos dias da semana marcados) */

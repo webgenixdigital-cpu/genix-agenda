@@ -679,7 +679,21 @@ export async function createManualBooking(input: {
     p_start: input.time,
     p_end: end,
   });
-  if (blocked) return { ok: false, error: "Esse horário está bloqueado na agenda desse profissional." };
+  if (blocked) {
+    // 110: bloqueio ou horário reservado para a renovação de um pacote? (a mensagem muda)
+    const { data: hold } = await supabase
+      .from("package_holds")
+      .select("customer_name, pet_name")
+      .eq("business_id", business.id).eq("professional_id", pro.id).eq("hold_date", input.date).is("issue", null)
+      .lt("start_time", end).gt("end_time", input.time)
+      .limit(1).maybeSingle();
+    return {
+      ok: false,
+      error: hold
+        ? `Esse horário está reservado para a renovação do pacote de ${hold.pet_name ?? hold.customer_name}. Para usar, abra a reserva na Agenda e toque em “Liberar horário”.`
+        : "Esse horário está bloqueado na agenda desse profissional.",
+    };
+  }
 
   const row = {
     business_id: business.id,
@@ -784,7 +798,7 @@ const OVERLAY_ERRORS: Record<string, string> = {
   PROFISSIONAL_INDISPONIVEL: "Esse profissional não está ativo.",
   PROFISSIONAL_NAO_FAZ: "Esse profissional não faz esse serviço.",
   MEIA_NOITE: "O atendimento passaria da meia-noite.",
-  BLOQUEIO: "Esse horário está bloqueado na agenda desse profissional.",
+  BLOQUEIO: "Esse horário está bloqueado ou reservado para a renovação de um pacote na agenda desse profissional.",
   JA_TEM_ENCAIXE: "Já existe um encaixe sobreposto nesse trecho. Só cabe um por vez.",
   LIVRE: "Não há atendimento nesse horário para ficar por baixo. Use um horário livre ou o encaixe comum.",
   PASSADO: "Escolha uma data e horário a partir de agora.",
@@ -1260,6 +1274,7 @@ const RESCHEDULE_ERRORS: Record<string, string> = {
   FORA_EXPEDIENTE: "Esse horário fica fora do expediente.",
   PROFISSIONAL_INDISPONIVEL: "Esse profissional não está disponível ou não faz todos os serviços deste agendamento.",
   BLOQUEIO: "Esse horário está bloqueado na agenda desse profissional.",
+  RESERVADO: "Esse horário está reservado para a renovação do pacote de outro cliente. Libere a reserva na Agenda ou escolha outro.",
   OCUPADO: "Esse horário acabou de ser ocupado. Escolha outro.",
   PACOTE_VENCIDO: "Esse pacote vence antes da nova data.",
   PACOTE_INVALIDO: "O pacote desta sessão foi cancelado. Cancele a sessão ou agende um horário avulso.",
@@ -1559,7 +1574,7 @@ export type EditConflict = "BLOQUEIO" | "OCUPADO" | "MEIA_NOITE";
 const EDIT_ERRORS: Record<string, string> = {
   PLANO_CONSULTA: PLAN_ERRORS.PLANO_CONSULTA,   // 59: Grátis vencido = só consulta
   DESCONTO_ACIMA_LIMITE: "Esse desconto passa do limite que o espaço liberou para você.",
-  BLOQUEIO: "Com esse serviço, o atendimento entra num horário bloqueado.",
+  BLOQUEIO: "Com esse serviço, o atendimento entra num horário bloqueado ou reservado para a renovação de um pacote.",
   OCUPADO: "Com esse serviço, o atendimento bate no próximo horário da agenda.",
   MEIA_NOITE: "Com esse serviço, o atendimento passaria da meia-noite.",
   SERVICO_INVALIDO: "Escolha um serviço ativo.",
@@ -1628,7 +1643,7 @@ const CHANGE_ERRORS: Record<string, string> = {
   PLANO_CONSULTA: PLAN_ERRORS.PLANO_CONSULTA,   // 59: Grátis vencido = só consulta
   STATUS_INVALIDO: "Só dá para trocar o serviço de agendamentos pendentes ou confirmados. Se já foi concluído, reabra o atendimento para trocar o serviço.",
   SEM_MUDANCA: "Esse já é o serviço do agendamento.",
-  BLOQUEIO: "Com esse serviço, o atendimento entra num horário bloqueado. Remarque ou escolha outro serviço.",
+  BLOQUEIO: "Com esse serviço, o atendimento entra num horário bloqueado ou reservado para a renovação de um pacote. Remarque ou escolha outro serviço.",
   JA_TEM_ENCAIXE: "Com esse serviço, este encaixe bate em outro encaixe sobreposto. Remarque ou escolha outro serviço.",
   OCUPADO: "Com esse serviço, o atendimento bate no próximo horário da agenda. Remarque ou escolha outro serviço.",
   LIVRE: "Com esse serviço, este encaixe sobreposto ficaria sem atendimento embaixo. Remarque ou escolha outro serviço.",
@@ -2082,4 +2097,30 @@ export async function addPetToVisit(input: {
   if (!r.ok) return { ok: false, error: r.error };
   revalidatePath("/admin/lembretes");
   return { ok: true, time };
+}
+
+// ---------------------------------------------------------------------
+// 110: liberar um horário reservado para a renovação do pacote (matriz e recepção; o banco confere)
+// ---------------------------------------------------------------------
+export async function releasePackageHold(input: { packageId: string; date: string; time: string }): Promise<Result> {
+  await getEditorContext();
+  if (!UUID_RE.test(input.packageId) || !/^\d{4}-\d{2}-\d{2}$/.test(input.date) || !/^\d{2}:\d{2}$/.test(input.time)) {
+    return { ok: false, error: "Reserva inválida." };
+  }
+  const { error } = await createClient().rpc("package_hold_release", {
+    p_package: input.packageId, p_date: input.date, p_time: input.time,
+  });
+  if (error) {
+    return {
+      ok: false,
+      error: error.message.includes("SEM_PERMISSAO")
+        ? "Só a matriz e a recepção podem liberar um horário reservado."
+        : error.message.includes("NAO_ENCONTRADO")
+          ? "Essa reserva mudou. Atualize a agenda."
+          : "Não foi possível liberar o horário.",
+    };
+  }
+  refresh();
+  revalidatePath("/admin/clientes");
+  return { ok: true };
 }

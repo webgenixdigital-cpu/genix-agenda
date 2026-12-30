@@ -12,6 +12,8 @@ export const SKIP_REASON: Record<string, string> = {
   FORA_EXPEDIENTE: "fora do expediente",
   PROFISSIONAL_INDISPONIVEL: "profissional indisponível",
   BLOQUEIO: "agenda bloqueada",
+  // 110: horário fixo de outro pacote
+  RESERVADO: "reservado para a renovação de outro pacote",
   OCUPADO: "horário ocupado",
   PACOTE_SEM_SALDO: "pacote sem saldo",
   PACOTE_VENCIDO: "pacote vencido",

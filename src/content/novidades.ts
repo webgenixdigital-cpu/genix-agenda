@@ -54,6 +54,21 @@ const ATE_1 = "2026-12-26";
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: "2026-12-pet-tutor-unico",
+    data: "2026-12-30",
+    ate: "2027-01-06",
+    icone: "fatura",
+    nicho: "pet",
+    plano: "basico",
+    papeis: ["matriz", "recepcao"],
+    textos: () => ({
+      titulo: "Pets do mesmo tutor, uma conta só",
+      texto:
+        "A agenda avisa quando pets do mesmo tutor estão em horários separados no mesmo dia e ajuda a juntar. No Concluir e em Pagamentos pendentes, dá para receber tudo dele de uma vez.",
+      acao: AGENDA,
+    }),
+  },
+  {
     id: "2026-12-pet-leva-traz-a-parte",
     data: "2026-12-29",
     ate: "2027-01-05",

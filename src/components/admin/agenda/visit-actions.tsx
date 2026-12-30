@@ -128,7 +128,7 @@ export function VisitActions({
 }
 
 /** Remarcar a visita inteira: horários em que todos cabem em sequência */
-function MoveVisitDialog({
+export function MoveVisitDialog({
   bookingId,
   names,
   initialDate,

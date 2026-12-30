@@ -519,6 +519,46 @@ export async function registerCustomerPayment(input: {
   return { ok: true, items: Number(r.items ?? 0), paid: Number(r.paid ?? 0), remaining: Number(r.remaining ?? 0) };
 }
 
+export type TutorOpenItem = {
+  kind: OpenItemKind; id: string; ref_date: string; description: string; pet_name: string | null;
+  total: number; paid: number; balance: number;
+};
+export type TutorBill = {
+  customerId: string;
+  customerName: string;
+  /** tudo o que o tutor tem em aberto, de todos os pets */
+  items: TutorOpenItem[];
+  /** outros pets dele ainda por atender no mesmo dia */
+  sameDay: { id: string; pet: string; time: string }[];
+};
+
+/** Fatura do tutor vista de um agendamento (nicho pet; matriz e recepção). null = não se aplica. Só leitura. */
+export async function getTutorBill(bookingId: string): Promise<TutorBill | null> {
+  const { business, role } = await getAdminContext();
+  if (!isPetBusiness(business) || (role !== "owner" && role !== "reception") || !UUID_RE.test(bookingId)) return null;
+  const supabase = createClient();
+  const { data: bk } = await supabase.from("bookings").select("id, customer_id, customer_name, booking_date")
+    .eq("id", bookingId).eq("business_id", business.id).maybeSingle();
+  if (!bk?.customer_id) return null;
+  const [{ data: open, error }, { data: others }] = await Promise.all([
+    supabase.rpc("customer_open_items", { p_customer: bk.customer_id }),
+    supabase.from("bookings").select("id, start_time, pet:pets(name)")
+      .eq("business_id", business.id).eq("customer_id", bk.customer_id).eq("booking_date", bk.booking_date)
+      .in("status", ["pending", "confirmed"]).neq("id", bk.id).order("start_time"),
+  ]);
+  if (error) return null;
+  return {
+    customerId: bk.customer_id,
+    customerName: bk.customer_name,
+    items: ((open ?? []) as TutorOpenItem[]).map((i) => ({
+      ...i, total: Number(i.total), paid: Number(i.paid), balance: Number(i.balance),
+    })),
+    sameDay: ((others ?? []) as unknown as { id: string; start_time: string; pet: { name: string } | null }[]).map((o) => ({
+      id: o.id, pet: o.pet?.name ?? "Outro atendimento", time: o.start_time.slice(0, 5),
+    })),
+  };
+}
+
 /** Pacote vendido com "Escolher depois": matriz e recepção registram (lançamentos "pacote") */
 export async function registerPackagePayment(input: {
   packageId: string;
@@ -2021,6 +2061,35 @@ export async function completeVisit(
   }
   revalidatePath("/admin/clientes", "layout");
   return { ok: true, count, customerId: v.rows[0].customer_id };
+}
+
+/**
+ * Junta numa visita só os agendamentos de pets do mesmo tutor no mesmo dia. Só liga (visit_id):
+ * horário, valor, pacote e profissional de cada pet não mudam. Se já houver uma visita entre eles, ela é usada.
+ */
+export async function joinTutorDay(bookingIds: string[]): Promise<Result> {
+  const { business } = await getEditorContext();
+  const ids = Array.from(new Set(bookingIds));
+  if (!isPetBusiness(business) || ids.length < 2 || ids.length > 20 || ids.some((i) => !UUID_RE.test(i))) {
+    return { ok: false, error: "Escolha os agendamentos." };
+  }
+  const supabase = createClient();
+  const { data } = await supabase.from("bookings").select(VISIT_COLS)
+    .eq("business_id", business.id).in("id", ids).in("status", ["pending", "confirmed"]).order("start_time");
+  const rows = (data ?? []) as VisitRow[];
+  const lead = rows[0];
+  if (rows.length !== ids.length || !lead.customer_id
+      || rows.some((r) => r.customer_id !== lead.customer_id || r.booking_date !== lead.booking_date)) {
+    return { ok: false, error: "Algum desses agendamentos mudou. Atualize a agenda e tente de novo." };
+  }
+  const visitId = rows.find((r) => r.visit_id)?.visit_id ?? crypto.randomUUID();
+  const { data: done, error } = await supabase.from("bookings").update({ visit_id: visitId })
+    .eq("business_id", business.id).in("id", ids).select("id");
+  if (error) return { ok: false, error: packageError(error.message) ?? "Não foi possível juntar os agendamentos." };
+  if ((done ?? []).length !== ids.length) return { ok: false, error: "Você não pode mudar um desses agendamentos." };
+  refresh();
+  revalidatePath("/admin/lembretes");
+  return { ok: true };
 }
 
 export type VisitAddOptions = {

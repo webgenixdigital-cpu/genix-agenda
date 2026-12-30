@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { addDaysISO, todayInZone } from "@/lib/dates";
 import { BIRTH_YEAR } from "@/lib/birthday";
 import { buildOnboarding, loadOnboardingCounts } from "@/lib/onboarding";
-import { loadPendingPayments } from "@/lib/agenda-data";
+import { loadOpenPayments } from "@/lib/agenda-data";
 import type { AgendaBooking } from "@/components/admin/agenda/booking-actions";
 import { defaultProviderName } from "@/lib/whatsapp/provider";
 import type { AdminContext } from "@/lib/admin";
@@ -128,7 +128,7 @@ export async function loadHome(
           .gte("booking_date", monthStart)
           .lte("booking_date", today)
       : none,
-    loadPendingPayments(bid),
+    loadOpenPayments(bid, isPet && wholeTeam),
     ownerLike ? supabase.rpc("whatsapp_panel_status", { p_business: bid }) : none,
     wholeTeam
       ? supabase.from("customers").select("id, name, birth_date").eq("business_id", bid).or(birthdayRange).limit(50)

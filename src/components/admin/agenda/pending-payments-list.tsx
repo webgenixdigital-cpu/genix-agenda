@@ -68,6 +68,7 @@ export function PendingPaymentsList({ items, today }: { items: PendingPaymentIte
             <Button
               className="mt-3 h-11 w-full sm:w-auto"
               onClick={() => {
+                if (p.kind === "transport") return; // leva e traz só na fatura do tutor (TutorBillsList)
                 setTarget({
                   kind: p.kind,
                   id: p.id,

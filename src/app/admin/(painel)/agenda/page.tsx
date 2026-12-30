@@ -4,7 +4,7 @@ import { CalendarDays, Clock } from "lucide-react";
 import { getAdminContext, seesWholeTeam } from "@/lib/admin";
 import { allows, getPlanContext } from "@/lib/plan";
 import { addDaysISO, mondayOf, todayInZone } from "@/lib/dates";
-import { agendaProfessional, blockAppliesOn, loadAgenda, loadPendingPayments } from "@/lib/agenda-data";
+import { agendaProfessional, blockAppliesOn, loadAgenda, loadOpenPayments, loadTutorDays } from "@/lib/agenda-data";
 import { monthOf, monthRange, monthTitle } from "@/lib/agenda";
 import { brl, longDate } from "@/lib/format";
 import { AgendaToolbar } from "@/components/admin/agenda/agenda-toolbar";
@@ -15,6 +15,9 @@ import { ViewPreference } from "@/components/admin/agenda/view-preference";
 import { WeekGrid } from "@/components/admin/agenda/week-grid";
 import { NewBookingDialog } from "@/components/admin/agenda/new-booking-dialog";
 import { PendingPaymentsList } from "@/components/admin/agenda/pending-payments-list";
+import { TutorBillsList } from "@/components/admin/agenda/tutor-bills-list";
+import { TutorDayWatcher } from "@/components/admin/agenda/tutor-day-watcher";
+import { PET_NICHE_ID } from "@/lib/pets";
 
 export const dynamic = "force-dynamic";
 
@@ -55,7 +58,16 @@ export default async function AgendaPage({ searchParams }: Props) {
 
   // ------------------------- PAGAMENTOS PENDENTES (49) -------------------------
   // o banco filtra pelo papel: matriz/recepção veem tudo; profissional, só os dele
-  const pendingPayments = plan.tier === "completo" ? await loadPendingPayments(business.id) : [];
+  // nicho pet (112): tudo em aberto, com leva e traz, agrupado por tutor
+  const isPet = business.subcategory === PET_NICHE_ID;
+  const byTutor = isPet && wholeTeam;
+  const [pendingPayments, tutorDays] = await Promise.all([
+    plan.tier === "completo" ? loadOpenPayments(business.id, byTutor) : Promise.resolve([]),
+    // pets do mesmo tutor em horários separados no mesmo dia (a demonstração não junta)
+    isPet && role !== "viewer" && searchParams.pagamentos !== "1" ? loadTutorDays(business.id, today) : Promise.resolve([]),
+  ]);
+  const watcher = (from: string, to: string, openOnLoad: boolean) =>
+    isPet && role !== "viewer" ? <TutorDayWatcher days={tutorDays} from={from} to={to} openOnLoad={openOnLoad} today={today} /> : null;
   if (searchParams.pagamentos === "1") {
     const total = pendingPayments.reduce((s, p) => s + p.amount, 0);
     return (
@@ -73,7 +85,11 @@ export default async function AgendaPage({ searchParams }: Props) {
             Voltar para a Agenda
           </Link>
         </header>
-        <PendingPaymentsList items={pendingPayments} today={today} />
+        {byTutor && pendingPayments.length > 0 ? (
+          <TutorBillsList items={pendingPayments} today={today} />
+        ) : (
+          <PendingPaymentsList items={pendingPayments} today={today} />
+        )}
       </main>
     );
   }
@@ -114,6 +130,8 @@ export default async function AgendaPage({ searchParams }: Props) {
           professionals={data.pros}
           showCancelled={showCancelled}
         />
+
+        {watcher(`${month}-01`, `${month}-31`, false)}
 
         <MonthCalendar
           month={month}
@@ -173,6 +191,8 @@ export default async function AgendaPage({ searchParams }: Props) {
           professionals={data.pros}
           showCancelled={showCancelled}
         />
+
+        {watcher(weekStart, weekEnd, false)}
 
         <WeekGrid
           weekStart={weekStart}
@@ -291,6 +311,8 @@ export default async function AgendaPage({ searchParams }: Props) {
       />
 
       <BlockNotice blocks={dayBlocks} professionals={pros} />
+
+      {pendingMode ? null : watcher(date, date, true)}
 
       {list.length === 0 && holds.length === 0 && (
         <div className="rounded-2xl border border-dashed bg-white p-10 text-center">

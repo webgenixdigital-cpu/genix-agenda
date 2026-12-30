@@ -7,6 +7,7 @@ import { allows, getPlanContext } from "@/lib/plan";
 import type { RescheduleProps } from "@/components/admin/agenda/booking-actions";
 import type { AgendaBlock, AgendaHold, AgendaHour, AgendaItem } from "@/lib/agenda";
 import { PET_NICHE_ID } from "@/lib/pets";
+import { tutorDays, type TutorDay, type TutorDayRow } from "@/lib/tutor-day";
 
 export { blockAppliesOn } from "@/lib/agenda";
 
@@ -193,8 +194,11 @@ export async function loadAgenda(ctx: AdminContext, wholeTeam: boolean, o: Optio
 // Sem a 49 no banco (ou erro): lista vazia, a Agenda segue normal.
 // ---------------------------------------------------------------------
 export type PendingPaymentItem = {
-  kind: "booking" | "package";
+  /** transport = leva e traz avulso (só na lista por tutor, 112) */
+  kind: "booking" | "package" | "transport";
   id: string;
+  /** só na lista por tutor (112) */
+  pet_name?: string | null;
   customer_id: string | null;
   customer_name: string;
   customer_phone: string;
@@ -219,4 +223,40 @@ export async function loadPendingPayments(businessId: string): Promise<PendingPa
     total: Number(r.total ?? r.amount),
     paid: Number(r.paid ?? 0),
   }));
+}
+
+// ---------------------------------------------------------------------
+// 112: nicho pet, matriz/recepção/demo — tudo em aberto do espaço (com leva e traz e o pet),
+// pela mesma regra da ficha. Sem a 112 no banco, vale a lista de sempre.
+// ---------------------------------------------------------------------
+export async function loadOpenPayments(businessId: string, byTutor: boolean): Promise<PendingPaymentItem[]> {
+  if (!byTutor) return loadPendingPayments(businessId);
+  const { data, error } = await createClient().rpc("business_open_items", { p_business: businessId });
+  if (error) return loadPendingPayments(businessId);
+  type Row = Omit<PendingPaymentItem, "amount" | "professional_name"> & { balance: number };
+  return ((data ?? []) as Row[]).map(({ balance, ...r }) => ({
+    ...r,
+    professional_name: null,
+    amount: Number(balance),
+    total: Number(r.total),
+    paid: Number(r.paid),
+  }));
+}
+
+/** Pets do mesmo tutor em agendamentos separados no mesmo dia, de hoje em diante (nicho pet; a RLS limita o profissional) */
+export async function loadTutorDays(businessId: string, today: string): Promise<TutorDay[]> {
+  const { data, error } = await createClient()
+    .from("bookings")
+    .select("id, booking_date, start_time, end_time, customer_id, customer_name, pet_id, service_name, professional_id, professional_name, visit_id, service_started_at, pet:pets(name)")
+    .eq("business_id", businessId)
+    .gte("booking_date", today)
+    .in("status", ["pending", "confirmed"])
+    .not("customer_id", "is", null)
+    .not("pet_id", "is", null)
+    .order("booking_date")
+    .order("start_time")
+    .limit(PAGE);
+  if (error) return [];
+  type Raw = Omit<TutorDayRow, "pet_name"> & { pet: { name: string } | null };
+  return tutorDays(((data ?? []) as unknown as Raw[]).map(({ pet, ...r }) => ({ ...r, pet_name: pet?.name ?? null })));
 }

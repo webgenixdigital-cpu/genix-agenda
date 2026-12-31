@@ -97,7 +97,7 @@ export const SUPPORT_FAQ: SupportFaq[] = [
   {
     id: "whatsapp",
     q: "Por que as mensagens automáticas não estão saindo?",
-    a: `Veja em Configurações › WhatsApp automático se o seu WhatsApp está conectado e quais mensagens estão ligadas. Elas saem das 8h às 20h, com intervalo entre uma e outra, e o envio precisa ser liberado pela nossa equipe. ${planNote("whatsapp")}`,
+    a: `Veja em Configurações › WhatsApp automático se o seu WhatsApp está conectado, se “Enviar mensagens automaticamente” está ligado e quais mensagens estão escolhidas. Elas saem das 8h às 20h, com intervalo entre uma e outra. Se aparecer que o envio precisa ser liberado, fale com a nossa equipe. ${planNote("whatsapp")}`,
     roles: MATRIZ,
     href: "/admin/configuracoes/whatsapp",
   },

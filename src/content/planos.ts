@@ -158,7 +158,7 @@ export const FEATURES: Record<FeatureKey, Feature> = {
   combos: { label: "Combos de serviços", min: "profissional" },
   metas: { label: "Metas de faturamento, atendimentos e clientes", min: "profissional" },
   calculadora: { label: "Calculadora de preço de venda e lucro estimado", min: "profissional" },
-  whatsapp: { label: "WhatsApp automático (ativação assistida)", min: "profissional" },
+  whatsapp: { label: "WhatsApp automático", min: "profissional" },
   equipe: { label: "Mais de 1 profissional", min: "equipe" },
   // 78: recepção a partir do Profissional; acesso de profissional continua no Equipe
   recepcao: { label: "Acesso de recepção", min: "profissional" },
@@ -378,7 +378,7 @@ export const PLAN_CARDS: Record<MinPlan, { tagline: string; items: (inc: Include
       "Vitrine com agendamento online 24h",
       "Encaixe, bloqueios e recorrência",
       "Confirmação automática e diretório",
-      "WhatsApp automático (ativação assistida)",
+      "WhatsApp automático",
       "Retornos, pacotes, combos e metas",
       "Pedido de avaliação no Google",
       "Nix Consultora: tira dúvidas e consulta a agenda",

@@ -214,8 +214,9 @@ Comandos: `npm run dev` · `npx tsc --noEmit` · `npm run lint` · `npm run buil
   `/v/<slug>/avaliar/<id>` redirecionam para o Google (`get_review_context.google_review_url`) ou mostram só o
   agradecimento. `submit_review` recusa tudo desde a 101b (`AVALIACAO_DESLIGADA`); as avaliações já recebidas
   (`reviews`) continuam na vitrine em todos os planos. Regra do Google: pedir a todos, sem filtro por nota nem brinde.
-- **WhatsApp:** links `wa.me` (fila de um toque) + **lembrete automático beta** (Profissional e Equipe, liberado pela Genix
-  por espaço em `/genix?aba=whatsapp`; credenciais só no servidor; camada `lib/whatsapp/provider.ts`; relógio pg_cron →
+- **WhatsApp:** links `wa.me` (fila de um toque) + **lembrete automático beta** (Profissional e Equipe; conta nova já **nasce
+  liberada** desde a 113, gatilho `trg_business_whatsapp_release` em `businesses`; para enviar ainda é preciso conectar o QR e a matriz
+  ligar aceitando o risco; a Genix bloqueia ou libera por espaço em `/genix?aba=whatsapp`; credenciais só no servidor; camada `lib/whatsapp/provider.ts`; relógio pg_cron →
   `/api/whatsapp/tick`). Provider padrão **Evolution API** (33): o dono conecta pelo QR em Configurações (instância
   `genix_<12 hex do uuid>`), mas sem a liberação nada sai; Z-API segue como alternativa. Ritmo por número (6/h; intervalo sorteado 7–13 min + 0–59 s em
   `whatsapp_instances.next_send_at`, 35, com piso de 7 min; relógio a cada minuto),

@@ -232,8 +232,8 @@ export function WhatsappForm({
       {!released && (
         <p className="flex gap-2 rounded-xl border border-dashed bg-white p-4 text-sm text-muted-foreground" data-testid="whatsapp-aguardando-liberacao">
           <Lock className="mt-0.5 h-4 w-4 shrink-0" />
-          O envio automático está em fase beta e precisa ser liberado pela equipe Genix. Você já pode conectar o número; sem a
-          liberação, nenhuma mensagem é enviada.
+          O envio automático ainda não está liberado para o seu espaço. Você já pode conectar o número; para liberar, fale com a
+          equipe Genix pelo Suporte.
         </p>
       )}
 

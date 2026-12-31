@@ -536,8 +536,8 @@ const AJUDA_TEXTOS = {
     serve: "Envia as mensagens pelo seu próprio WhatsApp, sozinho, sem você precisar tocar em nada.",
     passos: [
       "Toque em Conectar e leia o QR code com o WhatsApp do celular do espaço.",
-      "Escolha quais mensagens quer ligar.",
-      "A Genix libera o envio para o seu espaço.",
+      "Ligue “Enviar mensagens automaticamente” e confirme que leu o aviso.",
+      "Escolha quais mensagens quer enviar.",
     ],
     atencao: [
       "Para não parecer robô, o intervalo entre as mensagens varia (7 a 13 minutos), com no máximo 6 por hora, das 8h às 20h.",

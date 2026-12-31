@@ -212,8 +212,8 @@ export async function loadSettings() {
       description: "Decide se o pedido feito na vitrine já entra confirmado ou espera você confirmar.",
       render: () => (pro ? <ConfirmModeForm initial={confirmMode} /> : <LockedFeatureCard feature="vitrine" />),
     },
-    // WhatsApp automático (beta), num plano pago. Evolution: o dono conecta pelo QR antes
-    // da liberação da Genix (sem ela nada é enviado). Z-API: só depois da liberação.
+    // WhatsApp automático (beta), num plano pago. Evolution: o dono conecta pelo QR; conta
+    // nova já nasce liberada (113), e sem a liberação nada é enviado. Z-API: só depois da liberação.
     ...(showWhatsapp && waPanel
       ? [
           {

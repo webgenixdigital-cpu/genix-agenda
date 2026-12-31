@@ -72,7 +72,8 @@ export function WhatsappManager({
       <p className="max-w-2xl text-sm text-muted-foreground">
         Integração não oficial (beta). Conexões novas usam{" "}
         <strong>{defaultProvider === "evolution" ? "a Evolution API" : "a Z-API"}</strong>. Na Evolution, o próprio espaço
-        conecta o número pelo QR Code em Configurações e aqui a Genix só libera o envio. Na Z-API, a Genix cadastra as
+        conecta o número pelo QR Code em Configurações. Conta nova já nasce liberada; aqui a Genix bloqueia ou libera um
+        espaço quando precisar. Na Z-API, a Genix cadastra as
         credenciais (ficam só no servidor; campo vazio mantém o valor já cadastrado).
       </p>
       <Input

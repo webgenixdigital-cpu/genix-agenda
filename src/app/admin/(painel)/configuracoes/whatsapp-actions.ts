@@ -59,7 +59,7 @@ const instanceNameFor = (businessId: string) => `genix_${businessId.replace(/-/g
 /**
  * Garante a linha da Evolution com nome + token (gerados aqui e gravados ANTES
  * de chamar o servidor: se a chamada falhar, nada fica órfão).
- * Não mexe em genix_enabled (a liberação continua com a Genix).
+ * Não mexe em genix_enabled (conta nova nasce liberada, 113; a Genix pode bloquear em /genix).
  */
 async function ensureEvolutionRow(db: Db, businessId: string, row: Row | null) {
   if (row?.provider === "evolution" && row.instance_name && row.token) return { row, fresh: false };
